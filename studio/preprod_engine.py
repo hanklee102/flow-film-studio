@@ -522,6 +522,10 @@ def _find_forbidden_baked_terms(text: str) -> list[str]:
     return hits
 
 
+_INDOOR_FIXTURE_LIGHTING_BUCKETS: frozenset[str] = frozenset({"warm_interior", "cool_interior"})
+_AMBIENT_TOD_LIGHTING_BUCKETS: frozenset[str] = frozenset({"night", "golden_dusk", "dawn", "daylight"})
+
+
 def _norm_lighting_bucket(text: str) -> str:
     low = _canon(text)
     if any(k in low for k in ("crimson", "red alert", "báo động", "cảnh báo")):
@@ -530,15 +534,56 @@ def _norm_lighting_bucket(text: str) -> str:
         return "night"
     if any(k in low for k in ("sunset", "dusk", "golden", "hoàng hôn", "chiều")):
         return "golden_dusk"
-    if any(k in low for k in ("dawn", "bình minh", "sáng sớm")):
+    if any(k in low for k in ("dawn", "bình minh", "sáng sớm", "rạng sáng")):
         return "dawn"
     if any(k in low for k in ("noon", "daylight", "bright sun", "ban ngày", "trưa", "sunny")):
         return "daylight"
     if any(k in low for k in ("neon", "cyber", "fluorescent", "huỳnh quang", "lạnh", "cool blue")):
         return "cool_interior"
-    if any(k in low for k in ("warm", "amber", "lamp", "ấm")):
+    if any(k in low for k in ("warm", "amber", "lamp", "tungsten", "ấm")):
         return "warm_interior"
     return ""
+
+
+def _resolve_lighting_conflict(
+    scene: dict[str, Any],
+    shot_lighting: str,
+) -> tuple[bool, str, str]:
+    """Compare scene time/mood against shot or storyboard lighting.
+
+    Allows indoor artificial fixtures (warm_interior / cool_interior) inside ambient
+    time-of-day scenes (night / golden_dusk / daylight / dawn) when scene lighting_mood
+    matches or has no contradictory mood, while flagging explicit time-of-day or alert
+    conflicts (e.g. daylight in a night scene, crimson_alert vs daylight).
+    """
+    tod_text = str(scene.get("time_of_day") or "")
+    mood_text = str(scene.get("lighting_mood") or "")
+    scene_bucket = _norm_lighting_bucket(f"{tod_text} {mood_text}")
+    scene_tod_only = _norm_lighting_bucket(tod_text)
+    scene_mood_only = _norm_lighting_bucket(mood_text)
+    shot_bucket = _norm_lighting_bucket(shot_lighting)
+
+    if not scene_bucket or not shot_bucket:
+        return False, scene_bucket, shot_bucket
+    if scene_bucket == shot_bucket:
+        return False, scene_bucket, shot_bucket
+
+    if scene_mood_only and shot_bucket == scene_mood_only:
+        if (
+            shot_bucket in _INDOOR_FIXTURE_LIGHTING_BUCKETS
+            or not scene_tod_only
+            or scene_tod_only == scene_mood_only
+        ):
+            return False, scene_bucket, shot_bucket
+
+    if (
+        scene_bucket in _AMBIENT_TOD_LIGHTING_BUCKETS
+        and shot_bucket in _INDOOR_FIXTURE_LIGHTING_BUCKETS
+        and (not scene_mood_only or scene_mood_only == scene_bucket or scene_mood_only == shot_bucket)
+    ):
+        return False, scene_bucket, shot_bucket
+
+    return True, scene_bucket, shot_bucket
 
 
 # ---------------------------------------------------------------------------
@@ -1750,11 +1795,10 @@ def _evaluate_single_storyboard_shot(
                 f"Expected location '{expected_loc['name']}' not reflected in storyboard description"
             )
         if scene:
-            scene_tod_bucket = _norm_lighting_bucket(
-                f"{scene.get('time_of_day', '')} {scene.get('lighting_mood', '')}"
+            has_conflict, scene_tod_bucket, sb_light_bucket = _resolve_lighting_conflict(
+                scene, str(sb.get("lighting") or "")
             )
-            sb_light_bucket = _norm_lighting_bucket(sb.get("lighting", ""))
-            if scene_tod_bucket and sb_light_bucket and scene_tod_bucket != sb_light_bucket:
+            if has_conflict:
                 loc_issues.append(
                     f"Lighting mood conflict: scene is '{scene_tod_bucket}', storyboard lighting is '{sb_light_bucket}'"
                 )
@@ -3714,9 +3758,6 @@ class ReferenceFrameRegistry:
             checked_scenes += 1
             sc_id = int(sc["id"])
             sc_shots = [sh for sh in shots if (_find_scene_for_shot(self.db, fid, sh) or {}).get("id") == sc_id]
-            scene_bucket = _norm_lighting_bucket(
-                f"{sc.get('time_of_day', '')} {sc.get('lighting_mood', '')}"
-            )
             loc = locs_by_id.get(int(sc["location_id"])) if sc.get("location_id") is not None else None
             known_variant_keys = {
                 _canon(v.get("variant_key") or v.get("mood") or v.get("label"))
@@ -3730,8 +3771,8 @@ class ReferenceFrameRegistry:
                 sh_id = int(sh["id"])
                 sb = sbs_by_shot.get(sh_id)
                 l_text = str((sb or {}).get("lighting") or sh.get("lighting") or "").strip()
-                sh_bucket = _norm_lighting_bucket(l_text)
-                if scene_bucket and sh_bucket and sh_bucket != scene_bucket:
+                has_conflict, scene_bucket, sh_bucket = _resolve_lighting_conflict(sc, l_text)
+                if has_conflict:
                     issues.append(
                         {
                             "scene_id": sc_id,
