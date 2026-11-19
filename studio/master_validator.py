@@ -689,11 +689,12 @@ def validate_final_master(
             if not (is_edge_fade and total_black < dur_val * 0.5) and not _overlaps_any(bs, be, allowed_black):
                 bad_blacks.append((bs, be))
 
+        # Ignore natural short edge fade-in / outro fade-out (<= 1.6s touching start or end) unless >= 50% silent
         bad_silences: list[tuple[float, float]] = []
         total_silence = sum(se - ss for ss, se in raw_silences)
         for ss, se in raw_silences:
-            is_edge_sil = (ss <= 0.15 and se <= 0.6) or (se >= dur_val - 0.15 and ss >= dur_val - 0.6)
-            if not is_edge_sil and not _overlaps_any(ss, se, allowed_silence):
+            is_edge_sil = (ss <= 0.15 and se <= 1.6) or (se >= dur_val - 0.15 and ss >= dur_val - 1.6)
+            if not (is_edge_sil and total_silence < dur_val * 0.5) and not _overlaps_any(ss, se, allowed_silence):
                 bad_silences.append((ss, se))
 
         black_ratio = total_black / max(0.1, dur_val)
