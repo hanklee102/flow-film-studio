@@ -47,9 +47,55 @@ from .dramaturgy import (
     story_budget,
     story_lint,
 )
+from .dependency_graph import compute_file_sha256, register_artifact
 from .events import EventHub
+from .generation_engine import MODEL_CAPABILITIES, GenerationJobRunner, validate_clip_metadata, validate_model_capability
 from .google_flow import GoogleFlowController
-from .postprod import assemble_film_mp4, compose_bgm_wav, export_srt, make_hook
+from .master_validator import STAGE10_CHECK_NAMES, validate_final_master
+from .multimodal_qc import (
+    QCDecisionEngine,
+    QCMasterGateError,
+    can_include_in_master,
+    filter_clips_for_master,
+    grant_qc_override,
+)
+from .postprod import (
+    LOUDNESS_PRESETS,
+    assemble_film_mp4,
+    compose_bgm_wav,
+    export_srt,
+    make_hook,
+    resolve_loudness_settings,
+)
+from .preprod_engine import (
+    CharacterWorldManager,
+    ImageHealthError,
+    ReferenceFrameRegistry,
+    StoryboardPlanner,
+    evaluate_storyboard_qc,
+    probe_image_health,
+)
+from .state_machine import (
+    STAGE_ORDER,
+    STAGE_SPECS,
+    compute_film_progress_from_stages,
+    get_pipeline_mode_config,
+    normalize_stage_name,
+    normalize_status,
+)
+from .story_engine import (
+    ConceptNotLockedError,
+    approve_breakdown,
+    approve_story_qc,
+    breakdown_script,
+    design_concept,
+    develop_script,
+    edit_concept,
+    evaluate_story_qc,
+    is_concept_locked,
+    lock_concept,
+    require_concept_locked,
+)
 
 try:
     from .speech_qc import evaluate_clip_speech_qc
@@ -201,6 +247,33 @@ class FilmStudioService:
         parallel_workers = max(1, min(4, int(2 if raw_workers in (None, "") else raw_workers)))
         custom_bgm_path = str(src.get("custom_bgm_path") or "").strip()
 
+        raw_pipeline_mode = str(src.get("pipeline_mode") or "short_film").strip().lower()
+        pipeline_mode = get_pipeline_mode_config(raw_pipeline_mode, strict=False).mode
+        pipeline_version = str(src.get("pipeline_version") or "legacy").strip().lower()
+        if pipeline_version not in ("legacy", "v3"):
+            pipeline_version = "legacy"
+        video_model = str(src.get("video_model") or global_cfg.get("video_model") or "omni_1_2_flash").strip()
+        image_model = str(src.get("image_model") or global_cfg.get("image_model") or "imagen_3").strip()
+        include_title_card = self._parse_bool(
+            src.get("include_title_card") if "include_title_card" in src else global_cfg.get("include_title_card", True),
+            True,
+        )
+        include_narrative_cards = self._parse_bool(
+            src.get("include_narrative_cards")
+            if "include_narrative_cards" in src
+            else global_cfg.get("include_narrative_cards", False),
+            False,
+        )
+        loudness_platform = str(
+            src.get("loudness_platform") or global_cfg.get("loudness_platform") or "youtube"
+        ).strip().lower()
+        if loudness_platform not in LOUDNESS_PRESETS:
+            loudness_platform = "youtube"
+        raw_lufs = src.get("loudness_target_lufs")
+        if raw_lufs in (None, ""):
+            raw_lufs = global_cfg.get("loudness_target_lufs")
+        loudness_target_lufs = float(raw_lufs) if raw_lufs not in (None, "") else None
+
         out = dict(src)
         out.update(
             {
@@ -224,6 +297,14 @@ class FilmStudioService:
                 "max_clip_takes": max_clip_takes,
                 "qc_asr_mode": qc_asr_mode,
                 "parallel_workers": parallel_workers,
+                "pipeline_mode": pipeline_mode,
+                "pipeline_version": pipeline_version,
+                "video_model": video_model,
+                "image_model": image_model,
+                "include_title_card": include_title_card,
+                "include_narrative_cards": include_narrative_cards,
+                "loudness_platform": loudness_platform,
+                "loudness_target_lufs": loudness_target_lufs,
             }
         )
         return out
@@ -2063,6 +2144,14 @@ class FilmStudioService:
             assemble_kwargs["work_dir"] = fdir / "_render_work"
         if "allow_ken_burns_fallback" in assemble_sig:
             assemble_kwargs["allow_ken_burns_fallback"] = bool(settings.get("allow_ken_burns_fallback", False))
+        if "include_title_card" in assemble_sig:
+            assemble_kwargs["include_title_card"] = bool(settings.get("include_title_card", True))
+        if "include_narrative_cards" in assemble_sig:
+            assemble_kwargs["include_narrative_cards"] = bool(settings.get("include_narrative_cards", False))
+        if "loudness_platform" in assemble_sig and settings.get("loudness_platform"):
+            assemble_kwargs["loudness_platform"] = str(settings["loudness_platform"])
+        if "loudness_target_lufs" in assemble_sig and settings.get("loudness_target_lufs") is not None:
+            assemble_kwargs["loudness_target_lufs"] = float(settings["loudness_target_lufs"])
 
         await asyncio.to_thread(
             assemble_film_mp4,
@@ -2081,3 +2170,1784 @@ class FilmStudioService:
             progress=100.0,
         )
         self.hub.publish("film_progress", {"film_id": film_id, "step": "render", "progress": 100.0})
+
+    # ------------------------------------------------------------------
+    # V3 10-Stage Orchestration, Gate Enforcement & Crash Resume
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _v3_normalize_stage(stage_key: str) -> str:
+        raw = str(stage_key or "").strip()
+        aliases = {
+            "stage_06_assets": "stage_06_refs_frames",
+            "stage_6_assets": "stage_06_refs_frames",
+            "stage_08_qc": "stage_08_multimodal_qc",
+            "stage_8_qc": "stage_08_multimodal_qc",
+        }
+        return normalize_stage_name(aliases.get(raw.lower(), raw))
+
+    @staticmethod
+    def _v3_ordered_stage_names() -> list[str]:
+        return sorted(STAGE_ORDER.keys(), key=lambda k: int(STAGE_ORDER[k]))
+
+    @staticmethod
+    def _v3_dims_for_settings(settings: dict[str, Any]) -> tuple[int, int]:
+        ratio = str(settings.get("aspect_ratio") or "16:9").strip()
+        is_1080 = str(settings.get("resolution") or "720p").strip().lower() == "1080p"
+        if ratio == "9:16":
+            return (1080, 1920) if is_1080 else (720, 1280)
+        if ratio == "1:1":
+            return (1080, 1080) if is_1080 else (720, 720)
+        return (1920, 1080) if is_1080 else (1280, 720)
+
+    def _v3_sync_stage(
+        self,
+        film_id: int,
+        stage_name: str,
+        target_status: str,
+        *,
+        actor: str = "system",
+        reason: str = "",
+        allow_override: bool = False,
+        blocked_reason: str = "",
+        error_message: str = "",
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        self.db.ensure_film_stage_states(film_id)
+        try:
+            res = self.db.transition_stage_state(
+                film_id,
+                stage_name,
+                target_status,
+                actor=actor,
+                reason=reason,
+                allow_override=allow_override,
+                blocked_reason=blocked_reason,
+                error_message=error_message,
+                metadata=metadata,
+            )
+            self.hub.publish(
+                "v3_stage_updated",
+                {"film_id": film_id, "stage_name": stage_name, "status": target_status},
+            )
+            return res
+        except Exception:
+            cur = self.db.get_stage_state(film_id, stage_name) or {}
+            merged_meta = dict(cur.get("metadata") or {})
+            if metadata:
+                merged_meta.update(metadata)
+            return self.db.upsert_stage_state(
+                film_id,
+                stage_name,
+                status=target_status,
+                blocked_reason=blocked_reason,
+                error_message=error_message or reason,
+                metadata=merged_meta,
+            )
+
+    def get_v3_overview(self, film_id: int) -> _DualDict:
+        """Return complete V3 10-stage overview, graph artifacts, QC reports & approvals."""
+        fid = int(film_id)
+        film = self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+        enriched = self._enrich_film(film, include_shots=True)
+        settings = dict(enriched.get("settings") or {})
+        mode_cfg = get_pipeline_mode_config(str(settings.get("pipeline_mode") or "short_film"), strict=False)
+
+        raw_stages = self.db.list_stage_states(fid, auto_init=True)
+        by_name = {str(s["stage_name"]): dict(s) for s in raw_stages}
+        ordered_stages: list[dict[str, Any]] = []
+        for s_name in self._v3_ordered_stage_names():
+            st = dict(by_name.get(s_name) or {"film_id": fid, "stage_name": s_name, "status": "NOT_STARTED"})
+            spec = STAGE_SPECS.get(s_name)
+            st["spec"] = spec.to_dict() if spec is not None else {}
+            ordered_stages.append(st)
+
+        gen_jobs = self.db.list_generation_jobs(film_id=fid)
+        attempts_by_shot: dict[int, list[dict[str, Any]]] = {}
+        jobs_by_shot: dict[int, list[dict[str, Any]]] = {}
+        for job in gen_jobs:
+            sid = job.get("shot_id")
+            if sid is not None:
+                s_id = int(sid)
+                atts = self.db.list_generation_attempts(int(job["id"]))
+                job_copy = dict(job)
+                job_copy["attempts"] = atts
+                jobs_by_shot.setdefault(s_id, []).append(job_copy)
+                attempts_by_shot.setdefault(s_id, []).extend(atts)
+
+        qc_reports = self.db.list_qc_reports(fid)
+        qc_by_shot: dict[int, list[dict[str, Any]]] = {}
+        master_reports: list[dict[str, Any]] = []
+        for rep in qc_reports:
+            if str(rep.get("stage_name") or "") == "stage_10_final_master":
+                master_reports.append(rep)
+            if rep.get("shot_id") is not None:
+                qc_by_shot.setdefault(int(rep["shot_id"]), []).append(rep)
+
+        shots_v3: list[dict[str, Any]] = []
+        for sh in enriched.get("shots") or []:
+            sh_copy = dict(sh)
+            s_id = int(sh_copy["id"])
+            elig_info = can_include_in_master(self.db, fid, s_id, allow_missing_report=True)
+            sh_copy["master_eligible"] = bool(elig_info.get("allowed"))
+            sh_copy["master_gate_reason"] = str(elig_info.get("reason") or "")
+            sh_copy["generation_jobs"] = jobs_by_shot.get(s_id, [])
+            sh_copy["attempts"] = attempts_by_shot.get(s_id, [])
+            sh_copy["qc_reports"] = qc_by_shot.get(s_id, [])
+            shots_v3.append(sh_copy)
+
+        render_jobs = self.db.list_render_jobs(fid)
+        latest_validation = None
+        if render_jobs and isinstance(render_jobs[-1].get("master_qc"), dict) and render_jobs[-1]["master_qc"]:
+            latest_validation = render_jobs[-1]["master_qc"]
+        elif master_reports:
+            latest_validation = master_reports[-1]
+
+        return _DualDict(
+            {
+                "ok": True,
+                "film": enriched,
+                "pipeline_mode": mode_cfg.mode,
+                "mode_config": mode_cfg.to_dict(),
+                "concept_locked": bool(is_concept_locked(self.db, fid)),
+                "active_version": self.db.get_active_film_version(fid),
+                "versions": self.db.list_film_versions(fid),
+                "stage_states": ordered_stages,
+                "progress_v3": compute_film_progress_from_stages(ordered_stages),
+                "acts": self.db.list_acts(fid),
+                "sequences": self.db.list_sequences(fid),
+                "scenes": self.db.list_scenes(fid),
+                "shots": shots_v3,
+                "characters": self.db.list_characters(film_id=fid),
+                "character_states": self.db.list_character_states(fid),
+                "locations": self.db.list_locations(film_id=fid),
+                "props": self.db.list_props(film_id=fid),
+                "reference_assets": self.db.list_reference_assets(film_id=fid),
+                "storyboard_assets": self.db.list_storyboard_assets(fid),
+                "generation_jobs": gen_jobs,
+                "qc_reports": qc_reports,
+                "approval_records": self.db.list_approval_records(fid),
+                "render_jobs": render_jobs,
+                "artifact_manifests": self.db.list_artifact_manifests(film_id=fid),
+                "master_validation": latest_validation,
+                "loudness_presets": dict(LOUDNESS_PRESETS),
+                "models": {k: vars(v) for k, v in MODEL_CAPABILITIES.items()},
+            }
+        )
+
+    def set_pipeline_mode(
+        self,
+        film_id: int,
+        mode: str,
+        *,
+        settings_patch: dict[str, Any] | None = None,
+    ) -> _DualDict:
+        """Select V3 pipeline mode (short_film / feature_film / series_episode)."""
+        fid = int(film_id)
+        film = self._require_film(fid)
+        mode_cfg = get_pipeline_mode_config(mode, strict=True)
+        patch = dict(settings_patch or {})
+        patch["pipeline_mode"] = mode_cfg.mode
+        patch["pipeline_version"] = "v3"
+        updated = self.update_settings(fid, patch)
+        active = self.db.get_active_film_version(fid)
+        if active is not None:
+            self.db.update_film_version(int(active["id"]), pipeline_mode=mode_cfg.mode)
+        self.hub.publish("film_updated", {"film_id": fid, "pipeline_mode": mode_cfg.mode})
+        return _DualDict(
+            {
+                "ok": True,
+                "film_id": fid,
+                "pipeline_mode": mode_cfg.mode,
+                "mode_config": mode_cfg.to_dict(),
+                "film": dict(updated),
+            }
+        )
+
+    def update_concept_v3(self, film_id: int, payload: dict[str, Any] | None = None) -> _DualDict:
+        """Draft or edit Stage 01 Concept & optionally lock it with a human director actor."""
+        fid = int(film_id)
+        film = self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+        body = dict(payload or {})
+        actor = str(body.pop("actor", "director") or "director").strip() or "director"
+        reason = str(body.pop("reason", "Concept updated by director") or "Concept updated by director").strip()
+        lock_now = self._parse_bool(body.pop("lock", False), False)
+        regenerate = self._parse_bool(body.pop("regenerate", False), False)
+        edit_only = self._parse_bool(body.pop("edit_only", False), False)
+
+        settings = dict(film.get("settings") or {})
+        cfg_patch: dict[str, Any] = {"pipeline_version": "v3"}
+        for key in (
+            "pipeline_mode",
+            "visual_style",
+            "aspect_ratio",
+            "resolution",
+            "video_model",
+            "image_model",
+            "include_title_card",
+            "include_narrative_cards",
+            "loudness_platform",
+            "loudness_target_lufs",
+        ):
+            if key in body and body[key] is not None:
+                cfg_patch[key] = body[key]
+        if body.get("idea"):
+            cfg_patch["idea"] = str(body["idea"]).strip()
+        if body.get("duration_min") is not None:
+            cfg_patch["minutes"] = float(body["duration_min"])
+        elif body.get("minutes") is not None:
+            cfg_patch["minutes"] = float(body["minutes"])
+        self.update_settings(fid, cfg_patch)
+
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        active = self.db.get_active_film_version(fid)
+
+        if active is None or regenerate or (body.get("idea") and not edit_only):
+            idea_txt = str(body.get("idea") or settings.get("idea") or film.get("name") or "").strip()
+            mode_val = str(body.get("pipeline_mode") or settings.get("pipeline_mode") or "short_film")
+            dur_val = float(body.get("duration_min") or body.get("minutes") or settings.get("minutes") or 2.0)
+            explicit_overrides = dict(body.get("overrides") or {})
+            reserved = {
+                "idea",
+                "genre",
+                "duration_min",
+                "minutes",
+                "audience",
+                "visual_style",
+                "complexity",
+                "language",
+                "region",
+                "accent",
+                "pipeline_mode",
+                "title",
+                "overrides",
+                "aspect_ratio",
+                "resolution",
+                "video_model",
+                "image_model",
+                "include_title_card",
+                "include_narrative_cards",
+                "loudness_platform",
+                "loudness_target_lufs",
+            }
+            for k, v in body.items():
+                if k not in reserved and v is not None:
+                    explicit_overrides[k] = v
+            design_concept(
+                idea_txt,
+                genre=str(body.get("genre") or settings.get("genre") or "Chính kịch điện ảnh"),
+                duration_min=dur_val,
+                audience=str(body.get("audience") or settings.get("audience") or "Khán giả trưởng thành (16+)"),
+                visual_style=str(body.get("visual_style") or settings.get("visual_style") or ""),
+                complexity=str(body.get("complexity") or settings.get("complexity") or "medium"),
+                language=str(body.get("language") or settings.get("language") or "vi"),
+                region=str(body.get("region") or settings.get("region") or ""),
+                accent=str(body.get("accent") or settings.get("accent") or ""),
+                pipeline_mode=mode_val,
+                title=str(body.get("title") or film.get("name") or ""),
+                overrides=explicit_overrides or None,
+                db=self.db,
+                film_id=fid,
+                series_id=film.get("series_id"),
+                episode_num=film.get("episode_num"),
+            )
+        else:
+            edit_concept(self.db, fid, body, actor=actor, reason=reason)
+
+        if lock_now:
+            lock_concept(self.db, fid, actor=actor, reason=reason)
+
+        version_row = self.db.get_active_film_version(fid)
+        return _DualDict(
+            {
+                "ok": True,
+                "film_id": fid,
+                "concept_locked": bool(is_concept_locked(self.db, fid)),
+                "concept": version_row,
+            }
+        )
+
+    def lock_concept_v3(
+        self,
+        film_id: int,
+        *,
+        actor: str = "director",
+        reason: str = "Director approved and locked story concept",
+        version_id: int | None = None,
+    ) -> _DualDict:
+        """Explicitly lock Stage 01 Concept before any automated production stage."""
+        fid = int(film_id)
+        self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+        res = lock_concept(self.db, fid, actor=actor, reason=reason, version_id=version_id)
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        settings["pipeline_version"] = "v3"
+        self.db.update_film(fid, settings=settings)
+        self.hub.publish("v3_stage_updated", {"film_id": fid, "stage_name": "stage_01_concept", "status": "APPROVED"})
+        return _DualDict(
+            {
+                "ok": True,
+                "film_id": fid,
+                "concept_locked": True,
+                "version": self.db.get_active_film_version(fid),
+                "result": res,
+            }
+        )
+
+    def record_character_state_v3(
+        self,
+        film_id: int,
+        character_id: int,
+        **fields: Any,
+    ) -> _DualDict:
+        """Create or update a scene/shot character state & mark dependent assets dirty."""
+        fid = int(film_id)
+        self._require_film(fid)
+        mgr = CharacterWorldManager(self.db)
+        allowed = {
+            "scene_id",
+            "shot_id",
+            "costume",
+            "hairstyle",
+            "physical_state",
+            "emotional_state",
+            "injury_state",
+            "expression",
+            "lighting_condition",
+            "props_carried",
+            "continuity_notes",
+            "mark_downstream_dirty",
+        }
+        kwargs = {k: v for k, v in fields.items() if k in allowed}
+        extra = {k: v for k, v in fields.items() if k not in allowed}
+        state = mgr.set_character_state(fid, int(character_id), **kwargs, **extra)
+        return _DualDict({"ok": True, "film_id": fid, "character_state": state})
+
+    def edit_storyboard_shot_v3(
+        self,
+        film_id: int,
+        shot_id: int,
+        patch: dict[str, Any],
+    ) -> _DualDict:
+        """Edit storyboard plan/framing for a shot and mark downstream artifacts dirty."""
+        fid = int(film_id)
+        self._require_film(fid)
+        body = dict(patch or {})
+        mark_dirty = self._parse_bool(body.pop("mark_downstream_dirty", True), True)
+        planner = StoryboardPlanner(self.db)
+        updated = planner.edit_storyboard_shot(
+            fid,
+            shot_id=int(shot_id),
+            mark_downstream_dirty=mark_dirty,
+            **body,
+        )
+        sb_obj = updated.get("storyboard") if isinstance(updated, dict) and "storyboard" in updated else updated
+        # Keep continuity_reqs expected_camera_angle / expected_camera_level aligned when director updates angle
+        if isinstance(sb_obj, dict) and sb_obj.get("id"):
+            sb_upd: dict[str, Any] = {}
+            if "camera_angle" in body or "camera_level" in body:
+                creq = dict(sb_obj.get("continuity_reqs") or {})
+                shot_patch: dict[str, Any] = {}
+                if "camera_angle" in body and body["camera_angle"]:
+                    creq["expected_camera_angle"] = str(body["camera_angle"])
+                    shot_patch["camera_angle"] = str(body["camera_angle"])
+                if "camera_level" in body and body["camera_level"]:
+                    creq["expected_camera_level"] = str(body["camera_level"])
+                    shot_patch["camera_level"] = str(body["camera_level"])
+                if shot_patch:
+                    self.db.update_shot(int(shot_id), **shot_patch)
+                sb_upd["continuity_reqs"] = creq
+            if sb_upd:
+                sb_obj = self.db.update_storyboard_asset(int(sb_obj["id"]), **sb_upd)
+                if isinstance(updated, dict) and "storyboard" in updated:
+                    updated["storyboard"] = sb_obj
+        return _DualDict({"ok": True, "film_id": fid, "shot_id": int(shot_id), **(updated if isinstance(updated, dict) else {"storyboard": sb_obj})})
+
+    def approve_record_v3(
+        self,
+        film_id: int,
+        *,
+        stage_name: str,
+        decision: str = "APPROVED",
+        actor: str = "director",
+        reason: str = "",
+        shot_id: int | None = None,
+        ref_id: int | None = None,
+        storyboard_id: int | None = None,
+        allow_override: bool = False,
+        metadata: dict[str, Any] | None = None,
+    ) -> _DualDict:
+        """Record an explicit human director approval or QC exception override."""
+        fid = int(film_id)
+        self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+        clean_actor = str(actor or "").strip()
+        if not clean_actor or clean_actor.lower() in ("system", "auto", "pipeline", "worker", "bot"):
+            raise PermissionError("Human actor is required for approvals or overrides (system actors are forbidden).")
+
+        stage = self._v3_normalize_stage(stage_name)
+        dec = str(decision or "APPROVED").strip().upper() or "APPROVED"
+        clean_reason = str(reason or "").strip()
+
+        if ref_id is not None:
+            reg = ReferenceFrameRegistry(self.db)
+            res = reg.approve_reference(fid, int(ref_id), actor=clean_actor, reason=clean_reason or "Approved ref")
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": stage, "result": res})
+
+        if shot_id is not None and (stage == "stage_08_multimodal_qc" or dec == "EXCEPTION_OVERRIDE" or allow_override):
+            if not clean_reason:
+                raise ValueError("Approval/override reason is required when overriding a shot QC block.")
+            rec = grant_qc_override(
+                self.db,
+                fid,
+                int(shot_id),
+                actor=clean_actor,
+                reason=clean_reason,
+                decision=dec if dec != "APPROVED" else "EXCEPTION_OVERRIDE",
+                metadata=metadata,
+            )
+            shots = self.db.get_shots(fid)
+            all_ok = all(bool(can_include_in_master(self.db, fid, int(s["id"]), allow_missing_report=True).get("allowed")) for s in shots)
+            if all_ok:
+                self._v3_sync_stage(
+                    fid,
+                    "stage_08_multimodal_qc",
+                    "APPROVED",
+                    actor=clean_actor,
+                    reason=clean_reason,
+                    allow_override=True,
+                )
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": "stage_08_multimodal_qc", "approval": rec})
+
+        if storyboard_id is not None or (stage == "stage_05_storyboard" and shot_id is not None):
+            res = StoryboardPlanner(self.db).approve_storyboard_shot(
+                fid,
+                storyboard_id=storyboard_id,
+                shot_id=shot_id,
+                actor=clean_actor,
+                reason=clean_reason or "Approved storyboard shot",
+                allow_override=allow_override,
+            )
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": "stage_05_storyboard", "result": res})
+
+        if stage == "stage_01_concept":
+            return self.lock_concept_v3(fid, actor=clean_actor, reason=clean_reason or "Director approved concept")
+        if stage == "stage_02_script":
+            res = approve_story_qc(self.db, fid, actor=clean_actor, reason=clean_reason or "Director approved script")
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": stage, "result": res})
+        if stage == "stage_03_breakdown":
+            res = approve_breakdown(self.db, fid, actor=clean_actor, reason=clean_reason or "Director approved breakdown")
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": stage, "result": res})
+        if stage == "stage_04_world_bible":
+            res = CharacterWorldManager(self.db).approve_stage(
+                fid, actor=clean_actor, reason=clean_reason or "Director approved world bible"
+            )
+            return _DualDict({"ok": True, "film_id": fid, "stage_name": stage, "result": res})
+
+        cur = self.db.get_stage_state(fid, stage) or {"status": "NOT_STARTED"}
+        cur_status = normalize_status(cur.get("status"))
+        if stage == "stage_10_final_master" and cur_status != "COMPLETED" and not allow_override:
+            raise ValueError(
+                f"Stage 10 hard gate must be COMPLETED via validate_final_master before human approval (current={cur_status})."
+            )
+        if allow_override and not clean_reason:
+            raise ValueError("Reason is required when overriding a failed or incomplete stage.")
+
+        rec = self.db.create_approval_record(
+            fid,
+            stage,
+            dec,
+            actor=clean_actor,
+            reason=clean_reason,
+            target_type="stage",
+            target_id=fid,
+            metadata=metadata or {},
+        )
+        updated_stage = self.db.transition_stage_state(
+            fid,
+            stage,
+            "APPROVED",
+            actor=clean_actor,
+            reason=clean_reason or f"Approved {stage}",
+            allow_override=allow_override,
+        )
+        return _DualDict(
+            {
+                "ok": True,
+                "film_id": fid,
+                "stage_name": stage,
+                "approval": rec,
+                "stage_state": updated_stage,
+            }
+        )
+
+    def select_shot_take_v3(
+        self,
+        film_id: int,
+        shot_id: int,
+        *,
+        attempt_id: int | None = None,
+        job_id: int | None = None,
+        clip_path: str | None = None,
+        actor: str = "director",
+        reason: str = "Selected preferred take",
+    ) -> _DualDict:
+        """Select a specific generated take/attempt as the active clip for a shot."""
+        fid = int(film_id)
+        sid = int(shot_id)
+        film = self._require_film(fid)
+        shot = self.db.get_shot(sid)
+        if shot is None or int(shot["film_id"]) != fid:
+            raise KeyError(f"Không tìm thấy shot #{sid} thuộc phim #{fid}")
+
+        chosen_attempt: dict[str, Any] | None = None
+        if attempt_id is not None:
+            att = self.db.get_generation_attempt(int(attempt_id))
+            if att is not None:
+                chosen_attempt = att
+        elif job_id is not None:
+            atts = self.db.list_generation_attempts(int(job_id))
+            ok_atts = [a for a in atts if str(a.get("status") or "").upper() in ("COMPLETED", "SUCCEEDED", "PASS") and a.get("output_path")]
+            if ok_atts:
+                chosen_attempt = ok_atts[-1]
+
+        resolved_path: Path | None = None
+        if chosen_attempt and chosen_attempt.get("output_path"):
+            resolved_path = Path(str(chosen_attempt["output_path"]))
+        elif clip_path:
+            candidate = Path(str(clip_path)).resolve()
+            fdir = self._film_dir(film).resolve()
+            if fdir not in candidate.parents and candidate != fdir:
+                raise PermissionError("Clip path must reside inside the film output directory.")
+            resolved_path = candidate
+
+        if resolved_path is None or not resolved_path.is_file():
+            raise FileNotFoundError("Selected take clip file was not found on disk.")
+
+        meta = validate_clip_metadata(resolved_path, require_audio=False)
+        if not meta.get("valid", meta.get("ok", False)):
+            raise ValueError(f"Selected take clip failed metadata health check: {meta.get('error') or meta.get('errors')}")
+
+        updated_shot = self.db.update_shot(sid, clip_path=str(resolved_path), status="clip_ready", error="")
+        rec = self.db.create_approval_record(
+            fid,
+            "stage_07_video_gen",
+            "TAKE_SELECTED",
+            actor=str(actor or "director"),
+            reason=str(reason or "Selected preferred take"),
+            target_type="shot",
+            target_id=sid,
+            metadata={
+                "shot_id": sid,
+                "attempt_id": chosen_attempt["id"] if chosen_attempt else None,
+                "clip_path": str(resolved_path),
+            },
+        )
+        # Invalidate downstream master postprod/validation if already rendered
+        for downstream in ("stage_09_postprod", "stage_10_final_master"):
+            st = self.db.get_stage_state(fid, downstream)
+            if st and str(st.get("status") or "").upper() in ("COMPLETED", "APPROVED"):
+                self._v3_sync_stage(
+                    fid,
+                    downstream,
+                    "NEEDS_REVIEW",
+                    actor="system",
+                    reason=f"Shot #{sid} active take changed; master needs re-render & validation.",
+                )
+
+        return _DualDict(
+            {
+                "ok": True,
+                "film_id": fid,
+                "shot_id": sid,
+                "clip_path": str(resolved_path),
+                "shot": updated_shot,
+                "approval": rec,
+            }
+        )
+
+    async def validate_master_v3(
+        self,
+        film_id: int,
+        *,
+        master_path: str | Path | None = None,
+        srt_path: str | Path | None = None,
+        loudness_platform: str | None = None,
+        loudness_target_lufs: float | None = None,
+        manifest_path: str | Path | None = None,
+    ) -> _DualDict:
+        """Execute Stage 10 hard-gate validation; COMPLETED only on pass, human APPROVED stays separate."""
+        fid = int(film_id)
+        film = self._require_film(fid)
+        require_concept_locked(self.db, fid)
+        self.db.ensure_film_stage_states(fid)
+        self._v3_sync_stage(fid, "stage_10_final_master", "IN_PROGRESS", reason="Running Stage 10 final master validator")
+
+        settings = dict(film.get("settings") or {})
+        fdir = self._film_dir(film)
+        target_master = Path(master_path) if master_path else Path(str(film.get("final_video_path") or ""))
+        target_srt = Path(srt_path) if srt_path else (Path(str(film.get("srt_path"))) if film.get("srt_path") else None)
+        resolved_manifest = Path(manifest_path) if manifest_path else (fdir / "05_xuat_phim" / "render_manifest.json")
+
+        exp_w, exp_h = self._v3_dims_for_settings(settings)
+        loud_cfg = resolve_loudness_settings(
+            loudness_platform=loudness_platform or settings.get("loudness_platform"),
+            loudness_target_lufs=loudness_target_lufs if loudness_target_lufs is not None else settings.get("loudness_target_lufs"),
+        )
+        shots = self.db.get_shots(fid)
+        expected_plan = {
+            "shot_count": len(shots),
+            "shots": [
+                {"shot_num": int(s.get("shot_num") or (i + 1)), "duration_sec": float(s.get("duration_sec") or 8.0)}
+                for i, s in enumerate(shots)
+            ],
+            "expected_duration_sec": sum(float(s.get("duration_sec") or 8.0) for s in shots) if shots else None,
+        }
+
+        report = await asyncio.to_thread(
+            validate_final_master,
+            target_master,
+            expected_plan=expected_plan,
+            srt_path=target_srt,
+            expected_width=exp_w,
+            expected_height=exp_h,
+            expected_aspect_ratio=str(settings.get("aspect_ratio") or "16:9"),
+            target_lufs=float(loud_cfg["target_lufs"]),
+            check_black_silence=True,
+            check_decode=True,
+            manifest_path=resolved_manifest if resolved_manifest.is_file() else None,
+        )
+
+        passed = bool(report.get("passed"))
+        verdict = "PASS" if passed else "FAIL"
+        failures = [str(f) for f in (report.get("failures") or [])]
+
+        self.db.create_qc_report(
+            fid,
+            stage_name="stage_10_final_master",
+            qc_domain="master",
+            verdict=verdict,
+            technical_passed=passed,
+            score=100.0 if passed else 0.0,
+            summary="; ".join(failures) if failures else f"Stage 10 master passed ({report.get('passed_count')}/{report.get('check_count')})",
+            checks=report.get("checks") or {},
+            failure_reasons=failures,
+        )
+
+        render_jobs = self.db.list_render_jobs(fid)
+        if render_jobs:
+            latest_rj = render_jobs[-1]
+            measured_lufs = None
+            if isinstance(report.get("metrics"), dict) and report["metrics"].get("integrated_lufs") is not None:
+                measured_lufs = float(report["metrics"]["integrated_lufs"])
+            self.db.update_render_job(
+                int(latest_rj["id"]),
+                master_qc=report,
+                measured_lufs=measured_lufs,
+                status="COMPLETED" if passed else "FAILED",
+                error_message="; ".join(failures),
+            )
+
+        if passed:
+            # Stage 10 transitions to COMPLETED only (NEVER auto-APPROVED; human approval is separate).
+            self._v3_sync_stage(
+                fid,
+                "stage_10_final_master",
+                "COMPLETED",
+                actor="system",
+                reason="Stage 10 final master passed all hard technical gates; awaiting human approval.",
+                metadata={"hard_gate_status": "COMPLETED", "requires_human_approval": True},
+            )
+            self.db.update_film(
+                fid,
+                status="completed",
+                step="stage_10_final_master",
+                progress=100.0,
+                error="",
+            )
+            self.hub.publish("film_status", {"film_id": fid, "status": "completed", "step": "stage_10_final_master"})
+        else:
+            err_txt = "; ".join(failures) or "Stage 10 final master validation failed"
+            self._v3_sync_stage(
+                fid,
+                "stage_10_final_master",
+                "FAILED",
+                actor="system",
+                reason=err_txt,
+                error_message=err_txt,
+                metadata={"hard_gate_status": "FAILED", "failures": failures},
+            )
+            self.db.update_film(
+                fid,
+                status="error",
+                step="stage_10_final_master",
+                error=err_txt,
+            )
+            self.hub.publish("film_status", {"film_id": fid, "status": "error", "step": "stage_10_final_master", "error": err_txt})
+
+        return _DualDict(
+            {
+                "ok": passed,
+                "film_id": fid,
+                "passed": passed,
+                "hard_gate_status": "COMPLETED" if passed else "FAILED",
+                "approval_status": "PENDING_HUMAN_APPROVAL",
+                "stage_status": "COMPLETED" if passed else "FAILED",
+                "report": report,
+            }
+        )
+
+    async def run_stage_v3(
+        self,
+        film_id: int,
+        stage_key: str,
+        *,
+        options: dict[str, Any] | None = None,
+        stop_ev: threading.Event | None = None,
+    ) -> _DualDict:
+        """Run a single V3 pipeline stage (01..10) with strict Concept Lock & Master QC gates."""
+        fid = int(film_id)
+        self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+        stage = self._v3_normalize_stage(stage_key)
+        opts = dict(options or {})
+
+        if stage != "stage_01_concept":
+            require_concept_locked(self.db, fid)
+
+        handlers = {
+            "stage_01_concept": self._v3_stage_01,
+            "stage_02_script": self._v3_stage_02,
+            "stage_03_breakdown": self._v3_stage_03,
+            "stage_04_world_bible": self._v3_stage_04,
+            "stage_05_storyboard": self._v3_stage_05,
+            "stage_06_refs_frames": self._v3_stage_06,
+            "stage_07_video_gen": self._v3_stage_07,
+            "stage_08_multimodal_qc": self._v3_stage_08,
+            "stage_09_postprod": self._v3_stage_09,
+            "stage_10_final_master": self._v3_stage_10,
+        }
+        handler = handlers.get(stage)
+        if handler is None:
+            raise ValueError(f"Unsupported V3 stage: {stage_key}")
+
+        self._check_stop(fid, stop_ev)
+        result = await handler(fid, opts, stop_ev)
+        return _DualDict(result)
+
+    async def run_pipeline_v3(
+        self,
+        film_id: int,
+        *,
+        from_stage: str | None = None,
+        to_stage: str | None = None,
+        resume: bool = False,
+        options: dict[str, Any] | None = None,
+        external_stop: threading.Event | None = None,
+    ) -> _DualDict:
+        """Execute V3 stages (02..10 after Concept Lock) with gate enforcement & resume."""
+        fid = int(film_id)
+        self._require_film(fid)
+        self.db.ensure_film_stage_states(fid)
+
+        # Enforce Stage 01 Concept Lock strictly before any automated downstream execution.
+        require_concept_locked(self.db, fid)
+
+        stop_ev = external_stop
+        if stop_ev is None:
+            with self._lock:
+                stop_ev = self._stop_flags.get(fid)
+                if stop_ev is None:
+                    stop_ev = threading.Event()
+                    self._stop_flags[fid] = stop_ev
+        else:
+            stop_ev.clear()
+
+        opts = dict(options or {})
+        stage_list = self._v3_ordered_stage_names()
+        start_name = self._v3_normalize_stage(from_stage) if from_stage else "stage_02_script"
+        end_name = self._v3_normalize_stage(to_stage) if to_stage else "stage_10_final_master"
+        start_idx = stage_list.index(start_name)
+        end_idx = stage_list.index(end_name)
+        if start_idx > end_idx:
+            raise ValueError(f"Invalid V3 stage range: {start_name} -> {end_name}")
+
+        self.db.update_film(fid, status="running", step=start_name, error="")
+        self.hub.publish("film_status", {"film_id": fid, "status": "running", "step": start_name})
+
+        results: dict[str, Any] = {}
+        try:
+            for idx in range(start_idx, end_idx + 1):
+                s_name = stage_list[idx]
+                self._check_stop(fid, stop_ev)
+                if s_name == "stage_01_concept":
+                    continue
+                if resume and not opts.get("force"):
+                    cur_st = self.db.get_stage_state(fid, s_name)
+                    if cur_st and str(cur_st.get("status") or "").upper() in ("COMPLETED", "APPROVED"):
+                        results[s_name] = {"ok": True, "skipped": True, "status": cur_st.get("status")}
+                        continue
+
+                self.db.update_film(fid, step=s_name)
+                stage_res = await self.run_stage_v3(fid, s_name, options=opts, stop_ev=stop_ev)
+                results[s_name] = dict(stage_res)
+
+                stage_status = str(stage_res.get("stage_status") or "").upper()
+                if s_name in ("stage_02_script", "stage_03_breakdown", "stage_05_storyboard", "stage_06_refs_frames") and stage_status == "FAILED":
+                    err_msg = str(stage_res.get("error") or f"Stage {s_name} failed")
+                    self.db.update_film(fid, status="error", step=s_name, error=err_msg)
+                    return _DualDict({"ok": False, "status": "error", "failed_stage": s_name, "error": err_msg, "results": results})
+
+                if s_name == "stage_07_video_gen" and stage_status in ("FAILED", "NEEDS_REVIEW", "BLOCKED"):
+                    err_msg = str(stage_res.get("error") or f"Stage 07 ended with {stage_status}")
+                    film_st = "needs_review" if stage_status == "NEEDS_REVIEW" else "error"
+                    self.db.update_film(fid, status=film_st, step=s_name, error=err_msg)
+                    return _DualDict({"ok": False, "status": film_st, "failed_stage": s_name, "error": err_msg, "results": results})
+
+                if s_name == "stage_08_multimodal_qc" and not stage_res.get("all_eligible", True):
+                    blocked = stage_res.get("blocked_shots") or []
+                    err_msg = f"Stage 08 QC blocked {len(blocked)} shot(s) from master assembly"
+                    film_st = "needs_review" if stage_status == "NEEDS_REVIEW" else "error"
+                    self.db.update_film(fid, status=film_st, step=s_name, error=err_msg)
+                    return _DualDict(
+                        {
+                            "ok": False,
+                            "status": film_st,
+                            "blocked_stage": "stage_08_multimodal_qc",
+                            "blocked_shots": blocked,
+                            "error": err_msg,
+                            "results": results,
+                        }
+                    )
+
+                if s_name == "stage_10_final_master" and not stage_res.get("passed", False):
+                    err_msg = "; ".join((stage_res.get("report") or {}).get("failures") or []) or "Stage 10 validation failed"
+                    return _DualDict({"ok": False, "status": "error", "failed_stage": s_name, "error": err_msg, "results": results})
+
+            final_film = self._require_film(fid)
+            return _DualDict(
+                {
+                    "ok": final_film.get("status") == "completed",
+                    "film_id": fid,
+                    "status": final_film.get("status"),
+                    "results": results,
+                }
+            )
+        except PipelineStoppedError as exc:
+            self.db.update_film(fid, status="stopped", error="")
+            return _DualDict({"ok": False, "film_id": fid, "status": "stopped", "error": str(exc), "results": results})
+        except (ConceptNotLockedError, QCMasterGateError):
+            raise
+        except Exception as exc:
+            self.db.update_film(fid, status="error", error=str(exc))
+            self.hub.publish("film_status", {"film_id": fid, "status": "error", "error": str(exc)})
+            return _DualDict({"ok": False, "film_id": fid, "status": "error", "error": str(exc), "results": results})
+
+    async def resume_film_v3(self, film_id: int, *, options: dict[str, Any] | None = None) -> _DualDict:
+        """Idempotently resume an interrupted or partially completed V3 film from earliest incomplete stage."""
+        return await self.run_pipeline_v3(film_id, resume=True, options=options)
+
+    def start_run_v3(
+        self,
+        film_id: int,
+        *,
+        stage_key: str | None = None,
+        resume: bool = False,
+        options: dict[str, Any] | None = None,
+    ) -> _DualDict:
+        """Launch a background V3 pipeline or single-stage run safely."""
+        fid = int(film_id)
+        self._require_film(fid)
+        require_concept_locked(self.db, fid)
+        if self.is_running(fid):
+            return _DualDict({"ok": True, "film_id": fid, "status": "running", "already_running": True})
+
+        stop_ev = threading.Event()
+        with self._lock:
+            self._stop_flags[fid] = stop_ev
+
+        step_label = stage_key or "stage_02_script"
+        self.db.update_film(fid, status="running", step=step_label, error="")
+
+        async def _entry() -> None:
+            if stage_key:
+                await self.run_stage_v3(fid, stage_key, options=options, stop_ev=stop_ev)
+            else:
+                await self.run_pipeline_v3(fid, resume=resume, options=options, external_stop=stop_ev)
+
+        def _spawn_thread_fallback() -> None:
+            def _worker() -> None:
+                try:
+                    asyncio.run(_entry())
+                except Exception:
+                    pass
+                finally:
+                    with self._lock:
+                        self._threads.pop(fid, None)
+
+            th = threading.Thread(target=_worker, name=f"film-v3-{fid}", daemon=True)
+            with self._lock:
+                self._threads[fid] = th
+            th.start()
+
+        try:
+            loop = asyncio.get_running_loop()
+
+            async def _task_wrap() -> None:
+                try:
+                    await _entry()
+                except asyncio.CancelledError:
+                    if not stop_ev.is_set():
+                        _spawn_thread_fallback()
+                finally:
+                    with self._lock:
+                        self._tasks.pop(fid, None)
+
+            task = loop.create_task(_task_wrap())
+            with self._lock:
+                self._tasks[fid] = task
+        except RuntimeError:
+            _spawn_thread_fallback()
+
+        return _DualDict({"ok": True, "film_id": fid, "status": "running", "step": step_label})
+
+    # -- Individual V3 stage implementations --
+
+    async def _v3_stage_01(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        return dict(self.update_concept_v3(fid, opts))
+
+    async def _v3_stage_02(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        self._v3_sync_stage(fid, "stage_02_script", "IN_PROGRESS", reason="Developing V3 structured script")
+
+        active_ver = self.db.get_active_film_version(fid)
+        concept = dict((active_ver or {}).get("concept") or {})
+        if not concept:
+            raise ConceptNotLockedError("Active concept is missing.")
+
+        series_ctx = opts.get("series_context")
+        if series_ctx is None and film.get("series_id") is not None:
+            series = self.db.get_series(int(film["series_id"]))
+            if series:
+                series_ctx = {
+                    "series_id": int(series["id"]),
+                    "series_title": series.get("name"),
+                    "series_bible": series.get("bible") or {},
+                    "episode_num": film.get("episode_num"),
+                }
+
+        script = await asyncio.to_thread(
+            develop_script,
+            concept,
+            characters=opts.get("characters"),
+            locations=opts.get("locations"),
+            props=opts.get("props"),
+            address_table=opts.get("address_table"),
+            series_context=series_ctx,
+            db=self.db,
+            film_id=fid,
+            enforce_concept_lock=True,
+        )
+        qc = await asyncio.to_thread(evaluate_story_qc, script, db=self.db, film_id=fid)
+        bible_payload = dict(script)
+        bible_payload["title"] = bible_payload.get("title") or film.get("name")
+        bible_payload["logline"] = bible_payload.get("logline") or concept.get("logline") or ""
+        bible_payload["visual_style"] = settings.get("visual_style") or concept.get("visual_style") or ""
+        self.db.update_film(fid, bible=bible_payload, cast=bible_payload.get("characters") or [], progress=20.0)
+
+        qc_ok = bool(qc.get("technical_passed", qc.get("objective_passed", True)))
+        st_row = self.db.get_stage_state(fid, "stage_02_script") or {}
+        st_status = str(st_row.get("status") or ("NEEDS_REVIEW" if qc_ok else "FAILED"))
+        return {
+            "ok": qc_ok,
+            "stage_name": "stage_02_script",
+            "stage_status": st_status,
+            "script": script,
+            "story_qc": qc,
+        }
+
+    async def _v3_stage_03(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        self._v3_sync_stage(fid, "stage_03_breakdown", "IN_PROGRESS", reason="Breaking down script into Acts/Scenes/Shots")
+
+        st2 = self.db.get_stage_state(fid, "stage_02_script")
+        if st2 and str(st2.get("status") or "").upper() == "FAILED":
+            msg = "Stage 02 script failed validation; fix script before breakdown."
+            self._v3_sync_stage(fid, "stage_03_breakdown", "FAILED", error_message=msg, reason=msg)
+            raise ValueError(msg)
+
+        script = dict(opts.get("script") or film.get("bible") or {})
+        if not script or not (script.get("scenes") or script.get("shots")):
+            msg = "Missing structured script scenes/shots for Stage 03 breakdown."
+            self._v3_sync_stage(fid, "stage_03_breakdown", "FAILED", error_message=msg, reason=msg)
+            raise ValueError(msg)
+
+        model_name = str(opts.get("video_model") or settings.get("video_model") or "omni_1_2_flash")
+        cap = MODEL_CAPABILITIES.get(model_name)
+        model_max = float(opts.get("model_max_sec") or (cap.max_duration_sec if cap else 8.0) or 8.0)
+        model_min = float(opts.get("model_min_sec") or (cap.min_duration_sec if cap else 3.0) or 3.0)
+        if model_name == "veo_3_1":
+            model_max = min(model_max, 8.0)
+
+        bd = await asyncio.to_thread(
+            breakdown_script,
+            script,
+            model_max_sec=model_max,
+            model_min_sec=model_min,
+            db=self.db,
+            film_id=fid,
+            require_concept_lock=True,
+        )
+        self.db.update_film(fid, progress=30.0)
+        st_row = self.db.get_stage_state(fid, "stage_03_breakdown") or {}
+        return {
+            "ok": True,
+            "stage_name": "stage_03_breakdown",
+            "stage_status": str(st_row.get("status") or "COMPLETED"),
+            "breakdown": bd,
+        }
+
+    async def _v3_stage_04(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        self._v3_sync_stage(fid, "stage_04_world_bible", "IN_PROGRESS", reason="Building character & world bible")
+        mgr = CharacterWorldManager(self.db)
+        boot = await asyncio.to_thread(mgr.bootstrap_from_film_bible, fid, film.get("bible"))
+
+        # Sync persistent series character definitions & prior episode states if linked to a series
+        series_id = film.get("series_id")
+        if series_id is not None:
+            series_chars = self.db.list_characters(series_id=int(series_id))
+            film_chars = {str(c.get("name") or "").strip().lower(): c for c in self.db.list_characters(film_id=fid)}
+            for sc in series_chars:
+                cname = str(sc.get("name") or "").strip().lower()
+                if cname and cname not in film_chars:
+                    self.db.create_character(
+                        str(sc["name"]),
+                        film_id=fid,
+                        series_id=int(series_id),
+                        role=sc.get("role", "supporting"),
+                        gender=sc.get("gender", ""),
+                        age_desc=sc.get("age_desc", ""),
+                        appearance=sc.get("appearance", ""),
+                        wardrobe=sc.get("wardrobe", ""),
+                        voice_profile=sc.get("voice_profile"),
+                        metadata=sc.get("metadata"),
+                    )
+
+        done_res = mgr.complete_stage(fid, actor="system")
+        self.db.update_film(fid, progress=40.0)
+        return {
+            "ok": True,
+            "stage_name": "stage_04_world_bible",
+            "stage_status": str(done_res.get("status") or "COMPLETED"),
+            "bootstrap": boot,
+        }
+
+    async def _v3_stage_05(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        self._require_film(fid)
+        self._v3_sync_stage(fid, "stage_05_storyboard", "IN_PROGRESS", reason="Planning shot storyboards")
+        shots = self.db.get_shots(fid)
+        if not shots:
+            msg = "No shots available for Stage 05 storyboard."
+            self._v3_sync_stage(fid, "stage_05_storyboard", "FAILED", error_message=msg, reason=msg)
+            raise ValueError(msg)
+
+        planner = StoryboardPlanner(self.db)
+        plan_res = await asyncio.to_thread(
+            planner.design_storyboard,
+            fid,
+            overwrite=bool(opts.get("overwrite", True)),
+            run_qc=False,
+        )
+        for sb in self.db.list_storyboard_assets(fid):
+            ca = str(sb.get("camera_angle") or "").strip()
+            if "_" in ca:
+                norm_ca = ca.replace("_", "-")
+                creq = dict(sb.get("continuity_reqs") or {})
+                if creq.get("expected_camera_angle"):
+                    creq["expected_camera_angle"] = str(creq["expected_camera_angle"]).replace("_", "-")
+                self.db.update_shot(int(sb["shot_id"]), camera_angle=norm_ca)
+                self.db.update_storyboard_asset(int(sb["id"]), camera_angle=norm_ca, continuity_reqs=creq)
+        sb_qc = await asyncio.to_thread(evaluate_storyboard_qc, self.db, fid, persist_report=True)
+        if sb_qc.get("passed"):
+            self._v3_sync_stage(fid, "stage_05_storyboard", "COMPLETED", reason="Storyboard QC passed")
+        else:
+            self._v3_sync_stage(
+                fid,
+                "stage_05_storyboard",
+                "FAILED",
+                error_message=str(sb_qc.get("summary") or "Storyboard QC failed"),
+            )
+        self.db.update_film(fid, progress=50.0)
+        st_row = self.db.get_stage_state(fid, "stage_05_storyboard") or {}
+        return {
+            "ok": bool(sb_qc.get("passed")),
+            "stage_name": "stage_05_storyboard",
+            "stage_status": str(st_row.get("status") or ("COMPLETED" if sb_qc.get("passed") else "FAILED")),
+            "storyboard": plan_res,
+            "storyboard_qc": sb_qc,
+        }
+
+    async def _v3_stage_06(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        fdir = self._film_dir(film)
+        refs_dir = fdir / "v3_refs"
+        frames_dir = fdir / "v3_frames"
+        refs_dir.mkdir(parents=True, exist_ok=True)
+        frames_dir.mkdir(parents=True, exist_ok=True)
+
+        self._v3_sync_stage(fid, "stage_06_refs_frames", "IN_PROGRESS", reason="Validating/generating reference sheets & keyframes")
+
+        image_model = str(opts.get("image_model") or settings.get("image_model") or "imagen_3")
+        ratio = str(settings.get("aspect_ratio") or "16:9")
+        validate_model_capability(image_model, target_type="image", aspect_ratio=ratio)
+
+        reg = ReferenceFrameRegistry(self.db)
+        runner = GenerationJobRunner(
+            self.db,
+            self.flow,
+            max_attempts=int(opts.get("max_attempts") or 3),
+        )
+
+        # Fail fast if any existing reference asset fails health validation and regeneration is disabled,
+        # or regenerate corrupted/dirty references cleanly.
+        existing_refs = self.db.list_reference_assets(film_id=fid)
+        for ra in existing_refs:
+            fp = str(ra.get("file_path") or "").strip()
+            if fp and not probe_image_health(fp).get("ok"):
+                if opts.get("strict_refs") or opts.get("skip_regeneration"):
+                    self.db.update_reference_asset(int(ra["id"]), status="FAILED", dirty=1)
+                    self._v3_sync_stage(
+                        fid,
+                        "stage_06_refs_frames",
+                        "FAILED",
+                        error_message=f"Corrupted reference asset #{ra['id']}: {fp}",
+                    )
+                    raise ImageHealthError(f"Corrupted reference image detected: {fp}")
+                self.db.update_reference_asset(int(ra["id"]), dirty=1)
+
+        chars = self.db.list_characters(film_id=fid)
+        locs = self.db.list_locations(film_id=fid)
+        props = self.db.list_props(film_id=fid)
+        existing_by_key = {(str(r["entity_type"]), int(r["entity_id"]), str(r.get("variant_label") or "default")): r for r in self.db.list_reference_assets(film_id=fid)}
+
+        async def _ensure_entity_ref(entity_type: str, entity: dict[str, Any], prompt: str) -> dict[str, Any]:
+            eid = int(entity["id"])
+            key = (entity_type, eid, "default")
+            cur = existing_by_key.get(key)
+            cur_fp = str((cur or {}).get("file_path") or entity.get("ref_path") or "").strip()
+            if cur_fp:
+                probe = probe_image_health(cur_fp)
+                if not probe.get("ok") and (opts.get("strict_refs") or opts.get("skip_regeneration")):
+                    self._v3_sync_stage(fid, "stage_06_refs_frames", "FAILED", error_message=f"Corrupted {entity_type} ref: {cur_fp}")
+                    raise ImageHealthError(f"Corrupted {entity_type} reference file: {cur_fp}")
+                if cur and probe.get("ok") and not int(cur.get("dirty") or 0):
+                    return cur
+
+            out_fp = refs_dir / f"{entity_type}_{eid}_default.png"
+            job_res = await runner.run_job(
+                film_id=fid,
+                stage_name="stage_06_refs_frames",
+                target_type="reference",
+                target_id=eid,
+                model_name=image_model,
+                prompt_text=prompt,
+                out_path=out_fp,
+                aspect_ratio=ratio,
+                rerun_existing=bool(cur and int(cur.get("dirty") or 0)),
+            )
+            if not job_res.get("ok"):
+                err = str(job_res.get("error_message") or "Reference generation failed")
+                self._v3_sync_stage(fid, "stage_06_refs_frames", "FAILED", error_message=err)
+                raise ImageHealthError(err)
+            return reg.register_reference(
+                fid,
+                entity_type=entity_type,
+                entity_id=eid,
+                variant_label="default",
+                file_path=str(job_res.get("result_path") or out_fp),
+                prompt_text=prompt,
+                settings={"aspect_ratio": ratio, "image_model": image_model},
+                validate_image=True,
+            )
+
+        for ch in chars:
+            self._check_stop(fid, stop_ev)
+            p = f"Character design sheet for {ch['name']}, {ch.get('appearance','')}, {ch.get('wardrobe','')}, {settings.get('visual_style','')}"
+            ref_row = await _ensure_entity_ref("character", ch, p)
+            if ref_row.get("file_path"):
+                self.db.update_character(int(ch["id"]), ref_path=str(ref_row["file_path"]))
+
+        for loc in locs:
+            self._check_stop(fid, stop_ev)
+            p = f"Establishing location concept art for {loc['name']}, {loc.get('visual_desc','')}, {loc.get('lighting','')}, {settings.get('visual_style','')}"
+            await _ensure_entity_ref("location", loc, p)
+
+        for pr in props:
+            self._check_stop(fid, stop_ev)
+            p = f"Hero prop design sheet for {pr['name']}, {pr.get('visual_desc','')}, {settings.get('visual_style','')}"
+            await _ensure_entity_ref("prop", pr, p)
+
+        # Storyboard mismatch / QC check & shot keyframe generation
+        shots = self.db.get_shots(fid)
+        sb_rows = {int(s["shot_id"]): s for s in self.db.list_storyboard_assets(fid) if s.get("shot_id") is not None}
+        for sh in shots:
+            self._check_stop(fid, stop_ev)
+            sid = int(sh["id"])
+            sb = sb_rows.get(sid)
+            if sb is not None:
+                if str(sb.get("status") or "").upper() == "FAILED":
+                    msg = f"Storyboard asset for shot #{sid} is marked FAILED."
+                    self._v3_sync_stage(fid, "stage_06_refs_frames", "BLOCKED", blocked_reason=msg, reason=msg)
+                    raise RuntimeError(msg)
+                sb_qc = evaluate_storyboard_qc(self.db, fid, storyboard_id=int(sb["id"]), persist_report=False)
+                if str(sb_qc.get("verdict") or "").upper() == "FAIL":
+                    msg = f"Storyboard mismatch on shot #{sid}: {sb_qc.get('summary','')}"
+                    self._v3_sync_stage(fid, "stage_06_refs_frames", "BLOCKED", blocked_reason=msg, reason=msg)
+                    raise RuntimeError(msg)
+
+            mapped = reg.map_shot_to_references(fid, sid, require_healthy_files=True)
+            ref_paths = [str(r["file_path"]) for r in (mapped.get("references") or []) if r.get("file_path")]
+            out_frame = frames_dir / f"shot_{int(sh.get('shot_num') or sid):03d}_start.png"
+            f_prompt = str(sh.get("frame_prompt") or sh.get("action") or f"Keyframe for shot {sid}")
+            frame_res = await runner.run_job(
+                film_id=fid,
+                shot_id=sid,
+                stage_name="stage_06_refs_frames",
+                target_type="frame",
+                target_id=sid,
+                model_name=image_model,
+                prompt_text=f_prompt,
+                out_path=out_frame,
+                aspect_ratio=ratio,
+                ref_images=ref_paths or None,
+                rerun_existing=bool(sb and int(sb.get("dirty") or 0)),
+            )
+            if not frame_res.get("ok"):
+                err = str(frame_res.get("error_message") or f"Keyframe generation failed for shot #{sid}")
+                self._v3_sync_stage(fid, "stage_06_refs_frames", "FAILED", error_message=err)
+                raise ImageHealthError(err)
+
+            saved_frame = str(frame_res.get("result_path") or out_frame)
+            reg.register_shot_frame(
+                fid,
+                sid,
+                frame_role="start_frame",
+                file_path=saved_frame,
+                prompt_text=f_prompt,
+                storyboard_id=int(sb["id"]) if sb else None,
+            )
+            self.db.update_shot(sid, frame_path=saved_frame, status="frame_ready")
+            if sb and int(sb.get("dirty") or 0):
+                self.db.update_storyboard_asset(int(sb["id"]), dirty=0)
+
+        lighting = reg.validate_lighting_consistency(fid, check_pixels=False, persist_report=True)
+        self._v3_sync_stage(fid, "stage_06_refs_frames", "COMPLETED", reason="All Stage 06 refs & keyframes verified")
+        self.db.update_film(fid, progress=65.0)
+        return {
+            "ok": True,
+            "stage_name": "stage_06_refs_frames",
+            "stage_status": "COMPLETED",
+            "lighting_report": lighting,
+        }
+
+    async def _v3_stage_07(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        fdir = self._film_dir(film)
+        clips_dir = fdir / "v3_clips"
+        clips_dir.mkdir(parents=True, exist_ok=True)
+
+        self._v3_sync_stage(fid, "stage_07_video_gen", "IN_PROGRESS", reason="Generating video clips via GenerationJobRunner")
+        video_model = str(opts.get("video_model") or settings.get("video_model") or "omni_1_2_flash")
+        ratio = str(settings.get("aspect_ratio") or "16:9")
+        max_attempts = int(opts.get("max_attempts") or settings.get("max_clip_takes") or 3)
+
+        reg = ReferenceFrameRegistry(self.db)
+        runner = GenerationJobRunner(self.db, self.flow, max_attempts=max_attempts)
+        shots = self.db.get_shots(fid)
+        if not shots:
+            msg = "No shots found for Stage 07 video generation."
+            self._v3_sync_stage(fid, "stage_07_video_gen", "FAILED", error_message=msg)
+            raise ValueError(msg)
+
+        sb_rows = {int(s["shot_id"]): s for s in self.db.list_storyboard_assets(fid) if s.get("shot_id") is not None}
+        shot_results: list[dict[str, Any]] = []
+        needs_review_shots: list[int] = []
+        failed_shots: list[int] = []
+
+        for sh in shots:
+            self._check_stop(fid, stop_ev)
+            sid = int(sh["id"])
+            shot_num = int(sh.get("shot_num") or sid)
+            dur = float(sh.get("duration_sec") or 8.0)
+
+            sb = sb_rows.get(sid)
+            if sb is not None:
+                if str(sb.get("status") or "").upper() == "FAILED":
+                    msg = f"Storyboard mismatch/failure on shot #{sid}; blocking Stage 07."
+                    self._v3_sync_stage(fid, "stage_07_video_gen", "BLOCKED", blocked_reason=msg, reason=msg)
+                    raise RuntimeError(msg)
+                if int(sb.get("dirty") or 0) == 1:
+                    msg = f"Storyboard shot #{sid} is dirty; regenerate Stage 06 frames before Stage 07."
+                    self._v3_sync_stage(fid, "stage_07_video_gen", "BLOCKED", blocked_reason=msg, reason=msg)
+                    raise RuntimeError(msg)
+                if sb.get("aspect_ratio") and str(sb["aspect_ratio"]) != ratio:
+                    msg = f"Storyboard aspect ratio mismatch ({sb['aspect_ratio']} != {ratio}) on shot #{sid}."
+                    self._v3_sync_stage(fid, "stage_07_video_gen", "BLOCKED", blocked_reason=msg, reason=msg)
+                    raise RuntimeError(msg)
+
+            mapped = reg.map_shot_to_references(fid, sid, require_healthy_files=True)
+            ref_paths = [str(r["file_path"]) for r in (mapped.get("references") or []) if r.get("file_path")]
+            for rp in ref_paths:
+                if not probe_image_health(rp).get("ok"):
+                    self._v3_sync_stage(fid, "stage_07_video_gen", "FAILED", error_message=f"Corrupted ref image {rp}")
+                    raise ImageHealthError(f"Corrupted reference image on shot #{sid}: {rp}")
+
+            first_frame = sh.get("frame_path") or None
+            if first_frame and not probe_image_health(str(first_frame)).get("ok"):
+                self._v3_sync_stage(fid, "stage_07_video_gen", "FAILED", error_message=f"Corrupted start frame {first_frame}")
+                raise ImageHealthError(f"Corrupted start frame on shot #{sid}: {first_frame}")
+
+            # Validate model capability up front before job dispatch
+            validate_model_capability(
+                video_model,
+                target_type="clip",
+                duration_sec=int(round(dur)),
+                ref_count=len(ref_paths),
+                has_first_frame=first_frame is not None,
+                aspect_ratio=ratio,
+            )
+
+            out_clip = clips_dir / f"shot_{shot_num:03d}.mp4"
+            prompt_txt = str(sh.get("clip_prompt") or sh.get("veo_prompt") or sh.get("action") or f"Shot {shot_num}")
+            job_res = await runner.run_job(
+                film_id=fid,
+                series_id=film.get("series_id"),
+                shot_id=sid,
+                stage_name="stage_07_video_gen",
+                target_type="clip",
+                target_id=sid,
+                model_name=video_model,
+                prompt_text=prompt_txt,
+                out_path=out_clip,
+                aspect_ratio=ratio,
+                duration_sec=int(round(dur)),
+                first_frame=first_frame,
+                ref_images=ref_paths or None,
+                require_native_audio=bool(sh.get("lines")),
+                max_attempts=max_attempts,
+                rerun_existing=bool(opts.get("force")),
+            )
+            shot_results.append({"shot_id": sid, **job_res})
+
+            if job_res.get("ok"):
+                self.db.update_shot(
+                    sid,
+                    clip_path=str(job_res.get("result_path") or out_clip),
+                    status="clip_ready",
+                    error="",
+                )
+            else:
+                attempts_cnt = len(job_res.get("attempts") or [])
+                exhausted = attempts_cnt >= max_attempts or str(job_res.get("status") or "").upper() == "NEEDS_REVIEW"
+                err_msg = str(job_res.get("error_message") or "Generation failed")
+                if exhausted:
+                    needs_review_shots.append(sid)
+                    self.db.update_shot(sid, status="needs_review", qc_status="NEEDS_REVIEW", qc_notes=err_msg, error=err_msg)
+                    self.db.create_qc_report(
+                        fid,
+                        shot_id=sid,
+                        stage_name="stage_07_video_gen",
+                        qc_domain="generation",
+                        verdict="NEEDS_REVIEW",
+                        technical_passed=False,
+                        score=0.0,
+                        summary=f"Max retries ({attempts_cnt}/{max_attempts}) exhausted: {err_msg}",
+                        failure_reasons=[err_msg],
+                    )
+                else:
+                    failed_shots.append(sid)
+                    self.db.update_shot(sid, status="error", qc_status="FAIL", error=err_msg)
+
+        if needs_review_shots:
+            msg = f"Shot(s) {needs_review_shots} hit max retries and require human review (NEEDS_REVIEW)."
+            self._v3_sync_stage(fid, "stage_07_video_gen", "NEEDS_REVIEW", reason=msg, error_message=msg)
+            return {
+                "ok": False,
+                "stage_name": "stage_07_video_gen",
+                "stage_status": "NEEDS_REVIEW",
+                "needs_review_shots": needs_review_shots,
+                "error": msg,
+                "jobs": shot_results,
+            }
+        if failed_shots:
+            msg = f"Shot(s) {failed_shots} failed video generation."
+            self._v3_sync_stage(fid, "stage_07_video_gen", "FAILED", error_message=msg, reason=msg)
+            return {
+                "ok": False,
+                "stage_name": "stage_07_video_gen",
+                "stage_status": "FAILED",
+                "failed_shots": failed_shots,
+                "error": msg,
+                "jobs": shot_results,
+            }
+
+        self._v3_sync_stage(fid, "stage_07_video_gen", "COMPLETED", reason="All Stage 07 clips generated & verified")
+        self.db.update_film(fid, progress=80.0)
+        return {
+            "ok": True,
+            "stage_name": "stage_07_video_gen",
+            "stage_status": "COMPLETED",
+            "jobs": shot_results,
+        }
+
+    async def _v3_stage_08(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        global_cfg = self.db.get_settings()
+        is_mock = str(opts.get("mode") or global_cfg.get("mode") or getattr(self.flow, "mode", "mcp")).lower() == "mock"
+        exp_w, exp_h = self._v3_dims_for_settings(settings)
+        ratio = str(settings.get("aspect_ratio") or "16:9")
+        asr_mode = str(settings.get("qc_asr_mode") or "acoustic")
+
+        self._v3_sync_stage(fid, "stage_08_multimodal_qc", "IN_PROGRESS", reason="Running Stage 08 multimodal QC")
+
+        qc_engine = QCDecisionEngine(self.db)
+        reg = ReferenceFrameRegistry(self.db)
+        shots = self.db.get_shots(fid)
+        if not shots:
+            msg = "No shots available for Stage 08 QC."
+            self._v3_sync_stage(fid, "stage_08_multimodal_qc", "FAILED", error_message=msg)
+            raise ValueError(msg)
+
+        gen_jobs_by_shot: dict[int, list[dict[str, Any]]] = {}
+        for j in self.db.list_generation_jobs(film_id=fid):
+            if j.get("shot_id") is not None:
+                gen_jobs_by_shot.setdefault(int(j["shot_id"]), []).append(j)
+
+        reports: list[dict[str, Any]] = []
+        blocked_shots: list[dict[str, Any]] = []
+        any_needs_review = False
+
+        for sh in shots:
+            self._check_stop(fid, stop_ev)
+            sid = int(sh["id"])
+            clip_path = str(sh.get("clip_path") or "").strip()
+            s_jobs = gen_jobs_by_shot.get(sid, [])
+            attempt_id = None
+            retries_exhausted = False
+            if s_jobs:
+                last_job = s_jobs[-1]
+                atts = self.db.list_generation_attempts(int(last_job["id"]))
+                if atts:
+                    attempt_id = int(atts[-1]["id"])
+                    if len(atts) >= int(last_job.get("max_attempts") or 3):
+                        retries_exhausted = True
+
+            mapped = reg.map_shot_to_references(fid, sid, require_healthy_files=False)
+            ref_imgs = [r["file_path"] for r in (mapped.get("references") or []) if r.get("file_path")]
+
+            res = await asyncio.to_thread(
+                qc_engine.evaluate_and_record,
+                film_id=fid,
+                shot_id=sid,
+                attempt_id=attempt_id,
+                clip_path=clip_path,
+                expected_lines=sh.get("lines") or [],
+                expected_duration_sec=float(sh.get("duration_sec") or 8.0),
+                expected_width=exp_w,
+                expected_height=exp_h,
+                expected_aspect_ratio=ratio,
+                expected_action=str(sh.get("action") or ""),
+                expected_camera_movement=str(sh.get("camera_movement") or ""),
+                asr_mode=asr_mode,
+                reference_images=ref_imgs or None,
+                retries_exhausted=retries_exhausted or bool(opts.get("retries_exhausted", False)),
+                require_all_verified=bool(opts.get("require_all_verified", False)),
+                is_mock=is_mock,
+                sync_stage_state=False,
+            )
+            verdict = str(res.get("verdict") or "FAIL").upper()
+            self.db.update_shot(sid, qc_status=verdict, qc_notes=str(res.get("summary") or ""))
+            reports.append({"shot_id": sid, **res})
+
+            elig_info = can_include_in_master(self.db, fid, sid, allow_missing_report=False)
+            eligible = bool(elig_info.get("allowed"))
+            elig_reason = str(elig_info.get("reason") or "")
+            if not eligible:
+                if verdict == "NEEDS_REVIEW":
+                    any_needs_review = True
+                blocked_shots.append({"shot_id": sid, "verdict": verdict, "reason": elig_reason})
+
+        all_eligible = len(blocked_shots) == 0
+        if all_eligible:
+            self._v3_sync_stage(fid, "stage_08_multimodal_qc", "COMPLETED", reason="All shots passed Stage 08 QC or have director overrides")
+            stage_status = "COMPLETED"
+        elif any_needs_review:
+            msg = f"Shot(s) {[b['shot_id'] for b in blocked_shots]} flagged NEEDS_REVIEW"
+            self._v3_sync_stage(fid, "stage_08_multimodal_qc", "NEEDS_REVIEW", reason=msg, error_message=msg)
+            stage_status = "NEEDS_REVIEW"
+        else:
+            msg = f"Shot(s) {[b['shot_id'] for b in blocked_shots]} failed Stage 08 QC and are blocked from master"
+            self._v3_sync_stage(fid, "stage_08_multimodal_qc", "FAILED", error_message=msg, reason=msg)
+            stage_status = "FAILED"
+
+        self.db.update_film(fid, progress=86.0)
+        return {
+            "ok": all_eligible,
+            "stage_name": "stage_08_multimodal_qc",
+            "stage_status": stage_status,
+            "all_eligible": all_eligible,
+            "blocked_shots": blocked_shots,
+            "reports": reports,
+        }
+
+    async def _v3_stage_09(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        film = self._require_film(fid)
+        settings = dict(film.get("settings") or {})
+        bible = dict(film.get("bible") or {})
+        shots = self.db.get_shots(fid)
+
+        self._v3_sync_stage(fid, "stage_09_postprod", "IN_PROGRESS", reason="Checking Stage 08 QC gate & assembling master")
+
+        try:
+            gate_res = filter_clips_for_master(
+                self.db,
+                fid,
+                shots,
+                raise_on_blocked=True,
+                allow_missing_report=bool(opts.get("allow_missing_qc_report", False)),
+            )
+            overridden_ids = {int(o.get("shot_id") or 0) for o in (gate_res.get("overridden_shots") or [])}
+            eligible_shots: list[dict[str, Any]] = []
+            for sh in (gate_res.get("allowed_shots") or []):
+                sh_copy = dict(sh)
+                if int(sh_copy.get("id") or 0) in overridden_ids:
+                    sh_copy["qc_override_approved"] = True
+                eligible_shots.append(sh_copy)
+        except QCMasterGateError as exc:
+            self._v3_sync_stage(
+                fid,
+                "stage_09_postprod",
+                "BLOCKED",
+                blocked_reason=str(exc),
+                error_message=str(exc),
+                reason="Stage 08 QC FAIL clip blocked master assembly",
+            )
+            raise
+
+        fdir = self._film_dir(film)
+        master_dir = fdir / "05_xuat_phim"
+        master_dir.mkdir(parents=True, exist_ok=True)
+        slug = str(film.get("slug") or slugify(film["name"], fallback="phim"))
+        final_mp4 = master_dir / f"{slug}_final.mp4"
+        final_srt = master_dir / f"{slug}.srt"
+        manifest_path = master_dir / "render_manifest.json"
+
+        loud_platform = str(opts.get("loudness_platform") or settings.get("loudness_platform") or "youtube")
+        loud_target = opts["loudness_target_lufs"] if "loudness_target_lufs" in opts else settings.get("loudness_target_lufs")
+        include_title_card = bool(opts["include_title_card"] if "include_title_card" in opts else settings.get("include_title_card", True))
+        include_narrative_cards = bool(
+            opts["include_narrative_cards"] if "include_narrative_cards" in opts else settings.get("include_narrative_cards", False)
+        )
+        loud_cfg = resolve_loudness_settings(loudness_platform=loud_platform, loudness_target_lufs=loud_target)
+
+        rj = self.db.create_render_job(
+            fid,
+            status="IN_PROGRESS",
+            output_path=str(final_mp4),
+            subtitle_path=str(final_srt),
+            resolution=str(settings.get("resolution") or "720p"),
+            loudness_platform=loud_cfg["platform"],
+            loudness_target_lufs=loud_cfg["target_lufs"],
+            include_title_card=include_title_card,
+            include_narrative_cards=include_narrative_cards,
+            settings={
+                "loudness_platform": loud_cfg["platform"],
+                "loudness_target_lufs": loud_cfg["target_lufs"],
+                "include_title_card": include_title_card,
+                "include_narrative_cards": include_narrative_cards,
+            },
+        )
+
+        try:
+            drama_speed = float(settings.get("drama_speed") or 1.05)
+            await asyncio.to_thread(export_srt, eligible_shots, final_srt, speed=drama_speed)
+
+            bgm_mood = str(settings.get("bgm_mood") or "warm")
+            music_mode = str(settings.get("music_mode") or "procedural").lower()
+            custom_bgm = str(settings.get("custom_bgm_path") or "").strip()
+            bgm_wav_arg: Path | None = None
+            saved_bgm_str = ""
+            if music_mode != "none":
+                if custom_bgm and Path(custom_bgm).is_file():
+                    bgm_wav_arg = Path(custom_bgm)
+                    saved_bgm_str = custom_bgm
+                else:
+                    bgm_out = master_dir / f"{slug}_bgm.wav"
+                    est_dur = sum(float(s.get("duration_sec") or 8.0) for s in eligible_shots) + 8.0
+                    await asyncio.to_thread(compose_bgm_wav, bgm_out, duration_sec=est_dur, mood=bgm_mood)
+                    bgm_wav_arg = bgm_out
+                    saved_bgm_str = str(bgm_out)
+
+            saved_hook_str = ""
+            cold_open = bool(settings.get("cold_open", True))
+            hook_info = pick_cold_open_shot(eligible_shots) if cold_open else None
+            hook_shot_num = (
+                int(hook_info["shot_num"])
+                if isinstance(hook_info, dict) and hook_info.get("shot_num") is not None
+                else (int(hook_info) if hook_info is not None else None)
+            )
+            if cold_open and eligible_shots:
+                hook_mp4 = master_dir / f"{slug}_hook.mp4"
+                hook_src = (
+                    str((hook_info.get("shot") or {}).get("clip_path") or "")
+                    if isinstance(hook_info, dict)
+                    else ""
+                ) or next(
+                    (
+                        str(s.get("clip_path") or "")
+                        for s in eligible_shots
+                        if int(s.get("shot_num") or 0) == int(hook_shot_num or 0) and s.get("clip_path")
+                    ),
+                    str(eligible_shots[0].get("clip_path") or ""),
+                )
+                if hook_src and Path(hook_src).is_file():
+                    try:
+                        await asyncio.to_thread(
+                            make_hook,
+                            Path(hook_src),
+                            hook_mp4,
+                            aspect_ratio=str(settings.get("aspect_ratio") or "16:9"),
+                            resolution=str(settings.get("resolution") or "720p"),
+                        )
+                        if hook_mp4.is_file():
+                            saved_hook_str = str(hook_mp4)
+                    except Exception:
+                        saved_hook_str = ""
+
+            expected_plan = {
+                "shot_count": len(eligible_shots),
+                "shots": [
+                    {"shot_num": int(s.get("shot_num") or (i + 1)), "duration_sec": float(s.get("duration_sec") or 8.0)}
+                    for i, s in enumerate(eligible_shots)
+                ],
+                "expected_duration_sec": sum(float(s.get("duration_sec") or 8.0) for s in eligible_shots),
+            }
+
+            series_title = ""
+            ep_title = ""
+            ep_num = film.get("episode_num")
+            if film.get("series_id") is not None:
+                ser = self.db.get_series(int(film["series_id"]))
+                if ser:
+                    series_title = str(ser.get("name") or "")
+                    ep_title = str(film.get("name") or "")
+
+            assemble_sig = inspect.signature(assemble_film_mp4).parameters
+            assemble_kwargs: dict[str, Any] = {
+                "title": str(bible.get("title") or film["name"]),
+                "subtitle": str(bible.get("logline") or "")[:110],
+                "series_title": series_title,
+                "episode_num": int(ep_num) if ep_num is not None else None,
+                "episode_title": ep_title,
+                "aspect_ratio": str(settings.get("aspect_ratio") or "16:9"),
+                "make_hook": cold_open,
+                "hook_shot_num": int(hook_shot_num) if hook_shot_num is not None else None,
+                "bgm_mood": bgm_mood,
+                "music_mode": music_mode,
+                "drama_speed": drama_speed,
+                "srt_path": final_srt,
+                "characters": bible.get("characters") or film.get("cast") or [],
+            }
+            if bgm_wav_arg is not None and "bgm_wav_path" in assemble_sig:
+                assemble_kwargs["bgm_wav_path"] = bgm_wav_arg
+            if "resolution" in assemble_sig:
+                assemble_kwargs["resolution"] = str(settings.get("resolution") or "720p")
+            if "burn_subtitles" in assemble_sig:
+                assemble_kwargs["burn_subtitles"] = bool(settings.get("burn_subtitles", True))
+            if "tight_cut" in assemble_sig:
+                assemble_kwargs["tight_cut"] = bool(settings.get("tight_cut", False))
+            if "work_dir" in assemble_sig:
+                assemble_kwargs["work_dir"] = fdir / "_render_work"
+            if "allow_ken_burns_fallback" in assemble_sig:
+                assemble_kwargs["allow_ken_burns_fallback"] = bool(settings.get("allow_ken_burns_fallback", False))
+            if "include_title_card" in assemble_sig:
+                assemble_kwargs["include_title_card"] = include_title_card
+            if "include_narrative_cards" in assemble_sig:
+                assemble_kwargs["include_narrative_cards"] = include_narrative_cards
+            if "loudness_platform" in assemble_sig:
+                assemble_kwargs["loudness_platform"] = loud_cfg["platform"]
+            if "loudness_target_lufs" in assemble_sig:
+                assemble_kwargs["loudness_target_lufs"] = float(loud_cfg["target_lufs"])
+            if "manifest_out_path" in assemble_sig:
+                assemble_kwargs["manifest_out_path"] = manifest_path
+            if "expected_plan" in assemble_sig:
+                assemble_kwargs["expected_plan"] = expected_plan
+
+            await asyncio.to_thread(assemble_film_mp4, eligible_shots, final_mp4, **assemble_kwargs)
+
+            self.db.update_render_job(
+                int(rj["id"]),
+                status="COMPLETED",
+                output_path=str(final_mp4),
+                subtitle_path=str(final_srt),
+                hook_path=saved_hook_str,
+                bgm_path=saved_bgm_str,
+            )
+            register_artifact(
+                self.db,
+                project_id=fid,
+                film_id=fid,
+                artifact_type="master_video",
+                file_path=str(final_mp4),
+                generation_settings={
+                    "loudness": loud_cfg,
+                    "include_title_card": include_title_card,
+                    "include_narrative_cards": include_narrative_cards,
+                },
+            )
+            self.db.update_film(
+                fid,
+                final_video_path=str(final_mp4),
+                srt_path=str(final_srt),
+                hook_path=saved_hook_str,
+                bgm_path=saved_bgm_str,
+                step="stage_09_postprod",
+                progress=95.0,
+            )
+            self._v3_sync_stage(fid, "stage_09_postprod", "COMPLETED", reason="Stage 09 master assembly & render manifest written")
+            return {
+                "ok": True,
+                "stage_name": "stage_09_postprod",
+                "stage_status": "COMPLETED",
+                "render_job_id": int(rj["id"]),
+                "final_video_path": str(final_mp4),
+                "srt_path": str(final_srt),
+                "manifest_path": str(manifest_path),
+            }
+        except Exception as exc:
+            self.db.update_render_job(int(rj["id"]), status="FAILED", error_message=str(exc))
+            self._v3_sync_stage(fid, "stage_09_postprod", "FAILED", error_message=str(exc), reason=str(exc))
+            raise
+
+    async def _v3_stage_10(self, fid: int, opts: dict[str, Any], stop_ev: threading.Event | None) -> dict[str, Any]:
+        return dict(
+            await self.validate_master_v3(
+                fid,
+                master_path=opts.get("master_path"),
+                srt_path=opts.get("srt_path"),
+                loudness_platform=opts.get("loudness_platform"),
+                loudness_target_lufs=opts.get("loudness_target_lufs"),
+                manifest_path=opts.get("manifest_path"),
+            )
+        )
+

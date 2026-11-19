@@ -851,11 +851,21 @@ class SeriesStudioService:
         ep_dir.mkdir(parents=True, exist_ok=True)
 
         prior_summaries = self._collect_prior_summaries(series, ep_no)
+        ep_bibles = effective_bible.get("episode_bibles") if isinstance(effective_bible.get("episode_bibles"), dict) else {}
+        ep_bible = dict(ep_bibles.get(str(ep_no)) or {})
+        prior_cliffhangers = [
+            c for c in (effective_bible.get("cliffhangers") or [])
+            if isinstance(c, dict) and int(c.get("episode_num") or 0) < ep_no and not bool(c.get("resolved"))
+        ]
         series_ctx = {
             "series_id": sid,
             "series_bible": effective_bible,
             "episode_num": ep_no,
             "prior_summaries": prior_summaries,
+            "episode_bible": ep_bible,
+            "prior_cliffhangers": prior_cliffhangers,
+            "episode_recaps": effective_bible.get("episode_recaps") or {},
+            "relationship_progression": effective_bible.get("relationship_progression") or [],
         }
 
         ep_idea = (
@@ -870,6 +880,7 @@ class SeriesStudioService:
         ep_film_settings: dict[str, Any] = {
             "idea": ep_idea,
             "minutes": float(settings.get("episode_minutes") or 1.0),
+            "pipeline_mode": "series_episode",
             "aspect_ratio": settings["aspect_ratio"],
             "resolution": settings["resolution"],
             "visual_style": settings["visual_style"],
@@ -945,6 +956,7 @@ class SeriesStudioService:
 
         ep_obj["film_id"] = fid
         self.db.update_series(sid, episodes=episodes)
+        self.sync_persistent_cast_v3(sid, episode_num=ep_no, film_id=fid)
         film_detail = self.film_service.get_detail(fid)
         return _DualDict(
             {
@@ -1375,6 +1387,7 @@ class SeriesStudioService:
         latest_series = self.db.get_series(series_id)
         if latest_series and ep_film_done:
             eps = copy.deepcopy(latest_series.get("episodes") or [])
+            cur_ep_obj: dict[str, Any] | None = None
             for ep in eps:
                 if isinstance(ep, dict) and int(ep.get("episode_num") or 0) == episode_num:
                     ep["status"] = ep_film_done.get("status", "completed")
@@ -1382,5 +1395,548 @@ class SeriesStudioService:
                     ep["final_video_path"] = ep_film_done.get("final_video_path", "")
                     ep["srt_path"] = ep_film_done.get("srt_path", "")
                     ep["recap_path"] = ep_film_done.get("recap_path", recap_path_str)
-            self.db.update_series(series_id, episodes=eps)
+                    cur_ep_obj = ep
+            bible_upd = copy.deepcopy(latest_series.get("bible") or {})
+            recaps = dict(bible_upd.get("episode_recaps") or {})
+            recaps[str(episode_num)] = {
+                "episode_num": episode_num,
+                "film_id": fid,
+                "title": str((cur_ep_obj or {}).get("title") or f"Tập {episode_num}"),
+                "summary": str((cur_ep_obj or {}).get("synopsis") or (cur_ep_obj or {}).get("summary") or ""),
+                "cliffhanger": str((cur_ep_obj or {}).get("hook") or ""),
+                "recap_path": ep_film_done.get("recap_path", recap_path_str),
+                "final_video_path": ep_film_done.get("final_video_path", ""),
+            }
+            bible_upd["episode_recaps"] = recaps
+            self.db.update_series(series_id, episodes=eps, bible=bible_upd)
             self.hub.publish("series_updated", {"series_id": series_id, "series": self.get_detail(series_id)})
+
+    # ------------------------------------------------------------------
+    # V3 Series Mode: Episode Bible, Persistent Cast, Relationships & Continuity
+    # ------------------------------------------------------------------
+
+    def _must_series(self, series_id: int) -> dict[str, Any]:
+        ser = self.db.get_series(int(series_id))
+        if ser is None:
+            raise KeyError(f"Không tìm thấy phim bộ #{series_id}")
+        return ser
+
+    def get_series_v3_overview(self, series_id: int) -> _DualDict:
+        """Return V3 series continuity snapshot across all episodes, characters & arcs."""
+        sid = int(series_id)
+        ser = self._must_series(sid)
+        enriched = self._enrich_series(ser)
+        bible = dict(enriched.get("bible") or {})
+        persistent_chars = self.db.list_characters(series_id=sid)
+        continuity = self.validate_cross_episode_continuity_v3(sid)
+        return _DualDict(
+            {
+                "ok": True,
+                "series": enriched,
+                "episode_bibles": bible.get("episode_bibles") or {},
+                "persistent_characters": persistent_chars,
+                "character_states_by_episode": bible.get("episode_character_states") or {},
+                "relationship_progression": bible.get("relationship_progression") or [],
+                "cliffhangers": bible.get("cliffhangers") or [],
+                "episode_recaps": bible.get("episode_recaps") or {},
+                "continuity_audit": dict(continuity),
+            }
+        )
+
+    def generate_episode_bible_v3(
+        self,
+        series_id: int,
+        episode_num: int,
+        *,
+        payload: dict[str, Any] | None = None,
+    ) -> _DualDict:
+        """Create or update the V3 Episode Bible for an episode with prior recap & cliffhanger hooks."""
+        sid = int(series_id)
+        ep_no = max(1, int(episode_num))
+        ser = self._must_series(sid)
+        bible = copy.deepcopy(ser.get("bible") or {})
+        episodes = copy.deepcopy(ser.get("episodes") or bible.get("episodes") or [])
+        body = dict(payload or {})
+
+        ep_obj = next((e for e in episodes if isinstance(e, dict) and int(e.get("episode_num") or 0) == ep_no), None)
+        if ep_obj is None:
+            ep_obj = {
+                "episode_num": ep_no,
+                "title": str(body.get("title") or f"Tập {ep_no}"),
+                "synopsis": str(body.get("synopsis") or f"Diễn biến Tập {ep_no}"),
+                "summary": str(body.get("synopsis") or f"Diễn biến Tập {ep_no}"),
+                "hook": str(body.get("cliffhanger") or body.get("hook") or ""),
+                "status": "pending",
+                "film_id": None,
+            }
+            episodes.append(ep_obj)
+        else:
+            if body.get("title"):
+                ep_obj["title"] = str(body["title"])
+            if body.get("synopsis"):
+                ep_obj["synopsis"] = str(body["synopsis"])
+                ep_obj["summary"] = str(body["synopsis"])
+            if body.get("cliffhanger") or body.get("hook"):
+                ep_obj["hook"] = str(body.get("cliffhanger") or body.get("hook"))
+
+        prior_cliffhangers = [
+            c for c in (bible.get("cliffhangers") or [])
+            if isinstance(c, dict) and int(c.get("episode_num") or 0) == ep_no - 1
+        ]
+        prior_recap = (bible.get("episode_recaps") or {}).get(str(ep_no - 1)) if ep_no > 1 else None
+        ep_bibles = dict(bible.get("episode_bibles") or {})
+        prior_ep_bible = dict(ep_bibles.get(str(ep_no - 1)) or {}) if ep_no > 1 else {}
+        prior_ep_obj = (
+            next((e for e in episodes if isinstance(e, dict) and int(e.get("episode_num") or 0) == ep_no - 1), {})
+            if ep_no > 1
+            else {}
+        )
+        existing = dict(ep_bibles.get(str(ep_no)) or {})
+
+        inherited_recap = (
+            str(body.get("opening_recap") or "").strip()
+            or str(existing.get("opening_recap") or "").strip()
+            or str((prior_recap or {}).get("summary") or "").strip()
+            or (str(prior_cliffhangers[-1].get("hook_text") or "").strip() if prior_cliffhangers else "")
+            or str(prior_ep_bible.get("cliffhanger") or "").strip()
+            or str((prior_ep_obj or {}).get("hook") or "").strip()
+        )
+        ep_cliffhanger = str(
+            body.get("cliffhanger") or body.get("hook") or existing.get("cliffhanger") or ep_obj.get("hook") or ""
+        ).strip()
+
+        ep_bible = {
+            **existing,
+            "episode_num": ep_no,
+            "title": str(body.get("title") or existing.get("title") or ep_obj.get("title") or f"Tập {ep_no}"),
+            "synopsis": str(body.get("synopsis") or existing.get("synopsis") or ep_obj.get("synopsis") or ""),
+            "episode_goal": str(body.get("episode_goal") or existing.get("episode_goal") or bible.get("central_question") or ""),
+            "themes": list(body.get("themes") or existing.get("themes") or bible.get("themes") or []),
+            "opening_recap": inherited_recap,
+            "cliffhanger": ep_cliffhanger,
+            "next_episode_tease": str(body.get("next_episode_tease") or existing.get("next_episode_tease") or ""),
+            "character_arcs": dict(body.get("character_arcs") or existing.get("character_arcs") or {}),
+            "relationship_deltas": list(body.get("relationship_deltas") or existing.get("relationship_deltas") or []),
+            "status": str(body.get("status") or existing.get("status") or "DRAFT"),
+        }
+        ep_bibles[str(ep_no)] = ep_bible
+        bible["episode_bibles"] = ep_bibles
+        if ep_cliffhanger:
+            hooks = [
+                h for h in (bible.get("cliffhangers") or [])
+                if not (int(h.get("episode_num") or 0) == ep_no and str(h.get("hook_text") or "").strip() == ep_cliffhanger)
+            ]
+            hooks.append({"episode_num": ep_no, "hook_text": ep_cliffhanger, "resolved": False, "resolution_episode_num": None, "tags": []})
+            hooks.sort(key=lambda h: int(h.get("episode_num") or 0))
+            bible["cliffhangers"] = hooks
+        self.db.update_series(sid, bible=bible, episodes=episodes)
+        self.hub.publish("series_updated", {"series_id": sid, "episode_num": ep_no})
+        return _DualDict({"ok": True, "series_id": sid, "episode_num": ep_no, "episode_bible": ep_bible})
+
+    def update_episode_bible_v3(self, series_id: int, episode_num: int, patch: dict[str, Any]) -> _DualDict:
+        """Update specific fields of an Episode Bible."""
+        return self.generate_episode_bible_v3(series_id, episode_num, payload=patch)
+
+    def sync_persistent_cast_v3(
+        self,
+        series_id: int,
+        *,
+        episode_num: int | None = None,
+        film_id: int | None = None,
+    ) -> _DualDict:
+        """Ensure series-level character identity & traits persist consistently into episode films."""
+        sid = int(series_id)
+        ser = self._must_series(sid)
+        bible = dict(ser.get("bible") or {})
+        series_chars = self.db.list_characters(series_id=sid)
+        by_lower = {str(c.get("name") or "").strip().lower(): c for c in series_chars}
+
+        # Seed missing DB character rows from series cast / bible characters
+        for raw_ch in (ser.get("cast") or bible.get("characters") or []):
+            if not isinstance(raw_ch, dict):
+                continue
+            cname = str(raw_ch.get("name") or "").strip()
+            if not cname or cname.lower() in by_lower:
+                continue
+            created = self.db.create_character(
+                cname,
+                series_id=sid,
+                role=str(raw_ch.get("role") or "supporting"),
+                gender=str(raw_ch.get("gender") or ""),
+                age_desc=str(raw_ch.get("age_desc") or ""),
+                appearance=str(raw_ch.get("appearance") or raw_ch.get("visual_desc") or ""),
+                wardrobe=str(raw_ch.get("wardrobe") or ""),
+                voice_profile=raw_ch.get("voice_profile") or {},
+                ref_path=str(raw_ch.get("ref_path") or raw_ch.get("image_path") or ""),
+                metadata=raw_ch,
+            )
+            by_lower[cname.lower()] = created
+            series_chars.append(created)
+
+        synced_film_chars = 0
+        carried_states = 0
+        if film_id is not None:
+            fid = int(film_id)
+            film_chars = {str(c.get("name") or "").strip().lower(): c for c in self.db.list_characters(film_id=fid)}
+            for sc in series_chars:
+                cname_l = str(sc.get("name") or "").strip().lower()
+                if not cname_l:
+                    continue
+                if cname_l not in film_chars:
+                    fc = self.db.create_character(
+                        str(sc["name"]),
+                        film_id=fid,
+                        series_id=sid,
+                        role=str(sc.get("role") or "supporting"),
+                        gender=str(sc.get("gender") or ""),
+                        age_desc=str(sc.get("age_desc") or ""),
+                        appearance=str(sc.get("appearance") or ""),
+                        wardrobe=str(sc.get("wardrobe") or ""),
+                        voice_profile=sc.get("voice_profile") or {},
+                        ref_path=str(sc.get("ref_path") or ""),
+                        metadata={**(sc.get("metadata") or {}), "series_character_id": int(sc["id"])},
+                    )
+                    film_chars[cname_l] = fc
+                    synced_film_chars += 1
+                else:
+                    fc = film_chars[cname_l]
+                    if sc.get("ref_path") and not fc.get("ref_path"):
+                        self.db.update_character(int(fc["id"]), ref_path=str(sc["ref_path"]))
+
+                # Carry latest known state from prior episodes if episode_num > 1
+                if episode_num and int(episode_num) > 1 and cname_l in film_chars:
+                    ep_states_map = bible.get("episode_character_states") or {}
+                    prev_state = None
+                    for prev_ep in range(int(episode_num) - 1, 0, -1):
+                        prev_list = ep_states_map.get(str(prev_ep)) or []
+                        match = next(
+                            (st for st in prev_list if str(st.get("character_name") or "").strip().lower() == cname_l),
+                            None,
+                        )
+                        if match:
+                            prev_state = match
+                            break
+                    if prev_state and not self.db.list_character_states(fid, character_id=int(film_chars[cname_l]["id"])):
+                        self.db.create_character_state(
+                            fid,
+                            int(film_chars[cname_l]["id"]),
+                            costume=str(prev_state.get("costume") or ""),
+                            hairstyle=str(prev_state.get("hairstyle") or ""),
+                            physical_state=str(prev_state.get("physical_state") or ""),
+                            emotional_state=str(prev_state.get("emotional_state") or ""),
+                            injury_state=str(prev_state.get("injury_state") or ""),
+                            continuity_notes=f"Carried from Ep {prev_state.get('episode_num')}: {prev_state.get('continuity_notes', '')}",
+                        )
+                        carried_states += 1
+
+        return _DualDict(
+            {
+                "ok": True,
+                "series_id": sid,
+                "persistent_characters": self.db.list_characters(series_id=sid),
+                "synced_to_film": synced_film_chars,
+                "carried_states": carried_states,
+            }
+        )
+
+    def record_episode_character_state_v3(
+        self,
+        series_id: int,
+        episode_num: int,
+        character_id_or_name: int | str,
+        *,
+        film_id: int | None = None,
+        costume: str = "",
+        hairstyle: str = "",
+        physical_state: str = "",
+        emotional_state: str = "",
+        injury_state: str = "",
+        relationship_status: str = "",
+        continuity_notes: str = "",
+        **extra: Any,
+    ) -> _DualDict:
+        """Persist a character's visual/physical/emotional state for an episode across series memory & DB."""
+        sid = int(series_id)
+        ep_no = max(1, int(episode_num))
+        ser = self._must_series(sid)
+        self.sync_persistent_cast_v3(sid)
+
+        series_chars = self.db.list_characters(series_id=sid)
+        target_char: dict[str, Any] | None = None
+        if isinstance(character_id_or_name, int) or str(character_id_or_name).isdigit():
+            cid = int(character_id_or_name)
+            target_char = next((c for c in series_chars if int(c["id"]) == cid), None) or self.db.get_character(cid)
+        if target_char is None:
+            cname = str(character_id_or_name).strip()
+            target_char = next(
+                (c for c in series_chars if str(c.get("name") or "").strip().lower() == cname.lower()),
+                None,
+            )
+            if target_char is None:
+                target_char = self.db.create_character(cname, series_id=sid, role=str(extra.get("role") or "supporting"))
+
+        entry = {
+            "episode_num": ep_no,
+            "character_id": int(target_char["id"]),
+            "character_name": str(target_char["name"]),
+            "costume": str(costume or ""),
+            "hairstyle": str(hairstyle or ""),
+            "physical_state": str(physical_state or ""),
+            "emotional_state": str(emotional_state or ""),
+            "injury_state": str(injury_state or ""),
+            "relationship_status": str(relationship_status or ""),
+            "continuity_notes": str(continuity_notes or ""),
+            **{k: v for k, v in extra.items() if v is not None},
+        }
+
+        bible = copy.deepcopy(ser.get("bible") or {})
+        ep_states_map = dict(bible.get("episode_character_states") or {})
+        ep_list = [
+            s for s in (ep_states_map.get(str(ep_no)) or [])
+            if str(s.get("character_name") or "").strip().lower() != str(target_char["name"]).strip().lower()
+        ]
+        ep_list.append(entry)
+        ep_states_map[str(ep_no)] = ep_list
+        bible["episode_character_states"] = ep_states_map
+        self.db.update_series(sid, bible=bible)
+
+        # Resolve target film_id from episode list if omitted
+        target_fid = film_id
+        if target_fid is None:
+            ep_match = next(
+                (e for e in (ser.get("episodes") or []) if isinstance(e, dict) and int(e.get("episode_num") or 0) == ep_no),
+                None,
+            )
+            if ep_match and ep_match.get("film_id"):
+                target_fid = int(ep_match["film_id"])
+
+        db_state = None
+        if target_fid is not None:
+            film_chars = self.db.list_characters(film_id=int(target_fid))
+            fc = next(
+                (c for c in film_chars if str(c.get("name") or "").strip().lower() == str(target_char["name"]).strip().lower()),
+                None,
+            )
+            if fc is None:
+                fc = self.db.create_character(
+                    str(target_char["name"]),
+                    film_id=int(target_fid),
+                    series_id=sid,
+                    appearance=str(target_char.get("appearance") or ""),
+                    wardrobe=str(target_char.get("wardrobe") or ""),
+                )
+            db_state = self.db.create_character_state(
+                int(target_fid),
+                int(fc["id"]),
+                costume=entry["costume"],
+                hairstyle=entry["hairstyle"],
+                physical_state=entry["physical_state"],
+                emotional_state=entry["emotional_state"],
+                injury_state=entry["injury_state"],
+                continuity_notes=entry["continuity_notes"],
+            )
+
+        return _DualDict({"ok": True, "series_id": sid, "episode_num": ep_no, "state": entry, "db_state": db_state})
+
+    def track_relationship_progression_v3(
+        self,
+        series_id: int,
+        *,
+        episode_num: int,
+        char_a: str,
+        char_b: str,
+        stage_label: str,
+        delta_summary: str = "",
+        tension_level: int = 5,
+        trust_level: int = 5,
+        notes: str = "",
+    ) -> _DualDict:
+        """Record an ordered character relationship progression checkpoint for an episode."""
+        sid = int(series_id)
+        ep_no = max(1, int(episode_num))
+        ser = self._must_series(sid)
+        pair = sorted([str(char_a).strip(), str(char_b).strip()])
+        entry = {
+            "episode_num": ep_no,
+            "pair": pair,
+            "char_a": pair[0],
+            "char_b": pair[1],
+            "stage_label": str(stage_label or "").strip(),
+            "delta_summary": str(delta_summary or "").strip(),
+            "tension_level": max(0, min(10, int(tension_level))),
+            "trust_level": max(0, min(10, int(trust_level))),
+            "notes": str(notes or "").strip(),
+        }
+        bible = copy.deepcopy(ser.get("bible") or {})
+        rel_list = [
+            r for r in (bible.get("relationship_progression") or [])
+            if not (int(r.get("episode_num") or 0) == ep_no and sorted(r.get("pair") or []) == pair)
+        ]
+        rel_list.append(entry)
+        rel_list.sort(key=lambda r: (int(r.get("episode_num") or 0), str(r.get("pair") or [])))
+        bible["relationship_progression"] = rel_list
+        self.db.update_series(sid, bible=bible)
+        return _DualDict({"ok": True, "series_id": sid, "relationship": entry, "progression": rel_list})
+
+    def track_cliffhanger_v3(
+        self,
+        series_id: int,
+        episode_num: int,
+        *,
+        hook_text: str,
+        resolution_episode_num: int | None = None,
+        resolved: bool = False,
+        recap_summary: str = "",
+        tags: list[str] | None = None,
+    ) -> _DualDict:
+        """Track an episode cliffhanger & optional recap/resolution arc across episodes."""
+        sid = int(series_id)
+        ep_no = max(1, int(episode_num))
+        ser = self._must_series(sid)
+        bible = copy.deepcopy(ser.get("bible") or {})
+        hooks = [
+            c for c in (bible.get("cliffhangers") or [])
+            if not (int(c.get("episode_num") or 0) == ep_no and str(c.get("hook_text") or "").strip() == str(hook_text).strip())
+        ]
+        entry = {
+            "episode_num": ep_no,
+            "hook_text": str(hook_text or "").strip(),
+            "resolved": bool(resolved),
+            "resolution_episode_num": int(resolution_episode_num) if resolution_episode_num is not None else None,
+            "tags": list(tags or []),
+        }
+        hooks.append(entry)
+        hooks.sort(key=lambda h: int(h.get("episode_num") or 0))
+        bible["cliffhangers"] = hooks
+
+        if recap_summary:
+            recaps = dict(bible.get("episode_recaps") or {})
+            prev_recap = dict(recaps.get(str(ep_no)) or {"episode_num": ep_no})
+            prev_recap["summary"] = str(recap_summary).strip()
+            prev_recap["cliffhanger"] = entry["hook_text"]
+            recaps[str(ep_no)] = prev_recap
+            bible["episode_recaps"] = recaps
+
+        self.db.update_series(sid, bible=bible)
+        return _DualDict({"ok": True, "series_id": sid, "cliffhanger": entry, "cliffhangers": hooks})
+
+    def validate_cross_episode_continuity_v3(self, series_id: int) -> _DualDict:
+        """Audit persistent characters, states, relationship arcs, cliffhangers & recaps across episodes."""
+        sid = int(series_id)
+        ser = self._must_series(sid)
+        bible = copy.deepcopy(ser.get("bible") or {})
+        episodes = list(ser.get("episodes") or bible.get("episodes") or [])
+        series_chars = self.db.list_characters(series_id=sid)
+
+        issues: list[dict[str, Any]] = []
+        warnings: list[dict[str, Any]] = []
+
+        # 1. Persistent identity consistency across linked episode films
+        canonical = {
+            str(c.get("name") or "").strip().lower(): c
+            for c in series_chars
+            if str(c.get("name") or "").strip()
+        }
+        for ep in episodes:
+            if not isinstance(ep, dict) or not ep.get("film_id"):
+                continue
+            ep_no = int(ep.get("episode_num") or 0)
+            fid = int(ep["film_id"])
+            for fc in self.db.list_characters(film_id=fid):
+                cname_l = str(fc.get("name") or "").strip().lower()
+                base = canonical.get(cname_l)
+                if base:
+                    if base.get("gender") and fc.get("gender") and str(base["gender"]).lower() != str(fc["gender"]).lower():
+                        issues.append(
+                            {
+                                "type": "identity_gender_mismatch",
+                                "episode_num": ep_no,
+                                "character": fc["name"],
+                                "detail": f"Expected gender '{base['gender']}', found '{fc['gender']}' in Ep {ep_no}",
+                            }
+                        )
+                    if base.get("ref_path") and fc.get("ref_path") and str(base["ref_path"]) != str(fc["ref_path"]):
+                        warnings.append(
+                            {
+                                "type": "reference_override_drift",
+                                "episode_num": ep_no,
+                                "character": fc["name"],
+                                "detail": f"Episode {ep_no} character ref_path differs from series canonical vault ref",
+                            }
+                        )
+
+        # 2. Injury / physical state continuity across consecutive episodes
+        ep_states_map = bible.get("episode_character_states") or {}
+        sorted_eps = sorted(int(k) for k in ep_states_map.keys() if str(k).isdigit())
+        prev_by_char: dict[str, tuple[int, dict[str, Any]]] = {}
+        for ep_no in sorted_eps:
+            for st in (ep_states_map.get(str(ep_no)) or []):
+                cname_l = str(st.get("character_name") or "").strip().lower()
+                if not cname_l:
+                    continue
+                if cname_l in prev_by_char:
+                    prev_ep, prev_st = prev_by_char[cname_l]
+                    prev_inj = str(prev_st.get("injury_state") or "").strip().lower()
+                    cur_inj = str(st.get("injury_state") or "").strip().lower()
+                    notes = str(st.get("continuity_notes") or "").strip().lower()
+                    if prev_inj and prev_inj not in ("none", "healed", "healthy", "lành") and not cur_inj and "heal" not in notes and "khỏi" not in notes:
+                        issues.append(
+                            {
+                                "type": "unresolved_injury_continuity",
+                                "episode_num": ep_no,
+                                "character": st.get("character_name"),
+                                "detail": f"Injury '{prev_st.get('injury_state')}' in Ep {prev_ep} disappeared in Ep {ep_no} without continuity note",
+                            }
+                        )
+                prev_by_char[cname_l] = (ep_no, st)
+
+        # 3. Relationship progression consistency
+        rel_list = list(bible.get("relationship_progression") or [])
+        last_rel_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
+        for rel in sorted(rel_list, key=lambda r: int(r.get("episode_num") or 0)):
+            pair_t = tuple(sorted(str(x).lower() for x in (rel.get("pair") or [])))
+            if len(pair_t) != 2:
+                continue
+            prev = last_rel_by_pair.get(pair_t)
+            if prev is not None:
+                trust_jump = abs(int(rel.get("trust_level", 5)) - int(prev.get("trust_level", 5)))
+                if trust_jump >= 7 and not str(rel.get("delta_summary") or "").strip():
+                    issues.append(
+                        {
+                            "type": "unexplained_relationship_jump",
+                            "episode_num": int(rel.get("episode_num") or 0),
+                            "pair": list(pair_t),
+                            "detail": f"Trust shifted by {trust_jump} points without delta_summary explanation",
+                        }
+                    )
+            last_rel_by_pair[pair_t] = rel
+
+        # 4. Cliffhanger tracking & recap presence
+        max_ep = max([int(e.get("episode_num") or 0) for e in episodes if isinstance(e, dict)] + sorted_eps + [1])
+        for ch in (bible.get("cliffhangers") or []):
+            ch_ep = int(ch.get("episode_num") or 0)
+            if ch_ep < max_ep and not bool(ch.get("resolved")):
+                res_ep = ch.get("resolution_episode_num")
+                if res_ep is None or int(res_ep) <= ch_ep:
+                    warnings.append(
+                        {
+                            "type": "unresolved_cliffhanger",
+                            "episode_num": ch_ep,
+                            "detail": f"Cliffhanger from Ep {ch_ep} ('{ch.get('hook_text', '')}') is still unresolved",
+                        }
+                    )
+
+        passed = len(issues) == 0
+        audit = {
+            "ok": passed,
+            "passed": passed,
+            "series_id": sid,
+            "issue_count": len(issues),
+            "warning_count": len(warnings),
+            "issues": issues,
+            "warnings": warnings,
+            "summary": "Cross-episode continuity passed" if passed else f"{len(issues)} continuity issue(s) detected",
+        }
+        bible["continuity_audit"] = audit
+        self.db.update_series(sid, bible=bible)
+        return _DualDict(audit)

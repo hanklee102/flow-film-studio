@@ -16,6 +16,11 @@
       subtitle:
         "Dùng chung kho nhân vật & đạo cụ 00_nhan_vat_dao_cu, tự động nối 'Tập trước…' và Cliffhanger cuối tập",
     },
+    v3: {
+      heading: "Studio 3.0 (10 Giai Đoạn)",
+      subtitle:
+        "Quy trình 10 giai đoạn: Concept Lock · Story QC · 19-Field Shots · World Bible · Storyboard · Idempotent Gen · Multimodal QC · Post-Prod LUFS · 16-Check Master Gate · Recovery",
+    },
     flow: {
       heading: "Google Flow · Chrome DevTools MCP",
       subtitle:
@@ -76,6 +81,20 @@
     healthTimer: null,
     mediaCacheToken: 1,
     shotFilter: "all",
+    v3ActiveWs: "dashboard",
+    v3FilmId: null,
+    v3Overview: null,
+    v3SeriesOverview: null,
+    v3Models: [],
+    v3LoudnessPresets: {},
+    v3ApiStages: [],
+    v3Storyboard: [],
+    v3QcData: null,
+    v3CharStates: [],
+    v3Backups: [],
+    v3LastMasterValidation: null,
+    v3LastBackupResult: null,
+    v3RefreshTimer: null,
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -172,6 +191,12 @@
     const meta = VIEW_META[viewName];
     $("#topbar-heading").textContent = meta.heading;
     $("#topbar-subtitle").textContent = meta.subtitle;
+    if (viewName === "v3") {
+      syncV3FilmSelector();
+      if (!state.v3Models.length) loadV3Models();
+      if (state.v3FilmId) loadV3Overview();
+      else renderV3All();
+    }
   }
 
   function statusBadgeClass(st) {
@@ -237,6 +262,17 @@
       } else if (state.activeSeriesId) {
         await selectSeries(state.activeSeriesId, false);
       }
+
+      if (!state.v3FilmId && state.activeFilmId) {
+        state.v3FilmId = Number(state.activeFilmId);
+      }
+      syncV3FilmSelector();
+      await Promise.allSettled([loadV3Models(), loadV3Backups()]);
+      if (state.v3FilmId) {
+        await loadV3Overview();
+      } else {
+        renderV3All();
+      }
     } catch (err) {
       showToast(`Không tải được trạng thái Studio: ${err.message}`, "error");
     }
@@ -265,6 +301,7 @@
         state.series = Array.isArray(seriesList) ? seriesList : [];
         renderFilmsList();
         renderSeriesList();
+        syncV3FilmSelector();
       } catch (_e) {
         // Ignore transient refresh errors
       }
@@ -328,6 +365,7 @@
     if (type === "queue_updated") {
       state.queue = payload;
       renderQueuePanel();
+      renderV3OvernightQueue();
       scheduleDetailRefresh("both");
       return;
     }
@@ -362,6 +400,26 @@
         showToast(`Lỗi sản xuất phim: ${payload.error || ""}`, "error");
         scheduleDetailRefresh("both");
       }
+      if (state.activeView === "v3" || (state.v3FilmId && fid === Number(state.v3FilmId))) {
+        scheduleV3Refresh();
+      }
+      return;
+    }
+
+    if (type === "recovery_completed") {
+      loadV3Backups();
+      scheduleDetailRefresh("both");
+      scheduleV3Refresh();
+      return;
+    }
+
+    if (
+      type.startsWith("v3_") ||
+      type.startsWith("stage_") ||
+      type.startsWith("qc_") ||
+      type.startsWith("render_")
+    ) {
+      scheduleV3Refresh();
       return;
     }
 
@@ -375,6 +433,9 @@
         renderActiveSeries({ fromBackground: true });
       } else {
         scheduleDetailRefresh("series");
+      }
+      if (state.activeView === "v3") {
+        scheduleV3Refresh();
       }
       if (type === "series_completed") {
         showToast("🏮 Đã hoàn tất sản xuất Phim Bộ Nhiều Tập!", "gold");
@@ -1920,8 +1981,10 @@
         state.films.unshift(created);
         state.activeFilmId = created.id;
         state.activeFilm = created;
+        state.v3FilmId = created.id;
         renderFilmsList();
         renderActiveFilm();
+        syncV3FilmSelector();
         showToast(`Đã tạo dự án phim "${created.name}"!`);
       } catch (err) {
         showToast(`Lỗi tạo phim: ${err.message}`, "error");
@@ -2220,7 +2283,12 @@
         state.films = state.films.filter((f) => Number(f.id) !== Number(delId));
         state.activeFilmId = state.films[0] ? state.films[0].id : null;
         state.activeFilm = null;
+        if (Number(state.v3FilmId) === Number(delId)) {
+          state.v3FilmId = state.activeFilmId;
+          state.v3Overview = null;
+        }
         renderFilmsList();
+        syncV3FilmSelector();
         if (state.activeFilmId) {
           await selectFilm(state.activeFilmId, false);
         } else {
@@ -2580,6 +2648,2371 @@
         showToast("Đã xóa nhật ký máy chủ!");
       } catch (err) {
         showToast(`Lỗi xóa nhật ký: ${err.message}`, "error");
+      }
+    });
+
+    bindV3Events();
+  }
+
+  // ------------------------------------------------------------------------
+  // VIEW 5: STUDIO 3.0 (10 GIAI ĐOẠN — 10 WORKSPACES)
+  // ------------------------------------------------------------------------
+
+  const V3_STAGE_META = [
+    { key: "stage_01_concept", num: "01", title: "Concept & Story Design", ws: "story" },
+    { key: "stage_02_script", num: "02", title: "Script & Story QC", ws: "story" },
+    { key: "stage_03_breakdown", num: "03", title: "Script Breakdown", ws: "planner" },
+    { key: "stage_04_world_bible", num: "04", title: "Character & World Bible", ws: "bible" },
+    { key: "stage_05_storyboard", num: "05", title: "Storyboard & Shot Design", ws: "storyboard" },
+    { key: "stage_06_refs_frames", num: "06", title: "Refs & Frame Registry", ws: "storyboard" },
+    { key: "stage_07_video_gen", num: "07", title: "Video & Dialogue Gen", ws: "queue" },
+    { key: "stage_08_multimodal_qc", num: "08", title: "Multimodal QC", ws: "qc" },
+    { key: "stage_09_postprod", num: "09", title: "Post-Production LUFS", ws: "render" },
+    { key: "stage_10_final_master", num: "10", title: "Final Master Gate", ws: "master" },
+  ];
+
+  const V3_CONCEPT_FIELDS = [
+    "title",
+    "logline",
+    "theme",
+    "genre",
+    "tone",
+    "audience",
+    "setting",
+    "main_conflict",
+    "stakes",
+    "story_type_combination",
+    "b_story",
+    "ending_strategy",
+  ];
+
+  const V3_CHARACTER_FIELDS = [
+    "character_id",
+    "name",
+    "role",
+    "archetype",
+    "physical_appearance",
+    "personality",
+    "ghost",
+    "lie",
+    "want",
+    "need",
+    "character_arc",
+    "relationships",
+    "voice_profile",
+  ];
+
+  const V3_SHOT_FIELDS = [
+    "shot_id",
+    "scene_id",
+    "shot_order",
+    "intended_duration",
+    "shot_type",
+    "camera_level",
+    "camera_angle",
+    "lens",
+    "camera_movement",
+    "character_ids",
+    "prop_ids",
+    "location_id",
+    "action",
+    "dialogue",
+    "emotional_beat",
+    "lighting",
+    "color_palette",
+    "sound_requirements",
+    "continuity_requirements",
+  ];
+
+  const V3_LOUDNESS_DEFAULTS = {
+    youtube: -14.0,
+    broadcast_ebu: -23.0,
+    cinema: -24.0,
+    podcast_legacy: -16.0,
+  };
+
+  const V3_STAGE10_CHECK_LABELS = {
+    file_exists: "1. File master tồn tại",
+    file_size: "2. Kích thước hợp lệ (>10KB)",
+    ffprobe_streams: "3. FFprobe Stream Probe",
+    video_codec: "4. Video Codec chuẩn",
+    resolution: "5. Resolution khớp kế hoạch",
+    fps: "6. FPS chuẩn",
+    aspect_ratio: "7. Aspect Ratio (16:9 / 9:16)",
+    duration_positive: "8. Thời lượng dương hợp lệ",
+    audio_stream: "9. Audio Stream hợp lệ",
+    subtitle: "10. Phụ đề (.SRT/.ASS) khớp thoại",
+    scene_order: "11. Thứ tự phân cảnh (Scene Order)",
+    shot_coverage: "12. Độ phủ toàn bộ Shot",
+    duration_vs_plan: "13. Chênh lệch thời lượng vs kế hoạch",
+    black_and_silence_defects: "14. Black Frames & Silent Gaps",
+    loudness_and_clipping: "15. Loudness & Audio Clipping",
+    full_decode: "16. Full Stream Decode Verification",
+  };
+
+  const V3_MODE_DESCRIPTIONS = {
+    short_film:
+      "SHORT FILM MODE: Cấu trúc gọn, ít nhân vật, thời lượng ngắn, lập shot nhanh, ưu tiên hook · conflict · payoff.",
+    feature_film:
+      "FEATURE FILM MODE: Act / Sequence Planning, Character Arc Tracking, Long-Form Continuity, Scene Dependency, Narrative Pacing & Production Batching.",
+    series:
+      "SERIES MODE: Series Bible, Episode Bible, Persistent Character Identity, Relationship Progression, Cross-Episode Continuity & Cliffhanger Tracking.",
+  };
+
+  function v3Actor() {
+    const inp = $("#v3-human-actor");
+    return (inp && inp.value.trim()) || "director";
+  }
+
+  function v3NormStatus(raw) {
+    const s = String(raw || "NOT_STARTED").trim().toUpperCase();
+    const valid = new Set([
+      "NOT_STARTED",
+      "IN_PROGRESS",
+      "BLOCKED",
+      "NEEDS_REVIEW",
+      "APPROVED",
+      "COMPLETED",
+      "FAILED",
+    ]);
+    if (valid.has(s)) return s;
+    const legacyMap = {
+      IDLE: "NOT_STARTED",
+      PENDING: "NOT_STARTED",
+      QUEUED: "NOT_STARTED",
+      RUNNING: "IN_PROGRESS",
+      STOPPED: "BLOCKED",
+      PAUSED: "BLOCKED",
+      ERROR: "FAILED",
+      DONE: "COMPLETED",
+    };
+    return legacyMap[s] || "NOT_STARTED";
+  }
+
+  function v3StatusBadgeHtml(rawStatus) {
+    const st = v3NormStatus(rawStatus);
+    return `<span class="v3-status-badge status-${esc(st)}">${esc(st)}</span>`;
+  }
+
+  function syncV3FilmSelector() {
+    const sel = $("#v3-film-select");
+    if (!sel) return;
+    const films = Array.isArray(state.films) ? state.films : [];
+    const currentId = state.v3FilmId ? String(state.v3FilmId) : "";
+    const opts = [`<option value="">-- Chọn phim để quản lý 10 giai đoạn --</option>`];
+    films.forEach((f) => {
+      const mode = f.pipeline_mode || (f.settings && f.settings.pipeline_mode) || "short_film";
+      const epTag = f.series_id ? ` [Tập ${f.episode_num || 1}]` : "";
+      opts.push(
+        `<option value="${f.id}">${esc(f.name)}${esc(epTag)} (#${f.id} · ${esc(mode)})</option>`
+      );
+    });
+    sel.innerHTML = opts.join("");
+    if (currentId && films.some((f) => String(f.id) === currentId)) {
+      sel.value = currentId;
+    } else if (films.length > 0 && !currentId) {
+      state.v3FilmId = Number(films[0].id);
+      sel.value = String(state.v3FilmId);
+    } else {
+      sel.value = "";
+    }
+  }
+
+  function switchV3Workspace(wsName) {
+    state.v3ActiveWs = wsName;
+    $$("#v3-ws-tabs .v3-ws-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.v3Ws === wsName);
+    });
+    $$("#view-v3 .v3-ws-pane").forEach((pane) => {
+      const match = pane.dataset.v3Pane === wsName;
+      pane.classList.toggle("active", match);
+      pane.classList.toggle("hidden", !match);
+    });
+    $$("#v3-stage-rail .v3-stage-node").forEach((node) => {
+      node.classList.toggle("active-ws", node.dataset.wsTarget === wsName);
+    });
+  }
+
+  function scheduleV3Refresh() {
+    if (state.v3RefreshTimer) return;
+    state.v3RefreshTimer = setTimeout(async () => {
+      state.v3RefreshTimer = null;
+      if (state.v3FilmId) {
+        await loadV3Overview({ fromBackground: true });
+      }
+    }, 450);
+  }
+
+  async function loadV3Models() {
+    try {
+      const data = await api("/api/v3/models");
+      let list = [];
+      if (Array.isArray(data)) {
+        list = data;
+      } else if (data && Array.isArray(data.models)) {
+        list = data.models;
+      } else if (data && data.models && typeof data.models === "object") {
+        list = Object.values(data.models);
+      } else if (data && typeof data === "object") {
+        list = Object.values(data).filter((x) => x && typeof x === "object" && x.model_id);
+      }
+      state.v3Models = list;
+      if (data && data.loudness_presets && typeof data.loudness_presets === "object") {
+        state.v3LoudnessPresets = data.loudness_presets;
+      }
+      if (data && Array.isArray(data.stages)) {
+        state.v3ApiStages = data.stages;
+      }
+      renderV3ModelSelector();
+    } catch (_err) {
+      // V3 models endpoint may be unavailable during initial startup
+    }
+  }
+
+  async function loadV3Backups() {
+    try {
+      const data = await api("/api/v3/backups");
+      state.v3Backups = Array.isArray(data && data.backups) ? data.backups : [];
+      renderV3Recovery(state.v3Overview);
+    } catch (_err) {
+      // Ignore transient backup list errors
+    }
+  }
+
+  async function loadV3Overview(options = {}) {
+    const fid = Number(state.v3FilmId || 0);
+    if (!fid) {
+      state.v3Overview = null;
+      state.v3SeriesOverview = null;
+      state.v3Storyboard = [];
+      state.v3QcData = null;
+      state.v3CharStates = [];
+      renderV3All();
+      return;
+    }
+
+    try {
+      const [ovRes, sbRes, qcRes, csRes] = await Promise.allSettled([
+        api(`/api/v3/films/${fid}/overview`),
+        api(`/api/v3/films/${fid}/storyboard`),
+        api(`/api/v3/films/${fid}/qc`),
+        api(`/api/v3/films/${fid}/character-states`),
+      ]);
+
+      if (ovRes.status === "fulfilled" && ovRes.value) {
+        state.v3Overview = ovRes.value;
+        const sid =
+          (ovRes.value.film && ovRes.value.film.series_id) || ovRes.value.series_id || null;
+        if (sid) {
+          try {
+            state.v3SeriesOverview = await api(`/api/v3/series/${Number(sid)}/overview`);
+          } catch (_e) {
+            state.v3SeriesOverview = null;
+          }
+        } else {
+          state.v3SeriesOverview = null;
+        }
+      }
+      if (sbRes.status === "fulfilled" && sbRes.value) {
+        const sb = sbRes.value;
+        state.v3Storyboard = Array.isArray(sb)
+          ? sb
+          : Array.isArray(sb.storyboard_assets)
+          ? sb.storyboard_assets
+          : Array.isArray(sb.storyboard)
+          ? sb.storyboard
+          : Array.isArray(sb.items)
+          ? sb.items
+          : Array.isArray(sb.shots)
+          ? sb.shots
+          : [];
+      }
+      if (qcRes.status === "fulfilled" && qcRes.value) {
+        state.v3QcData = qcRes.value;
+      }
+      if (csRes.status === "fulfilled" && csRes.value) {
+        const cs = csRes.value;
+        state.v3CharStates = Array.isArray(cs)
+          ? cs
+          : Array.isArray(cs.character_states)
+          ? cs.character_states
+          : Array.isArray(cs.items)
+          ? cs.items
+          : [];
+      }
+
+      renderV3All(options);
+    } catch (err) {
+      if (!options.fromBackground) {
+        showToast(`Không tải được dữ liệu Studio 3.0: ${err.message}`, "error");
+      }
+    }
+  }
+
+  function renderV3All(options = {}) {
+    const ov = state.v3Overview;
+    const hasFilm = Boolean(state.v3FilmId && ov);
+    const emptyHint = $("#v3-empty-hint");
+    if (emptyHint) emptyHint.classList.toggle("hidden", hasFilm);
+
+    renderV3StageRail(ov);
+    renderV3Dashboard(ov);
+    renderV3OvernightQueue();
+    renderV3ModelSelector();
+
+    if (options.fromBackground && isEditingInside("#view-v3")) {
+      renderV3Recovery(ov);
+      return;
+    }
+
+    renderV3Story(ov);
+    renderV3WorldBible(ov);
+    renderV3Planner(ov);
+    renderV3Storyboard(ov);
+    renderV3Queue(ov);
+    renderV3QcDashboard(ov);
+    renderV3RenderStatus(ov);
+    renderV3MasterApproval(ov);
+    renderV3Recovery(ov);
+  }
+
+  function getV3StageMap(ov) {
+    const map = {};
+    if (!ov) return map;
+    const raw = ov.stage_states || ov.stages || {};
+    if (Array.isArray(raw)) {
+      raw.forEach((st) => {
+        if (st && (st.stage_name || st.code)) {
+          map[st.stage_name || st.code] = st;
+        }
+      });
+    } else if (raw && typeof raw === "object") {
+      Object.entries(raw).forEach(([k, v]) => {
+        map[k] = typeof v === "string" ? { stage_name: k, status: v } : v || {};
+      });
+    }
+    return map;
+  }
+
+  function renderV3StageRail(ov) {
+    const rail = $("#v3-stage-rail");
+    if (!rail) return;
+    const film = (ov && (ov.film || ov)) || {};
+    const stageMap = getV3StageMap(ov);
+    const overallStatus = v3NormStatus(
+      (ov && (ov.overall_status || ov.v3_status)) || film.status || "NOT_STARTED"
+    );
+    const badge = $("#v3-active-film-badge");
+    if (badge) {
+      badge.className = `v3-status-badge status-${overallStatus}`;
+      badge.textContent = overallStatus;
+    }
+
+    const mode =
+      (ov && (ov.pipeline_mode || film.pipeline_mode || (film.settings && film.settings.pipeline_mode))) ||
+      "short_film";
+    const modeSel = $("#v3-pipeline-mode-select");
+    if (modeSel && !isEditingInside("#v3-pipeline-mode-select")) {
+      modeSel.value = mode;
+    }
+
+    const seriesBanner = $("#v3-series-context-banner");
+    if (seriesBanner) {
+      const seriesCtx = (ov && ov.series_continuity) || null;
+      const isSeries = mode === "series" || Boolean(film.series_id) || Boolean(seriesCtx);
+      seriesBanner.classList.toggle("hidden", !isSeries || !ov);
+      if (isSeries && ov) {
+        const epNum = film.episode_num || (seriesCtx && seriesCtx.episode_num) || 1;
+        const sId = film.series_id || (seriesCtx && seriesCtx.series_id) || "--";
+        $("#v3-series-context-text").textContent =
+          `Series #${sId} · Tập ${epNum} — Persistent Character Identity, Relationship Progression & Cliffhanger Tracking`;
+      }
+    }
+
+    rail.innerHTML = V3_STAGE_META.map((meta) => {
+      const stObj = stageMap[meta.key] || {};
+      const status = v3NormStatus(stObj.status || "NOT_STARTED");
+      const dirty = Boolean(stObj.dirty);
+      const activeCls = state.v3ActiveWs === meta.ws ? "active-ws" : "";
+      const dirtyCls = dirty ? "is-dirty" : "";
+      return `
+        <button type="button" class="v3-stage-node ${activeCls} ${dirtyCls}" data-stage-key="${esc(
+          meta.key
+        )}" data-ws-target="${esc(meta.ws)}">
+          <div class="v3-stage-top">
+            <span class="v3-stage-num">Stage ${meta.num}</span>
+            ${v3StatusBadgeHtml(status)}
+          </div>
+          <div class="v3-stage-title">${esc(meta.title)}</div>
+          ${dirty ? `<span class="badge badge-gold">⚠ Dirty</span>` : ""}
+        </button>
+      `;
+    }).join("");
+
+    rail.querySelectorAll(".v3-stage-node").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchV3Workspace(btn.dataset.wsTarget || "dashboard");
+      });
+    });
+  }
+
+  function renderV3Dashboard(ov) {
+    const modeBox = $("#v3-mode-summary");
+    const metricsEl = $("#v3-dash-metrics");
+    const seriesBox = $("#v3-series-continuity-box");
+    const dirtyEl = $("#v3-dash-dirty-list");
+    if (!ov) {
+      if (metricsEl) metricsEl.innerHTML = "";
+      if (dirtyEl) dirtyEl.innerHTML = `<div class="empty-hint">Chưa chọn dự án phim.</div>`;
+      return;
+    }
+
+    const film = ov.film || ov;
+    const mode = ov.pipeline_mode || film.pipeline_mode || "short_film";
+    if (modeBox) {
+      modeBox.innerHTML = `<strong>${esc(mode)}</strong> — ${esc(V3_MODE_DESCRIPTIONS[mode] || "")}`;
+    }
+
+    const stageMap = getV3StageMap(ov);
+    const stagesArr = Object.values(stageMap);
+    const doneStages = stagesArr.filter((s) =>
+      ["COMPLETED", "APPROVED"].includes(v3NormStatus(s.status))
+    ).length;
+    const shots = Array.isArray(ov.shots) ? ov.shots : [];
+    const jobs = Array.isArray(ov.generation_jobs) ? ov.generation_jobs : [];
+    const dirtyItems = [];
+    (ov.artifact_manifests || ov.artifact_manifest || []).forEach((m) => {
+      if (m && m.dirty) dirtyItems.push({ ...m, entity_type: m.artifact_type || "artifact_manifest" });
+    });
+    (ov.reference_assets || []).forEach((r) => {
+      if (r && r.dirty) dirtyItems.push({ ...r, entity_type: r.entity_type || "reference_asset" });
+    });
+    (ov.storyboard_assets || []).forEach((sb) => {
+      if (sb && sb.dirty) dirtyItems.push({ ...sb, entity_type: "storyboard_asset" });
+    });
+    (ov.scenes || []).forEach((sc) => {
+      if (sc && sc.dirty) dirtyItems.push({ ...sc, entity_type: "scene" });
+    });
+    (ov.character_states || []).forEach((cs) => {
+      if (cs && cs.dirty) dirtyItems.push({ ...cs, entity_type: "character_state" });
+    });
+    const durTotals = ov.duration_totals || {};
+    const plannedSec = Number(
+      durTotals.total_planned_duration ||
+        shots.reduce((acc, s) => acc + Number(s.intended_duration || s.duration_sec || 0), 0)
+    );
+
+    if (metricsEl) {
+      metricsEl.innerHTML = `
+        <div class="v3-kpi-box"><span>Giai đoạn hoàn tất</span><strong>${doneStages}/10 (${esc(
+        ov.progress_v3 ?? 0
+      )}%)</strong></div>
+        <div class="v3-kpi-box"><span>Tổng số Shots</span><strong>${shots.length}</strong></div>
+        <div class="v3-kpi-box"><span>Thời lượng dự kiến</span><strong>${plannedSec.toFixed(1)}s</strong></div>
+        <div class="v3-kpi-box"><span>Generation Jobs</span><strong>${jobs.length}</strong></div>
+        <div class="v3-kpi-box"><span>Tài nguyên Dirty</span><strong>${dirtyItems.length}</strong></div>
+        <div class="v3-kpi-box"><span>Concept Lock</span><strong>${
+          ov.concept_locked || (ov.active_version && ov.active_version.locked) ? "LOCKED" : "OPEN"
+        }</strong></div>
+      `;
+    }
+
+    if (seriesBox) {
+      const sv = state.v3SeriesOverview;
+      if (sv && sv.series) {
+        const pChars = Array.isArray(sv.persistent_characters) ? sv.persistent_characters.length : 0;
+        const rels = Array.isArray(sv.relationship_progression) ? sv.relationship_progression.length : 0;
+        const hooks = Array.isArray(sv.cliffhangers) ? sv.cliffhangers : [];
+        const audit = sv.continuity_audit || null;
+        seriesBox.innerHTML = `
+          <div><strong>Series Bible: ${esc(sv.series.name || `#${sv.series.id}`)}</strong></div>
+          <div>Nhân vật xuyên suốt: <strong>${pChars}</strong> · Mốc quan hệ: <strong>${rels}</strong> · Cliffhangers: <strong>${
+          hooks.length
+        }</strong></div>
+          ${
+            audit
+              ? `<div style="margin-top:4px;">Continuity Audit: <strong>${
+                  audit.passed ? "PASS" : `${audit.issue_count || 0} issues`
+                }</strong> (${audit.warning_count || 0} warnings) — ${esc(audit.summary || "")}</div>`
+              : ""
+          }
+        `;
+      } else if (film.series_id) {
+        seriesBox.textContent = `Liên kết Series #${film.series_id} · Tập ${film.episode_num || 1}`;
+      } else {
+        seriesBox.textContent = "Phim độc lập (không gắn Series). Chuyển sang mode 'series' khi cần quản lý nhiều tập.";
+      }
+    }
+
+    if (dirtyEl) {
+      if (!dirtyItems.length) {
+        dirtyEl.innerHTML = `<div class="empty-hint">Không có tài nguyên nào bị đánh dấu dirty.</div>`;
+      } else {
+        dirtyEl.innerHTML = dirtyItems
+          .map(
+            (d) => `
+            <div class="v3-item-card is-dirty" style="margin-bottom:8px;">
+              <div class="cast-head">
+                <strong>${esc(d.artifact_type || d.entity_type || d.table || "Artifact")} #${esc(
+              d.unique_id || d.id || ""
+            )}</strong>
+                <span class="badge badge-gold">DIRTY</span>
+              </div>
+              <small>${esc(d.dirty_reason || d.reason || "Upstream changed")}</small>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+  }
+
+  function renderV3Story(ov) {
+    const badge = $("#v3-concept-lock-badge");
+    const beatsWrap = $("#v3-story-beats-wrap");
+    const qcWrap = $("#v3-story-qc-wrap");
+    if (!ov) {
+      V3_CONCEPT_FIELDS.forEach((f) => {
+        const el = $(`#v3-c-${f}`);
+        if (el) el.value = "";
+      });
+      if (badge) {
+        badge.className = "badge badge-outline";
+        badge.textContent = "Chưa chọn phim";
+      }
+      if (beatsWrap) beatsWrap.innerHTML = `<div class="empty-hint">Chưa có dữ liệu Stage 02.</div>`;
+      if (qcWrap) qcWrap.innerHTML = `<div class="empty-hint">Chưa có báo cáo Story QC.</div>`;
+      return;
+    }
+
+    const version = ov.active_version || ov.film_version || {};
+    const concept = ov.concept || version.concept || {};
+    const locked = Boolean(ov.concept_locked ?? version.locked);
+    const film = ov.film || ov;
+
+    V3_CONCEPT_FIELDS.forEach((field) => {
+      const el = $(`#v3-c-${field}`);
+      if (!el) return;
+      let val = concept[field];
+      if (!val && field === "title") val = film.name || "";
+      if (!val && field === "logline") val = film.idea || "";
+      el.value = val || "";
+    });
+
+    if (badge) {
+      badge.className = locked ? "badge badge-emerald" : "badge badge-gold";
+      badge.textContent = locked
+        ? `🔒 Đã khóa (v${version.version_num || 1})`
+        : `🔓 Chưa khóa (v${version.version_num || 1})`;
+    }
+
+    const treatment = ov.treatment || version.treatment || {};
+    const beats = treatment.beats || treatment.story_beats || ov.story_beats || {};
+    if (beatsWrap) {
+      const keys = Object.keys(beats);
+      if (!keys.length) {
+        beatsWrap.innerHTML = `<div class="empty-hint">Chưa phát triển kịch bản Stage 02. Bấm "▶ Chạy Stage 02" sau khi khóa Concept.</div>`;
+      } else {
+        beatsWrap.innerHTML = keys
+          .map(
+            (k) => `
+            <div class="v3-kv-item">
+              <small>${esc(k)}</small>
+              <div>${esc(typeof beats[k] === "object" ? JSON.stringify(beats[k]) : beats[k])}</div>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+
+    const storyQc = ov.story_qc || version.story_qc || {};
+    if (qcWrap) {
+      const checks =
+        storyQc.criteria ||
+        (storyQc.checks && storyQc.checks.criteria) ||
+        storyQc.checks ||
+        storyQc.objective_checks ||
+        {};
+      const techFails = Array.isArray(storyQc.objective_failures) ? storyQc.objective_failures : [];
+      const artNotes = Array.isArray(storyQc.subjective_observations)
+        ? storyQc.subjective_observations
+        : Array.isArray(storyQc.subjective_notes)
+        ? storyQc.subjective_notes
+        : Array.isArray(storyQc.artistic_observations)
+        ? storyQc.artistic_observations
+        : storyQc.checks && Array.isArray(storyQc.checks.subjective_observations)
+        ? storyQc.checks.subjective_observations
+        : [];
+      const fmtStoryItem = (it) => {
+        if (typeof it === "string") return it;
+        if (it && typeof it === "object") {
+          const head = it.criterion ? `[${it.criterion}] ` : "";
+          const body = it.reason || (Array.isArray(it.notes) ? it.notes.join("; ") : "") || JSON.stringify(it);
+          return `${head}${body}`;
+        }
+        return String(it || "");
+      };
+      const keys = Object.keys(checks);
+      if (!keys.length && !storyQc.summary) {
+        qcWrap.innerHTML = `<div class="empty-hint">Chưa có báo cáo Story QC 10 tiêu chí.</div>`;
+      } else {
+        const rows = keys
+          .map((k) => {
+            const c = checks[k] || {};
+            const ok = c.passed !== false && c.status !== "FAIL";
+            const reasonTxt =
+              c.detail ||
+              c.reason ||
+              (Array.isArray(c.reasons) ? c.reasons.join("; ") : "") ||
+              (Array.isArray(c.findings) && c.findings.length ? c.findings.join("; ") : "") ||
+              c.status ||
+              "";
+            return `
+              <div class="v3-check-row ${ok ? "pass" : "fail"}">
+                <span><strong>${esc(k)}</strong> — ${esc(reasonTxt)}</span>
+                <span class="badge ${ok ? "badge-emerald" : "badge-danger"}">${ok ? "PASS" : "FAIL"}</span>
+              </div>
+            `;
+          })
+          .join("");
+        qcWrap.innerHTML = `
+          <div class="v3-box-muted">
+            <strong>Tổng quan Story QC:</strong> ${esc(storyQc.summary || storyQc.verdict || "")}
+            · <em>needs_user_approval=${String(storyQc.needs_user_approval !== false)}</em>
+          </div>
+          ${rows}
+          ${
+            techFails.length
+              ? `<div class="v3-dirty-banner"><strong>Lỗi kỹ thuật khách quan:</strong> ${esc(
+                  techFails.map(fmtStoryItem).join(" | ")
+                )}</div>`
+              : ""
+          }
+          ${
+            artNotes.length
+              ? `<div class="hook-callout"><strong>Gợi ý nghệ thuật chủ quan (con người tự quyết):</strong> ${esc(
+                  artNotes.map(fmtStoryItem).join(" | ")
+                )}</div>`
+              : ""
+          }
+        `;
+      }
+    }
+  }
+
+  function renderV3WorldBible(ov) {
+    const dirtyBadge = $("#v3-bible-dirty-badge");
+    const dirtyDetails = $("#v3-bible-dirty-details");
+    const charsEl = $("#v3-characters-list");
+    const locsEl = $("#v3-locations-list");
+    const propsEl = $("#v3-props-list");
+    const csTableEl = $("#v3-char-states-table");
+
+    if (!ov) {
+      if (charsEl) charsEl.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      if (locsEl) locsEl.innerHTML = "";
+      if (propsEl) propsEl.innerHTML = "";
+      if (csTableEl) csTableEl.innerHTML = "";
+      return;
+    }
+
+    const characters = Array.isArray(ov.characters) ? ov.characters : [];
+    const locations = Array.isArray(ov.locations) ? ov.locations : [];
+    const props = Array.isArray(ov.props) ? ov.props : [];
+    const scenes = Array.isArray(ov.scenes) ? ov.scenes : [];
+    const shots = Array.isArray(ov.shots) ? ov.shots : [];
+    const charStates = state.v3CharStates.length
+      ? state.v3CharStates
+      : Array.isArray(ov.character_states)
+      ? ov.character_states
+      : [];
+
+    const dirtyStates = charStates.filter((cs) => cs.dirty);
+    const dirtyScenes = scenes.filter((sc) => sc.dirty);
+    const dirtyRefs = (ov.reference_assets || []).filter((r) => r.dirty);
+    const dirtyCount = dirtyStates.length + dirtyScenes.length + dirtyRefs.length;
+
+    if (dirtyBadge) {
+      dirtyBadge.className = dirtyCount > 0 ? "badge badge-gold" : "badge badge-emerald";
+      dirtyBadge.textContent = dirtyCount > 0 ? `⚠ ${dirtyCount} dirty` : "✓ Đồng bộ";
+    }
+    if (dirtyDetails) {
+      dirtyDetails.classList.toggle("hidden", dirtyCount === 0);
+      if (dirtyCount > 0) {
+        dirtyDetails.textContent = `Phát hiện ${dirtyCount} bản ghi cần kiểm tra lại do thay đổi dữ liệu nguồn (Scenes dirty: ${dirtyScenes.length}, Character States dirty: ${dirtyStates.length}, References dirty: ${dirtyRefs.length}).`;
+      }
+    }
+
+    if (charsEl) {
+      if (!characters.length) {
+        charsEl.innerHTML = `<div class="empty-hint">Chưa có hồ sơ nhân vật Stage 04.</div>`;
+      } else {
+        charsEl.innerHTML = characters
+          .map((ch) => {
+            const cid = ch.id || ch.character_id || ch.char_key || ch.name;
+            const meta = ch.metadata && typeof ch.metadata === "object" ? ch.metadata : {};
+            const fieldsHtml = V3_CHARACTER_FIELDS.map((fk) => {
+              let val = ch[fk];
+              if (val === undefined && fk === "character_id") val = ch.char_key || ch.id;
+              if (val === undefined && fk === "physical_appearance") val = ch.appearance || meta.physical_appearance;
+              if (val === undefined) val = meta[fk];
+              if (typeof val === "object" && val !== null) val = JSON.stringify(val);
+              return `<div class="v3-kv-item"><small>${esc(fk)}</small><div>${esc(val || "—")}</div></div>`;
+            }).join("");
+            return `
+              <div class="v3-item-card">
+                <div class="cast-head">
+                  <strong>${esc(ch.name || cid)}</strong>
+                  <span class="badge ${ch.identity_locked ? "badge-emerald" : "badge-gold"}">
+                    ${ch.identity_locked ? "🔒 Identity Locked" : "🔓 Unlocked"}
+                  </span>
+                </div>
+                <div class="v3-kv-grid">${fieldsHtml}</div>
+                <div class="form-row-2" style="margin-top:6px;">
+                  <input type="text" class="v3-char-app-input" value="${esc(
+                    ch.physical_appearance || ch.appearance || ""
+                  )}" placeholder="Chỉnh ngoại hình..." />
+                  <input type="text" class="v3-char-cos-input" value="${esc(
+                    ch.costume_default || ch.wardrobe || ""
+                  )}" placeholder="Trang phục mặc định..." />
+                </div>
+                <button type="button" class="btn btn-emerald-outline btn-xs v3-btn-save-char" data-char-id="${esc(
+                  cid
+                )}">
+                  💾 Cập nhật Nhân Vật (Đánh dấu Dirty phụ thuộc)
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+
+        charsEl.querySelectorAll(".v3-btn-save-char").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const card = btn.closest(".v3-item-card");
+            const appVal = card.querySelector(".v3-char-app-input").value.trim();
+            const cosVal = card.querySelector(".v3-char-cos-input").value.trim();
+            try {
+              await api(`/api/films/${state.v3FilmId}/characters/${encodeURIComponent(btn.dataset.charId)}`, {
+                method: "PUT",
+                body: { appearance: appVal, physical_appearance: appVal, wardrobe: cosVal, costume_default: cosVal },
+              });
+              showToast("Đã cập nhật nhân vật & đánh dấu phụ thuộc!");
+              await loadV3Overview();
+            } catch (err) {
+              showToast(`Lỗi cập nhật nhân vật: ${err.message}`, "error");
+            }
+          });
+        });
+      }
+    }
+
+    if (locsEl) {
+      locsEl.innerHTML = locations.length
+        ? locations
+            .map((loc) => {
+              const variants = Array.isArray(loc.lighting_variants)
+                ? loc.lighting_variants.map((v) => (typeof v === "string" ? v : v.label || v.lighting || JSON.stringify(v))).join(", ")
+                : "";
+              return `
+                <div class="v3-item-card">
+                  <div class="cast-head">
+                    <strong>${esc(loc.name || loc.location_key)}</strong>
+                    <span class="badge badge-jade">${esc(loc.time_of_day_default || "day")}</span>
+                  </div>
+                  <small>${esc(loc.description || "")}</small>
+                  <small>Kiến trúc: ${esc(loc.architecture_style || "—")} · Bảng màu: ${esc(
+                loc.color_palette || "—"
+              )}</small>
+                  ${variants ? `<small>Biến thể ánh sáng: ${esc(variants)}</small>` : ""}
+                </div>
+              `;
+            })
+            .join("")
+        : `<div class="empty-hint">Chưa có bối cảnh nào.</div>`;
+    }
+
+    if (propsEl) {
+      propsEl.innerHTML = props.length
+        ? props
+            .map(
+              (pr) => `
+              <div class="v3-item-card">
+                <div class="cast-head">
+                  <strong>${esc(pr.name || pr.prop_key)}</strong>
+                  <span class="badge badge-outline">Prop</span>
+                </div>
+                <small>${esc(pr.description || "")}</small>
+                <small>Chất liệu: ${esc(pr.material_details || "—")} · Quy tắc: ${esc(
+                pr.continuity_rules || "—"
+              )}</small>
+              </div>
+            `
+            )
+            .join("")
+        : `<div class="empty-hint">Chưa có đạo cụ nào.</div>`;
+    }
+
+    // Populate character_states dropdowns
+    const csCharSel = $("#v3-cs-character");
+    const csSceneSel = $("#v3-cs-scene");
+    const csShotSel = $("#v3-cs-shot");
+    if (csCharSel) {
+      csCharSel.innerHTML = characters.length
+        ? characters
+            .map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (#${esc(c.id)})</option>`)
+            .join("")
+        : `<option value="">-- Chưa có nhân vật --</option>`;
+    }
+    if (csSceneSel) {
+      csSceneSel.innerHTML = scenes.length
+        ? scenes
+            .map(
+              (s) =>
+                `<option value="${esc(s.id || s.scene_num)}">Cảnh ${esc(s.scene_num || s.id)}: ${esc(
+                  s.title || ""
+                )}</option>`
+            )
+            .join("")
+        : `<option value="">-- Chưa có cảnh --</option>`;
+    }
+    if (csShotSel) {
+      const opts = [`<option value="">(Áp dụng toàn cảnh)</option>`];
+      shots.forEach((sh) => {
+        opts.push(`<option value="${esc(sh.id)}">Shot #${esc(sh.shot_order || sh.shot_num || sh.id)}</option>`);
+      });
+      csShotSel.innerHTML = opts.join("");
+    }
+
+    if (csTableEl) {
+      if (!charStates.length) {
+        csTableEl.innerHTML = `<div class="empty-hint">Chưa có bản ghi character_states theo từng cảnh/shot.</div>`;
+      } else {
+        const rows = charStates
+          .map(
+            (cs) => `
+            <tr>
+              <td><strong>${esc(cs.character_name || cs.character_id)}</strong></td>
+              <td>Cảnh ${esc(cs.scene_id || "—")} ${cs.shot_id ? `/ Shot #${esc(cs.shot_id)}` : ""}</td>
+              <td>${esc(cs.costume || "—")}</td>
+              <td>${esc(cs.physical_state || "—")}</td>
+              <td>${esc(cs.emotional_state || "—")}</td>
+              <td>${
+                cs.dirty
+                  ? `<span class="badge badge-gold">DIRTY: ${esc(cs.dirty_reason || "")}</span>`
+                  : `<span class="badge badge-emerald">CLEAN</span>`
+              }</td>
+            </tr>
+          `
+          )
+          .join("");
+        csTableEl.innerHTML = `
+          <div class="v3-table-scroll">
+            <table class="studio-table">
+              <thead>
+                <tr>
+                  <th>Nhân vật</th>
+                  <th>Cảnh / Shot</th>
+                  <th>Trang phục</th>
+                  <th>Thể trạng</th>
+                  <th>Cảm xúc</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+  }
+
+  function renderV3Planner(ov) {
+    const totalsEl = $("#v3-duration-totals");
+    const treeEl = $("#v3-breakdown-tree");
+    const tableEl = $("#v3-shots-planner-table");
+    if (!ov) {
+      if (totalsEl) totalsEl.innerHTML = "";
+      if (treeEl) treeEl.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      if (tableEl) tableEl.innerHTML = "";
+      return;
+    }
+
+    const acts = Array.isArray(ov.acts) ? ov.acts : [];
+    const sequences = Array.isArray(ov.sequences) ? ov.sequences : [];
+    const scenes = Array.isArray(ov.scenes) ? ov.scenes : [];
+    const shots = Array.isArray(ov.shots) ? ov.shots : [];
+    const totals = ov.duration_totals || {};
+
+    const totalDur = Number(
+      totals.total_planned_duration ||
+        shots.reduce((acc, s) => acc + Number(s.intended_duration || s.duration_sec || 0), 0)
+    );
+    const dlgDur = Number(totals.dialogue_duration || 0);
+    const actDur = Number(totals.action_duration || 0);
+    const trDur = Number(totals.transition_duration || 0);
+    const postBuf = Number(totals.postprod_buffer || 0);
+
+    if (totalsEl) {
+      totalsEl.innerHTML = `
+        <div class="v3-kpi-box"><span>total_planned_duration</span><strong>${totalDur.toFixed(1)}s</strong></div>
+        <div class="v3-kpi-box"><span>dialogue_duration</span><strong>${dlgDur.toFixed(1)}s</strong></div>
+        <div class="v3-kpi-box"><span>action_duration</span><strong>${actDur.toFixed(1)}s</strong></div>
+        <div class="v3-kpi-box"><span>transition_duration</span><strong>${trDur.toFixed(1)}s</strong></div>
+        <div class="v3-kpi-box"><span>postprod_buffer</span><strong>${postBuf.toFixed(1)}s</strong></div>
+      `;
+    }
+
+    if (treeEl) {
+      if (!acts.length && !sequences.length && !scenes.length) {
+        treeEl.innerHTML = `<div class="empty-hint">Chưa phân rã Acts / Sequences / Scenes. Bấm "▶ Chạy Stage 03 Breakdown".</div>`;
+      } else if (!acts.length && scenes.length) {
+        treeEl.innerHTML = `
+          <div class="v3-box-muted">
+            <strong>Cấu trúc rút gọn (Short Film):</strong> ${scenes.length} Scenes · ${shots.length} Shots
+          </div>
+          ${scenes
+            .map(
+              (sc) => `
+              <div class="v3-item-card">
+                <div class="cast-head">
+                  <strong>Scene ${esc(sc.scene_num || sc.id)}: ${esc(sc.title || "")}</strong>
+                  <span class="badge badge-jade">${esc(sc.target_duration_sec || 0)}s</span>
+                </div>
+                <small>${esc(sc.summary || "")} · Địa điểm: ${esc(sc.location_name || "—")} (${esc(
+                sc.time_of_day || "day"
+              )})</small>
+              </div>
+            `
+            )
+            .join("")}
+        `;
+      } else {
+        treeEl.innerHTML = `
+          <div class="v3-box-muted">
+            <strong>Cấu trúc phân tầng:</strong> ${acts.length} Acts · ${sequences.length} Sequences · ${
+          scenes.length
+        } Scenes · ${shots.length} Shots
+          </div>
+          ${acts
+            .map((a) => {
+              const actSeqs = sequences.filter((sq) => Number(sq.act_id) === Number(a.id));
+              return `
+                <div class="v3-item-card">
+                  <div class="cast-head">
+                    <strong>Act ${esc(a.act_num || a.id)}: ${esc(a.title || "")}</strong>
+                    <span class="badge badge-jade">${esc(a.target_duration_sec || 0)}s</span>
+                  </div>
+                  <small>${esc(a.summary || a.dramatic_goal || "")}</small>
+                  ${actSeqs
+                    .map((sq) => {
+                      const sqScenes = scenes.filter((sc) => Number(sc.sequence_id) === Number(sq.id));
+                      return `
+                        <div class="v3-subbox" style="margin-top:6px;">
+                          <div><strong>Sequence ${esc(sq.sequence_num || sq.id)}:</strong> ${esc(
+                        sq.title || ""
+                      )} (${sqScenes.length} scenes)</div>
+                          <small>${sqScenes
+                            .map((sc) => `Scene ${sc.scene_num || sc.id}: ${sc.title || ""}`)
+                            .join(" · ")}</small>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              `;
+            })
+            .join("")}
+        `;
+      }
+    }
+
+    if (tableEl) {
+      if (!shots.length) {
+        tableEl.innerHTML = `<div class="empty-hint">Chưa có danh sách shot V3.</div>`;
+      } else {
+        const headers = V3_SHOT_FIELDS.map((f) => `<th>${esc(f)}</th>`).join("");
+        const rows = shots
+          .map((sh) => {
+            const cells = V3_SHOT_FIELDS.map((f) => {
+              let v = sh[f];
+              if (v === undefined && f === "shot_id") v = sh.id;
+              if (v === undefined && f === "shot_order") v = sh.shot_num;
+              if (v === undefined && f === "intended_duration") v = sh.duration_sec;
+              if (v === undefined && f === "dialogue") v = sh.dialogue_text;
+              if (Array.isArray(v)) v = v.join(", ");
+              else if (typeof v === "object" && v !== null) v = JSON.stringify(v);
+              return `<td>${esc(v ?? "—")}</td>`;
+            }).join("");
+            return `<tr>${cells}</tr>`;
+          })
+          .join("");
+        tableEl.innerHTML = `
+          <table class="studio-table">
+            <thead><tr>${headers}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+    }
+  }
+
+  function renderV3Storyboard(ov) {
+    const grid = $("#v3-storyboard-grid");
+    if (!grid) return;
+    if (!ov) {
+      grid.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      return;
+    }
+
+    const filter = ($("#v3-sb-filter") && $("#v3-sb-filter").value) || "all";
+    const rawItems = state.v3Storyboard.length
+      ? state.v3Storyboard
+      : Array.isArray(ov.storyboard_assets)
+      ? ov.storyboard_assets
+      : Array.isArray(ov.shots)
+      ? ov.shots
+      : [];
+
+    const filtered = rawItems.filter((it) => {
+      if (filter === "needs_approval") return !it.approved;
+      if (filter === "dirty") return Boolean(it.dirty);
+      if (filter === "failed_qc") return ["FAIL", "WARN"].includes(String(it.qc_status || "").toUpperCase());
+      return true;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-hint">Không có khung hình Storyboard nào khớp bộ lọc.</div>`;
+      return;
+    }
+
+    const cacheKey = `${state.mediaCacheToken}`;
+    grid.innerHTML = filtered
+      .map((sb) => {
+        const sid = sb.shot_id || sb.id;
+        const order = sb.shot_order || sb.shot_num || sid;
+        const startImg = sb.start_frame_path || sb.frame_path || "";
+        const endImg = sb.end_frame_path || "";
+        const qcStatus = String(sb.qc_status || "PENDING").toUpperCase();
+        return `
+          <article class="shot-card ${sb.dirty ? "is-dirty" : ""}" data-v3-sb-shot="${esc(sid)}">
+            <div class="shot-badges">
+              <span class="badge badge-emerald">Shot #${esc(order)} · Scene ${esc(sb.scene_id || sb.scene_num || 1)}</span>
+              <span class="badge ${sb.approved ? "badge-gold" : "badge-outline"}">${
+          sb.approved ? "👑 APPROVED" : "⏳ Chờ duyệt"
+        }</span>
+              <span class="badge ${
+                qcStatus === "PASS" ? "badge-emerald" : qcStatus === "FAIL" ? "badge-danger" : "badge-jade"
+              }">QC: ${esc(qcStatus)}</span>
+              ${sb.dirty ? `<span class="badge badge-gold">⚠ Dirty</span>` : ""}
+            </div>
+
+            <div class="shot-media-grid">
+              <div class="shot-media-slot">
+                ${
+                  startImg
+                    ? `<img src="${esc(mediaUrl(startImg, cacheKey))}" alt="Start Frame" loading="lazy" />`
+                    : `<div class="media-placeholder">🖼 Start Frame<br/><small>Chưa tạo</small></div>`
+                }
+              </div>
+              <div class="shot-media-slot">
+                ${
+                  endImg
+                    ? `<img src="${esc(mediaUrl(endImg, cacheKey))}" alt="End Frame" loading="lazy" />`
+                    : `<div class="media-placeholder">🎞 End Frame<br/><small>Chưa tạo</small></div>`
+                }
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>Shot Type / Level / Composition</label>
+                <input type="text" class="v3-sb-shot-type" value="${esc(sb.shot_type || "")}" placeholder="medium / eye_level / rule_of_thirds" />
+              </div>
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>Lighting / Color Tone</label>
+                <input type="text" class="v3-sb-lighting" value="${esc(sb.lighting || "")}" placeholder="jade rim light / cool emerald" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>Camera Angle</label>
+                <input type="text" class="v3-sb-angle" value="${esc(sb.camera_angle || "")}" />
+              </div>
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>Movement Direction</label>
+                <input type="text" class="v3-sb-move" value="${esc(sb.movement_direction || "")}" />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:4px;">
+              <label>Shot Description &amp; Composition</label>
+              <textarea rows="2" class="v3-sb-desc">${esc(sb.shot_description || sb.action || "")}</textarea>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>Start Frame Description</label>
+                <textarea rows="2" class="v3-sb-start">${esc(sb.start_frame_desc || sb.start_frame_description || "")}</textarea>
+              </div>
+              <div class="form-group" style="margin-bottom:4px;">
+                <label>End Frame Description</label>
+                <textarea rows="2" class="v3-sb-end">${esc(sb.end_frame_desc || sb.end_frame_description || "")}</textarea>
+              </div>
+            </div>
+
+            <div class="v3-box-muted" style="font-size:11px;">
+              Subject Pos: <strong>${esc(sb.subject_position || "—")}</strong> · Color: <strong>${esc(
+          sb.color_tone || "—"
+        )}</strong> · Sound: <strong>${esc(
+          Array.isArray(sb.sound_cues) ? sb.sound_cues.join(", ") : sb.sound_cues || "—"
+        )}</strong>
+            </div>
+
+            ${sb.qc_notes ? `<small style="color:#FDE68A;">QC: ${esc(sb.qc_notes)}</small>` : ""}
+
+            <div class="shot-actions">
+              <button type="button" class="btn btn-ghost btn-xs v3-btn-sb-save" data-shot-id="${esc(sid)}">
+                💾 Lưu Single Shot
+              </button>
+              <button type="button" class="btn btn-gold-primary btn-xs v3-btn-sb-approve" data-shot-id="${esc(
+                sid
+              )}" data-sb-id="${esc(sb.shot_id ? sb.id : "")}">
+                ✓ Approve Shot
+              </button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll(".v3-btn-sb-save").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const card = btn.closest(".shot-card");
+        const sid = btn.dataset.shotId;
+        try {
+          await api(`/api/v3/films/${state.v3FilmId}/storyboard/${sid}`, {
+            method: "PUT",
+            body: {
+              shot_type: card.querySelector(".v3-sb-shot-type").value.trim(),
+              lighting: card.querySelector(".v3-sb-lighting").value.trim(),
+              camera_angle: card.querySelector(".v3-sb-angle").value.trim(),
+              movement_direction: card.querySelector(".v3-sb-move").value.trim(),
+              shot_description: card.querySelector(".v3-sb-desc").value.trim(),
+              start_frame_desc: card.querySelector(".v3-sb-start").value.trim(),
+              end_frame_desc: card.querySelector(".v3-sb-end").value.trim(),
+            },
+          });
+          showToast(`Đã lưu chỉnh sửa độc lập Shot #${sid}!`);
+          await loadV3Overview();
+        } catch (err) {
+          showToast(`Lỗi lưu Storyboard Shot #${sid}: ${err.message}`, "error");
+        }
+      });
+    });
+
+    grid.querySelectorAll(".v3-btn-sb-approve").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sid = Number(btn.dataset.shotId);
+        const sbId = btn.dataset.sbId ? Number(btn.dataset.sbId) : null;
+        try {
+          await api(`/api/v3/films/${state.v3FilmId}/approvals`, {
+            method: "POST",
+            body: {
+              stage_name: "stage_05_storyboard",
+              decision: "APPROVED",
+              shot_id: sid,
+              ...(sbId ? { storyboard_id: sbId } : {}),
+              actor: v3Actor(),
+              reason: `Human approved storyboard shot #${sid}`,
+            },
+          });
+          showToast(`Đã phê duyệt Storyboard Shot #${sid}!`, "gold");
+          await loadV3Overview();
+        } catch (err) {
+          showToast(`Lỗi phê duyệt Shot #${sid}: ${err.message}`, "error");
+        }
+      });
+    });
+  }
+
+  function renderV3ModelSelector() {
+    const sel = $("#v3-model-select");
+    const box = $("#v3-model-caps-box");
+    if (!sel || !box) return;
+
+    const models = state.v3Models || [];
+    if (!models.length) {
+      sel.innerHTML = `<option value="veo_3_1">veo_3_1 (Google Veo 3.1)</option>
+        <option value="omni_1_2_flash">omni_1_2_flash (Gemini Omni 1.2 Flash)</option>
+        <option value="mock_veo">mock_veo (Mock Offline)</option>`;
+      box.textContent = "Đang dùng danh sách model mặc định (chưa tải capability từ /api/v3/models).";
+      return;
+    }
+
+    const prev = sel.value;
+    sel.innerHTML = models
+      .map((m) => `<option value="${esc(m.model_id)}">${esc(m.display_name || m.model_id)} (${esc(m.media_kind)})</option>`)
+      .join("");
+    if (prev && models.some((m) => m.model_id === prev)) {
+      sel.value = prev;
+    }
+
+    const chosen = models.find((m) => m.model_id === sel.value) || models[0];
+    if (chosen) {
+      const durs = Array.isArray(chosen.supported_durations_sec)
+        ? chosen.supported_durations_sec.join(", ")
+        : `${chosen.min_duration_sec || 0}..${chosen.max_duration_sec || 0}s`;
+      box.innerHTML = `
+        <div><strong>${esc(chosen.display_name || chosen.model_id)}</strong> (${esc(chosen.media_kind)})</div>
+        <div>Thời lượng hỗ trợ: <code>${esc(durs || "N/A")}</code> · Max refs: <strong>${esc(
+        chosen.max_refs ?? 3
+      )}</strong></div>
+        <div>Native Audio: <strong>${chosen.supports_native_audio ? "Có" : "Không"}</strong> · First/Last Frame: <strong>${
+        chosen.supports_first_last_frame ? "Có" : "Không"
+      }</strong> · Ingredients: <strong>${chosen.supports_ingredients ? "Có" : "Không"}</strong></div>
+      `;
+    }
+  }
+
+  function renderV3OvernightQueue() {
+    const badge = $("#v3-oq-badge");
+    const listEl = $("#v3-oq-items");
+    if (!badge || !listEl) return;
+    const q = state.queue || { items: [], counts: {}, state: "idle" };
+    const items = Array.isArray(q.items) ? q.items : [];
+    const counts = q.counts || {};
+    badge.textContent = `${q.state || "idle"} · ${Number(counts.queued || 0)} chờ`;
+    if (!items.length) {
+      listEl.innerHTML = `<div class="empty-hint">Chưa có mục hàng đợi nào.</div>`;
+      return;
+    }
+    listEl.innerHTML = items
+      .slice(0, 20)
+      .map(
+        (it) => `
+        <div class="queue-item">
+          <div class="queue-item-meta">
+            <strong>${esc(it.project_name || `${it.project_type} #${it.project_id}`)}</strong>
+            <small>${esc(it.step || "all")} ${it.error ? "· " + esc(it.error) : ""}</small>
+          </div>
+          <div class="queue-item-right">
+            ${v3StatusBadgeHtml(it.status)}
+            <button type="button" class="btn btn-danger-ghost btn-xs v3-btn-oq-cancel" data-qid="${esc(it.id)}" title="Hủy tác vụ">✕</button>
+            <button type="button" class="btn btn-emerald-outline btn-xs v3-btn-oq-resume" data-qid="${esc(it.id)}" title="Tiếp tục tác vụ">▶</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    listEl.querySelectorAll(".v3-btn-oq-cancel").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/api/v3/queue/${btn.dataset.qid}/cancel`, {
+            method: "POST",
+            body: { reason: "Cancelled by Studio 3.0 user" },
+          });
+          showToast(`Đã hủy tác vụ hàng đợi #${btn.dataset.qid}.`);
+          scheduleDetailRefresh("both");
+        } catch (err) {
+          showToast(`Lỗi hủy tác vụ: ${err.message}`, "error");
+        }
+      });
+    });
+
+    listEl.querySelectorAll(".v3-btn-oq-resume").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/api/v3/queue/${btn.dataset.qid}/resume`, {
+            method: "POST",
+            body: { auto_start: true },
+          });
+          showToast(`Đã khôi phục tác vụ hàng đợi #${btn.dataset.qid}!`, "gold");
+          scheduleDetailRefresh("both");
+        } catch (err) {
+          showToast(`Lỗi resume tác vụ: ${err.message}`, "error");
+        }
+      });
+    });
+  }
+
+  function renderV3Queue(ov) {
+    const listEl = $("#v3-gen-jobs-list");
+    if (!listEl) return;
+    if (!ov) {
+      listEl.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      return;
+    }
+    const jobs = Array.isArray(ov.generation_jobs) ? ov.generation_jobs : [];
+    const attempts = Array.isArray(ov.generation_attempts) ? ov.generation_attempts : [];
+    if (!jobs.length) {
+      listEl.innerHTML = `<div class="empty-hint">Chưa có Generation Job Stage 07 nào.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = jobs
+      .map((jb) => {
+        const jbAttempts = attempts.filter((a) => Number(a.job_id) === Number(jb.id));
+        const attHtml = jbAttempts.length
+          ? jbAttempts
+              .map(
+                (a) => `
+              <div class="v3-take-row">
+                <span>Attempt #${esc(a.attempt_num)} · ${esc(a.model_name || "")}</span>
+                ${v3StatusBadgeHtml(a.status)}
+                <small>Verified: ${a.download_verified ? "OK" : "No"} ${
+                  a.error_message ? "· " + esc(a.error_message) : ""
+                }</small>
+              </div>
+            `
+              )
+              .join("")
+          : `<small class="subtext">Chưa có attempt chi tiết.</small>`;
+        return `
+          <div class="v3-item-card ${v3NormStatus(jb.status) === "FAILED" ? "is-failed" : ""}">
+            <div class="cast-head">
+              <strong>Shot #${esc(jb.shot_id || jb.target_id || "?")} · ${esc(jb.model_name || "")}</strong>
+              ${v3StatusBadgeHtml(jb.status)}
+            </div>
+            <small>Idempotency: <code>${esc(jb.idempotency_key || "—")}</code> · Attempts: ${esc(
+          jb.attempt_count || 0
+        )}/${esc(jb.max_attempts || 3)}</small>
+            ${jb.error_message ? `<div style="color:#F87171;font-size:12px;">${esc(jb.error_message)}</div>` : ""}
+            <div class="v3-stack-list" style="margin-top:4px;">${attHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderV3QcDashboard(ov) {
+    const pillsEl = $("#v3-qc-summary-pills");
+    const wrapEl = $("#v3-qc-reports-wrap");
+    if (!wrapEl) return;
+    if (!ov) {
+      if (pillsEl) pillsEl.innerHTML = "";
+      wrapEl.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      return;
+    }
+
+    const qcObj = state.v3QcData || {};
+    const reports = Array.isArray(qcObj)
+      ? qcObj
+      : Array.isArray(qcObj.reports)
+      ? qcObj.reports
+      : Array.isArray(qcObj.qc_reports)
+      ? qcObj.qc_reports
+      : Array.isArray(ov.qc_reports)
+      ? ov.qc_reports
+      : [];
+    const eligibilityMap = {};
+    (Array.isArray(qcObj.shot_eligibility) ? qcObj.shot_eligibility : []).forEach((el) => {
+      if (el && el.shot_id != null) eligibilityMap[Number(el.shot_id)] = el;
+    });
+    const attempts = Array.isArray(ov.generation_attempts) ? ov.generation_attempts : [];
+    const shots = Array.isArray(ov.shots) ? ov.shots : [];
+
+    const counts = { PASS: 0, WARN: 0, FAIL: 0, NEEDS_REVIEW: 0 };
+    let unverifiedTotal = 0;
+    reports.forEach((r) => {
+      const v = String(r.verdict || "NEEDS_REVIEW").toUpperCase();
+      if (counts[v] !== undefined) counts[v] += 1;
+      if (Array.isArray(r.unverified_checks)) unverifiedTotal += r.unverified_checks.length;
+    });
+
+    if (pillsEl) {
+      pillsEl.innerHTML = `
+        <span class="badge badge-emerald">PASS: ${counts.PASS}</span>
+        <span class="badge badge-gold">WARN: ${counts.WARN}</span>
+        <span class="badge badge-danger">FAIL: ${counts.FAIL}</span>
+        <span class="badge badge-jade">NEEDS_REVIEW: ${counts.NEEDS_REVIEW}</span>
+        <span class="v3-unverified-pill">Unverified Checks: ${unverifiedTotal}</span>
+      `;
+    }
+
+    if (!reports.length && !shots.length) {
+      wrapEl.innerHTML = `<div class="empty-hint">Chưa có báo cáo QC đa phương thức Stage 08.</div>`;
+      return;
+    }
+
+    // Group reports by shot_id
+    const byShot = new Map();
+    shots.forEach((sh) => {
+      byShot.set(Number(sh.id), { shot: sh, items: [] });
+    });
+    reports.forEach((r) => {
+      const sid = Number(r.shot_id || 0);
+      if (!byShot.has(sid)) byShot.set(sid, { shot: { id: sid, shot_num: sid }, items: [] });
+      byShot.get(sid).items.push(r);
+    });
+
+    const cacheKey = `${state.mediaCacheToken}`;
+    wrapEl.innerHTML = Array.from(byShot.entries())
+      .map(([sid, group]) => {
+        const sh = group.shot || {};
+        const items = group.items || [];
+        const shotAttempts = [
+          ...(Array.isArray(sh.attempts) ? sh.attempts : []),
+          ...attempts.filter(
+            (a) => Number(a.shot_id || 0) === sid || items.some((r) => r.attempt_id === a.id)
+          ),
+        ].filter((att, idx, arr) => arr.findIndex((x) => x.id === att.id) === idx);
+        const eligInfo = eligibilityMap[sid] || {
+          eligible: sh.master_eligible !== false,
+          reason: sh.master_gate_reason || "",
+        };
+        const anyFail =
+          items.some((r) => String(r.verdict || "").toUpperCase() === "FAIL") ||
+          eligInfo.eligible === false;
+        const reportRows = items
+          .map((r) => {
+            const verdict = String(r.verdict || "NEEDS_REVIEW").toUpperCase();
+            const unverified = Array.isArray(r.unverified_checks) ? r.unverified_checks : [];
+            const reasons = Array.isArray(r.failure_reasons) ? r.failure_reasons : [];
+            const checksObj = r.checks && typeof r.checks === "object" ? r.checks : {};
+            const unverifiedDetails =
+              (checksObj.unverified_details && typeof checksObj.unverified_details === "object"
+                ? checksObj.unverified_details
+                : r.unverified_details) || {};
+            const flatChecks = [];
+            if (checksObj.visual && typeof checksObj.visual === "object") {
+              Object.entries(checksObj.visual).forEach(([k, v]) => flatChecks.push([`visual:${k}`, v]));
+            }
+            if (checksObj.dialogue && typeof checksObj.dialogue === "object") {
+              Object.entries(checksObj.dialogue).forEach(([k, v]) => flatChecks.push([`dlg:${k}`, v]));
+            }
+            if (!flatChecks.length) {
+              Object.entries(checksObj).forEach(([k, v]) => {
+                if (
+                  ![
+                    "objective_failures",
+                    "subjective_notes",
+                    "warnings",
+                    "unverified_details",
+                    "retries_exhausted",
+                  ].includes(k)
+                ) {
+                  flatChecks.push([k, v]);
+                }
+              });
+            }
+            const criteriaChips = flatChecks
+              .map(([ck, cv]) => {
+                const cObj = typeof cv === "object" && cv !== null ? cv : { status: String(cv) };
+                const cSt = String(cObj.status || (cObj.passed ? "PASS" : "FAIL")).toUpperCase();
+                const badgeCls =
+                  cSt === "PASS"
+                    ? "badge-emerald"
+                    : cSt === "UNVERIFIED"
+                    ? "badge-gold"
+                    : cSt === "FAIL"
+                    ? "badge-danger"
+                    : "badge-outline";
+                return `<span class="badge ${badgeCls}" title="${esc(cObj.detail || cObj.reason || "")}">${esc(
+                  ck
+                )}: ${esc(cSt)}</span>`;
+              })
+              .join("");
+            return `
+              <div class="v3-check-row ${r.technical_passed ? "pass" : "fail"}">
+                <div style="flex:1;">
+                  <strong>[${esc(r.qc_domain || r.stage_name || "multimodal")}] ${esc(verdict)}</strong>
+                  <div>${esc(r.summary || "")}</div>
+                  ${
+                    criteriaChips
+                      ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap;">${criteriaChips}</div>`
+                      : ""
+                  }
+                  ${
+                    reasons.length
+                      ? `<div style="color:#F87171;margin-top:4px;">Lý do fail: ${esc(reasons.join(" | "))}</div>`
+                      : ""
+                  }
+                  ${
+                    unverified.length
+                      ? `<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;">
+                          ${unverified
+                            .map((u) => {
+                              const uName = typeof u === "string" ? u : u.criterion || u.name || JSON.stringify(u);
+                              const uWhy = unverifiedDetails[uName] ? ` (${unverifiedDetails[uName]})` : "";
+                              return `<span class="v3-unverified-pill" title="${esc(uWhy)}">⚠ Unverified: ${esc(
+                                uName
+                              )}${esc(uWhy ? " — " + unverifiedDetails[uName] : "")}</span>`;
+                            })
+                            .join("")}
+                        </div>`
+                      : ""
+                  }
+                </div>
+                <span class="badge ${
+                  verdict === "PASS" ? "badge-emerald" : verdict === "FAIL" ? "badge-danger" : "badge-gold"
+                }">${esc(verdict)}</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        const takesHtml = shotAttempts.length
+          ? shotAttempts
+              .map(
+                (att) => `
+                <div class="v3-take-row ${att.output_path && att.output_path === sh.clip_path ? "selected" : ""}">
+                  <span>Take #${esc(att.attempt_num || att.id)} · ${esc(att.model_name || "")} · <code>${esc(
+                  (att.content_hash || "").slice(0, 10)
+                )}</code></span>
+                  <button type="button" class="btn btn-emerald-outline btn-xs v3-btn-select-take" data-shot-id="${sid}" data-attempt-id="${esc(
+                  att.id
+                )}">
+                    ✓ Chọn Take Này (select-take)
+                  </button>
+                </div>
+              `
+              )
+              .join("")
+          : `<small class="subtext">Chưa có take thay thế nào cho Shot #${sid}.</small>`;
+
+        const clipPreview = sh.clip_path
+          ? `<div style="margin-bottom:6px;"><video src="${esc(
+              mediaUrl(sh.clip_path, cacheKey)
+            )}" controls preload="metadata" style="max-height:150px;width:100%;background:#000;border-radius:6px;"></video></div>`
+          : "";
+
+        return `
+          <div class="v3-item-card ${anyFail ? "is-failed" : ""}" data-qc-shot="${sid}">
+            <div class="cast-head">
+              <strong>Shot #${esc(sh.shot_order || sh.shot_num || sid)} — ${esc(sh.action || "")}</strong>
+              <div class="command-buttons">
+                <span class="badge ${eligInfo.eligible ? "badge-emerald" : "badge-danger"}" title="${esc(
+          eligInfo.reason || ""
+        )}">${eligInfo.eligible ? "✓ Master Eligible" : "⛔ Blocked from Master"}</span>
+                ${
+                  anyFail
+                    ? `<button type="button" class="btn btn-gold-outline btn-xs v3-btn-qc-override" data-shot-id="${sid}">
+                        🛡 Phê duyệt ngoại lệ (Human Override)
+                      </button>`
+                    : ""
+                }
+              </div>
+            </div>
+            ${clipPreview}
+            ${reportRows || `<small class="subtext">Chưa có kết quả QC cho shot này.</small>`}
+            <div class="v3-stack-list" style="margin-top:6px;">${takesHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    wrapEl.querySelectorAll(".v3-btn-select-take").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sid = Number(btn.dataset.shotId);
+        const attemptId = Number(btn.dataset.attemptId);
+        try {
+          await api(`/api/v3/films/${state.v3FilmId}/shots/${sid}/select-take`, {
+            method: "POST",
+            body: { attempt_id: attemptId, actor: v3Actor(), reason: `Selected take #${attemptId}` },
+          });
+          state.mediaCacheToken += 1;
+          showToast(`Đã chọn lại Take #${attemptId} cho Shot #${sid}!`, "gold");
+          await loadV3Overview();
+        } catch (err) {
+          showToast(`Lỗi chọn take: ${err.message}`, "error");
+        }
+      });
+    });
+
+    wrapEl.querySelectorAll(".v3-btn-qc-override").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sid = Number(btn.dataset.shotId);
+        const reason = window.prompt(
+          `Nhập lý do phê duyệt ngoại lệ (Override) cho Shot #${sid}:`,
+          "Đạo diễn chấp nhận bản quay hiện tại"
+        );
+        if (!reason) return;
+        try {
+          await api(`/api/v3/films/${state.v3FilmId}/approvals`, {
+            method: "POST",
+            body: {
+              stage_name: "stage_08_multimodal_qc",
+              decision: "EXCEPTION_OVERRIDE",
+              shot_id: sid,
+              allow_override: true,
+              actor: v3Actor(),
+              reason,
+            },
+          });
+          showToast(`Đã cấp phê duyệt ngoại lệ QC cho Shot #${sid}!`, "gold");
+          await loadV3Overview();
+        } catch (err) {
+          showToast(`Lỗi phê duyệt ngoại lệ: ${err.message}`, "error");
+        }
+      });
+    });
+  }
+
+  function renderV3RenderStatus(ov) {
+    const wrap = $("#v3-render-status-wrap");
+    if (!wrap) return;
+    if (!ov) {
+      wrap.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      return;
+    }
+
+    const film = ov.film || ov;
+    const cfg = film.settings || {};
+    const jobs = Array.isArray(ov.render_jobs) ? ov.render_jobs : [];
+    const latest = jobs[0] || null;
+
+    if (!isEditingInside("#form-v3-render-config")) {
+      const plat = (latest && latest.loudness_platform) || cfg.loudness_platform || "youtube";
+      const lufs =
+        (latest && latest.loudness_target_lufs) ??
+        cfg.loudness_target_lufs ??
+        V3_LOUDNESS_DEFAULTS[plat] ??
+        -14.0;
+      $("#v3-render-platform").value = plat;
+      $("#v3-render-lufs").value = Number(lufs);
+      $("#v3-render-resolution").value = (latest && latest.resolution) || cfg.resolution || "720p";
+      $("#v3-include-title-card").checked =
+        latest && latest.include_title_card !== undefined
+          ? Boolean(latest.include_title_card)
+          : cfg.include_title_card !== false;
+      $("#v3-include-narrative-cards").checked =
+        latest && latest.include_narrative_cards !== undefined
+          ? Boolean(latest.include_narrative_cards)
+          : Boolean(cfg.include_narrative_cards);
+    }
+
+    if (!jobs.length) {
+      wrap.innerHTML = `<div class="empty-hint">Chưa có tiến trình Render Stage 09 nào.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = jobs
+      .map((rj) => {
+        const manifest = rj.manifest || rj.settings || {};
+        return `
+          <div class="v3-item-card">
+            <div class="cast-head">
+              <strong>Render ${esc(rj.render_uid || `#${rj.id}`)}</strong>
+              ${v3StatusBadgeHtml(rj.status)}
+            </div>
+            <div class="v3-kv-grid">
+              <div class="v3-kv-item"><small>Platform / Target LUFS</small><div>${esc(
+                rj.loudness_platform || "youtube"
+              )} (${esc(rj.loudness_target_lufs ?? -14)} LUFS)</div></div>
+              <div class="v3-kv-item"><small>Measured LUFS</small><div>${esc(
+                rj.measured_lufs ?? "—"
+              )}</div></div>
+              <div class="v3-kv-item"><small>include_title_card</small><div>${
+                rj.include_title_card ? "true" : "false"
+              }</div></div>
+              <div class="v3-kv-item"><small>include_narrative_cards</small><div>${
+                rj.include_narrative_cards ? "true" : "false"
+              }</div></div>
+            </div>
+            ${
+              manifest && Object.keys(manifest).length
+                ? `<details style="margin-top:6px;"><summary style="cursor:pointer;color:#2DD4BF;">Xem Timeline Manifest JSON</summary><pre style="font-size:11px;overflow:auto;max-height:220px;">${esc(
+                    JSON.stringify(manifest, null, 2)
+                  )}</pre></details>`
+                : ""
+            }
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderV3MasterApproval(ov) {
+    const techEl = $("#v3-master-tech-status");
+    const artEl = $("#v3-master-art-status");
+    const checksEl = $("#v3-master-16checks-list");
+    const histEl = $("#v3-approvals-history");
+    const videoWrap = $("#v3-master-video-wrap");
+    const videoEl = $("#v3-master-video-player");
+    const mp4El = $("#v3-master-dl-mp4");
+    const srtEl = $("#v3-master-dl-srt");
+
+    if (!ov) {
+      if (checksEl) checksEl.innerHTML = `<div class="empty-hint">Chưa chọn phim.</div>`;
+      if (histEl) histEl.innerHTML = "";
+      return;
+    }
+
+    const film = ov.film || ov;
+    const stageMap = getV3StageMap(ov);
+    const st10 = stageMap.stage_10_final_master || {};
+    const approvals = Array.isArray(ov.approval_records) ? ov.approval_records : [];
+    const masterReportRaw =
+      state.v3LastMasterValidation ||
+      ov.master_validation ||
+      (ov.render_jobs && ov.render_jobs[0] && ov.render_jobs[0].metrics && ov.render_jobs[0].metrics.validation) ||
+      (ov.render_jobs && ov.render_jobs[0] && ov.render_jobs[0].master_qc) ||
+      {};
+    const masterReport =
+      masterReportRaw && masterReportRaw.report && !masterReportRaw.checks
+        ? { ...masterReportRaw, ...masterReportRaw.report }
+        : masterReportRaw;
+
+    const techGateStatus = v3NormStatus(
+      masterReport.hard_gate_status ||
+        (masterReport.passed === true
+          ? "COMPLETED"
+          : masterReport.passed === false
+          ? "FAILED"
+          : st10.status === "APPROVED"
+          ? "COMPLETED"
+          : st10.status || "NOT_STARTED")
+    );
+    const masterHumanApproved =
+      v3NormStatus(st10.status) === "APPROVED" ||
+      approvals.some(
+        (a) =>
+          a.stage_name === "stage_10_final_master" &&
+          String(a.decision || "").toUpperCase() === "APPROVED"
+      );
+
+    if (techEl) {
+      techEl.innerHTML = `${v3StatusBadgeHtml(techGateStatus)} <small>${
+        techGateStatus === "COMPLETED"
+          ? "Vượt qua tất cả cổng kiểm định kỹ thuật FFprobe/FFmpeg (chưa phải APPROVED nghệ thuật)."
+          : techGateStatus === "FAILED"
+          ? "Không đạt cổng kiểm định kỹ thuật — bị chặn trước phê duyệt."
+          : "Chưa hoàn tất kiểm định kỹ thuật."
+      }</small>`;
+    }
+
+    if (artEl) {
+      const artStatus = masterHumanApproved ? "APPROVED" : "NEEDS_REVIEW";
+      artEl.innerHTML = `${v3StatusBadgeHtml(artStatus)} <small>${
+        masterHumanApproved
+          ? "Đã được con người phê duyệt phát hành."
+          : "Chờ con người xem video và bấm Phê Duyệt Master riêng biệt."
+      }</small>`;
+    }
+
+    const fid = film.id || state.v3FilmId;
+    if (film.has_video || film.final_video_path) {
+      const vUrl = `/api/films/${fid}/video?t=${encodeURIComponent(state.mediaCacheToken)}`;
+      if (mp4El) {
+        mp4El.href = `/api/films/${fid}/video`;
+        mp4El.classList.remove("disabled");
+      }
+      if (videoWrap && videoEl) {
+        videoWrap.classList.remove("hidden");
+        if (videoEl.dataset.loadedSrc !== vUrl) {
+          videoEl.src = vUrl;
+          videoEl.dataset.loadedSrc = vUrl;
+        }
+      }
+    } else {
+      if (mp4El) {
+        mp4El.href = "#";
+        mp4El.classList.add("disabled");
+      }
+      if (videoWrap) videoWrap.classList.add("hidden");
+    }
+
+    if (srtEl) {
+      if (film.has_srt) {
+        srtEl.href = `/api/films/${fid}/srt`;
+        srtEl.classList.remove("disabled");
+      } else {
+        srtEl.href = "#";
+        srtEl.classList.add("disabled");
+      }
+    }
+
+    if (checksEl) {
+      const checks = masterReport.checks || {};
+      const keys = Object.keys(V3_STAGE10_CHECK_LABELS);
+      if (!Object.keys(checks).length) {
+        checksEl.innerHTML = `<div class="empty-hint">Bấm "🔍 Chạy Kiểm Định 16 Checks" để xem báo cáo FFprobe/FFmpeg.</div>`;
+      } else {
+        checksEl.innerHTML = keys
+          .map((k) => {
+            const c = checks[k] || {};
+            const ok = c.passed === true || c.ok === true || c.status === "PASS";
+            return `
+              <div class="v3-check-row ${ok ? "pass" : "fail"}">
+                <span><strong>${esc(V3_STAGE10_CHECK_LABELS[k])}</strong><br/><small>${esc(
+              c.detail || c.message || c.error || ""
+            )}</small></span>
+                <span class="badge ${ok ? "badge-emerald" : "badge-danger"}">${ok ? "PASS" : "FAIL"}</span>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    if (histEl) {
+      if (!approvals.length) {
+        histEl.innerHTML = `<div class="empty-hint">Chưa có bản ghi phê duyệt nào.</div>`;
+      } else {
+        histEl.innerHTML = approvals
+          .map(
+            (a) => `
+            <div class="v3-item-card">
+              <div class="cast-head">
+                <strong>${esc(a.stage_name)} · ${esc(a.target_type || "stage")}</strong>
+                ${v3StatusBadgeHtml(a.decision)}
+              </div>
+              <small>Actor: <strong>${esc(a.actor || a.approved_by || "director")}</strong> · ${esc(
+              a.created_at || ""
+            )}</small>
+              <small>${esc(a.reason || a.notes || "")}</small>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+  }
+
+  function renderV3Recovery(ov) {
+    const summaryEl = $("#v3-recovery-status-summary");
+    const errListEl = $("#v3-error-history-list");
+    const backupsEl = $("#v3-backups-list");
+
+    if (summaryEl) {
+      const h = state.health || {};
+      const freeTxt = typeof h.free_gb === "number" ? `${h.free_gb.toFixed(2)} GB` : "-- GB";
+      const netTxt = h.network_online === false ? "Mất mạng" : "Online";
+      summaryEl.innerHTML = `Ổ đĩa trống: <strong>${esc(freeTxt)}</strong> · Mạng: <strong>${esc(
+        netTxt
+      )}</strong> · Phim đang chọn: <strong>#${esc(state.v3FilmId || "--")}</strong>`;
+    }
+
+    if (errListEl) {
+      const errors = [];
+      if (ov) {
+        const film = ov.film || ov;
+        if (film.error) errors.push({ src: "Film", msg: film.error, ts: film.updated_at || "" });
+        const stageMap = getV3StageMap(ov);
+        Object.entries(stageMap).forEach(([k, s]) => {
+          if (v3NormStatus(s.status) === "FAILED" || v3NormStatus(s.status) === "BLOCKED") {
+            errors.push({ src: k, msg: s.last_error || s.status, ts: s.updated_at || "" });
+          }
+        });
+        (ov.generation_jobs || []).forEach((j) => {
+          if (j.error_message) {
+            errors.push({ src: `GenJob #${j.id}`, msg: j.error_message, ts: j.finished_at || j.updated_at || "" });
+          }
+        });
+        (ov.render_jobs || []).forEach((r) => {
+          if (r.error_message) {
+            errors.push({ src: `RenderJob #${r.id}`, msg: r.error_message, ts: r.finished_at || "" });
+          }
+        });
+      }
+      (state.logs || [])
+        .filter((l) => String(l.level || "").toLowerCase() === "error")
+        .slice(-20)
+        .forEach((l) => errors.push({ src: "ServerLog", msg: l.message, ts: l.ts || "" }));
+
+      if (!errors.length) {
+        errListEl.innerHTML = `<div class="empty-hint">Không có lỗi nào được ghi nhận.</div>`;
+      } else {
+        errListEl.innerHTML = errors
+          .map(
+            (e) => `
+            <div class="v3-item-card is-failed">
+              <div class="cast-head">
+                <strong>${esc(e.src)}</strong>
+                <small>${esc(e.ts || "")}</small>
+              </div>
+              <div style="color:#FCA5A5;font-size:12px;">${esc(e.msg)}</div>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+
+    if (backupsEl) {
+      if (!state.v3Backups.length) {
+        backupsEl.innerHTML = `<div class="empty-hint">Chưa có tệp backup nào trong thư mục backups/.</div>`;
+      } else {
+        backupsEl.innerHTML = state.v3Backups
+          .map(
+            (b) => `
+            <div class="v3-take-row">
+              <span><code>${esc(b.name || b.backup_path || b.path)}</code> ${
+              b.size_bytes ? `(${Math.round(b.size_bytes / 1024)} KB)` : ""
+            }${b.sha256 ? ` · SHA: <code>${esc(b.sha256.slice(0, 12))}</code>` : ""}</span>
+              <button type="button" class="btn btn-ghost btn-xs v3-btn-pick-backup" data-path="${esc(
+                b.backup_path || b.path || b.name
+              )}">Chọn</button>
+            </div>
+          `
+          )
+          .join("");
+        backupsEl.querySelectorAll(".v3-btn-pick-backup").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            $("#v3-restore-path").value = btn.dataset.path || "";
+          });
+        });
+      }
+    }
+  }
+
+  function bindV3Events() {
+    $$("#v3-ws-tabs .v3-ws-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchV3Workspace(btn.dataset.v3Ws || "dashboard");
+      });
+    });
+
+    $("#v3-film-select").addEventListener("change", async (e) => {
+      state.v3FilmId = e.target.value ? Number(e.target.value) : null;
+      state.v3LastMasterValidation = null;
+      await loadV3Overview();
+    });
+
+    $("#btn-v3-refresh-overview").addEventListener("click", async () => {
+      await Promise.allSettled([loadV3Models(), loadV3Backups()]);
+      await loadV3Overview();
+      showToast("Đã đồng bộ dữ liệu Studio 3.0!");
+    });
+
+    $("#btn-v3-set-mode").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      const mode = $("#v3-pipeline-mode-select").value;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/pipeline-mode`, {
+          method: "POST",
+          body: { mode },
+        });
+        await loadV3Overview();
+        showToast(`Đã chuyển chế độ Pipeline 3.0 sang: ${mode}`);
+      } catch (err) {
+        showToast(`Lỗi đổi Pipeline Mode: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-series-continuity").addEventListener("click", async () => {
+      const ov = state.v3Overview;
+      const film = (ov && (ov.film || ov)) || {};
+      const sid = film.series_id || (state.v3SeriesOverview && state.v3SeriesOverview.series && state.v3SeriesOverview.series.id);
+      if (!sid) {
+        showToast("Phim hiện tại chưa liên kết Phim Bộ (Series).", "gold");
+        return;
+      }
+      try {
+        const res = await api(`/api/v3/series/${sid}/validate-continuity`, { method: "POST" });
+        showToast(
+          res.passed
+            ? `Cross-Episode Continuity PASS (${res.warning_count || 0} cảnh báo).`
+            : `Phát hiện ${res.issue_count || 0} lỗi Continuity xuyên tập!`,
+          res.passed ? "gold" : "error"
+        );
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi kiểm tra Continuity Series: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-run-pipeline").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/pipeline/run`, {
+          method: "POST",
+          body: {
+            background: true,
+            pipeline_mode: $("#v3-pipeline-mode-select").value,
+            video_model: $("#v3-model-select").value || "veo_3_1",
+            loudness_platform: $("#v3-render-platform").value,
+            loudness_target_lufs: Number($("#v3-render-lufs").value || -14.0),
+            include_title_card: $("#v3-include-title-card").checked,
+            include_narrative_cards: $("#v3-include-narrative-cards").checked,
+          },
+        });
+        showToast("⚡ Đã khởi chạy Pipeline Studio 3.0!", "gold");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Không chạy được Pipeline 3.0: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-stop-film").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/stop`, { method: "POST" });
+        showToast("Đã gửi tín hiệu dừng tiến trình.");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi dừng phim: ${err.message}`, "error");
+      }
+    });
+
+    const handleResume = async () => {
+      if (!state.v3FilmId) return;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/resume`, {
+          method: "POST",
+          body: { actor: v3Actor() },
+        });
+        showToast("▶ Đã khôi phục & tiếp tục tiến trình phim!", "gold");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi Resume phim: ${err.message}`, "error");
+      }
+    };
+    $("#btn-v3-resume-film").addEventListener("click", handleResume);
+    $("#btn-v3-recovery-resume").addEventListener("click", handleResume);
+
+    $("#btn-v3-recover-orphans").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/v3/recovery/recover-orphans", { method: "POST" });
+        showToast(
+          `Đã phục hồi orphan runs (${res.stale_runs_reset || 0} stale, ${res.generation_jobs_reset || 0} gen jobs).`,
+          "gold"
+        );
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi dọn orphan jobs: ${err.message}`, "error");
+      }
+    });
+
+    const runSingleStage = async (stageKey, extraBody = {}) => {
+      if (!state.v3FilmId) return;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/stage/${encodeURIComponent(stageKey)}/run`, {
+          method: "POST",
+          body: {
+            pipeline_mode: $("#v3-pipeline-mode-select").value,
+            ...extraBody,
+          },
+        });
+        showToast(`Đã thực thi xong ${stageKey}!`, "gold");
+        await loadV3Overview();
+      } catch (err) {
+        if (err.status === 422 && err.payload && stageKey === "stage_10_final_master") {
+          state.v3LastMasterValidation = err.payload;
+          await loadV3Overview();
+        }
+        showToast(`Lỗi chạy ${stageKey}: ${err.message}`, "error");
+      }
+    };
+
+    $("#btn-v3-run-stage").addEventListener("click", () => {
+      runSingleStage($("#v3-run-stage-select").value);
+    });
+    $("#btn-v3-run-stage02").addEventListener("click", () => runSingleStage("stage_02_script"));
+    $("#btn-v3-run-stage03").addEventListener("click", () => runSingleStage("stage_03_breakdown"));
+    $("#btn-v3-run-stage04").addEventListener("click", () => runSingleStage("stage_04_world_bible"));
+    $("#btn-v3-run-stage05").addEventListener("click", () => runSingleStage("stage_05_storyboard"));
+    $("#btn-v3-run-stage06").addEventListener("click", () => runSingleStage("stage_06_refs_frames"));
+    $("#btn-v3-run-stage07").addEventListener("click", () =>
+      runSingleStage("stage_07_video_gen", {
+        video_model: $("#v3-model-select").value || "veo_3_1",
+        allow_quota_rotation: false,
+      })
+    );
+    $("#btn-v3-run-stage08").addEventListener("click", () => runSingleStage("stage_08_multimodal_qc"));
+    $("#btn-v3-run-stage09").addEventListener("click", () =>
+      runSingleStage("stage_09_postprod", {
+        loudness_platform: $("#v3-render-platform").value,
+        loudness_target_lufs: Number($("#v3-render-lufs").value || -14.0),
+        resolution: $("#v3-render-resolution").value,
+        include_title_card: $("#v3-include-title-card").checked,
+        include_narrative_cards: $("#v3-include-narrative-cards").checked,
+        allow_failed_qc_clips: $("#v3-allow-failed-qc").checked,
+      })
+    );
+
+    // Stage 01 Concept Save & Lock
+    const collectConcept = () => {
+      const out = {};
+      V3_CONCEPT_FIELDS.forEach((f) => {
+        const el = $(`#v3-c-${f}`);
+        out[f] = el ? el.value.trim() : "";
+      });
+      return out;
+    };
+
+    $("#btn-v3-save-concept").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      const hasVer = Boolean(state.v3Overview && state.v3Overview.active_version);
+      const conceptFields = collectConcept();
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/concept`, {
+          method: "POST",
+          body: {
+            ...conceptFields,
+            idea: conceptFields.logline || conceptFields.title || "Concept draft",
+            pipeline_mode: $("#v3-pipeline-mode-select").value,
+            edit_only: hasVer,
+            lock: false,
+            actor: v3Actor(),
+          },
+        });
+        showToast("Đã lưu bản nháp Concept Stage 01!");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi lưu Concept: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-lock-concept").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      const hasVer = Boolean(state.v3Overview && state.v3Overview.active_version);
+      const conceptFields = collectConcept();
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/concept`, {
+          method: "POST",
+          body: {
+            ...conceptFields,
+            idea: conceptFields.logline || conceptFields.title || "Concept draft",
+            pipeline_mode: $("#v3-pipeline-mode-select").value,
+            edit_only: hasVer,
+            lock: false,
+            actor: v3Actor(),
+          },
+        });
+        await api(`/api/v3/films/${state.v3FilmId}/concept/lock`, {
+          method: "POST",
+          body: {
+            actor: v3Actor(),
+            reason: "Director approved and locked story concept",
+          },
+        });
+        showToast("🔒 Đã khóa Concept Stage 01 (cho phép chạy Stage 02+)!", "gold");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Không khóa được Concept: ${err.message}`, "error");
+      }
+    });
+
+    // Human Approvals across stages
+    const submitApproval = async (stageName, decision, reason) => {
+      if (!state.v3FilmId) return;
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/approvals`, {
+          method: "POST",
+          body: {
+            stage_name: stageName,
+            decision,
+            actor: v3Actor(),
+            reason: reason || `${decision} by ${v3Actor()}`,
+          },
+        });
+        showToast(`Đã ghi nhận ${decision} cho ${stageName}!`, decision === "APPROVED" ? "gold" : "normal");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi phê duyệt ${stageName}: ${err.message}`, "error");
+      }
+    };
+
+    $("#btn-v3-approve-story").addEventListener("click", () =>
+      submitApproval("stage_02_script", "APPROVED", $("#v3-story-approval-notes").value.trim())
+    );
+    $("#btn-v3-reject-story").addEventListener("click", () => {
+      const logline = $("#v3-c-logline");
+      if (logline) logline.focus();
+      showToast("Hãy chỉnh lại Concept bên trái rồi Lưu/Khóa hoặc chạy lại Stage 02.", "gold");
+    });
+    $("#btn-v3-approve-breakdown").addEventListener("click", () =>
+      submitApproval("stage_03_breakdown", "APPROVED", "Breakdown approved")
+    );
+    $("#btn-v3-approve-world").addEventListener("click", () =>
+      submitApproval("stage_04_world_bible", "APPROVED", "World Bible approved")
+    );
+    $("#btn-v3-approve-storyboard-stage").addEventListener("click", () =>
+      submitApproval("stage_05_storyboard", "APPROVED", "Storyboard stage approved")
+    );
+    $("#btn-v3-approve-refs-stage").addEventListener("click", () =>
+      submitApproval("stage_06_refs_frames", "APPROVED", "Refs & frames approved")
+    );
+
+    // Character States Editor
+    $("#form-v3-char-state").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.v3FilmId) return;
+      const charIdVal = Number($("#v3-cs-character").value || 0);
+      if (!charIdVal) {
+        showToast("Hãy chạy Stage 02/04 để có nhân vật trước khi lưu Character State.", "error");
+        return;
+      }
+      const propsRaw = $("#v3-cs-props").value.trim();
+      const propsArr = propsRaw ? propsRaw.split(",").map((x) => x.trim()).filter(Boolean) : [];
+      try {
+        await api(`/api/v3/films/${state.v3FilmId}/character-states`, {
+          method: "POST",
+          body: {
+            character_id: charIdVal,
+            scene_id: $("#v3-cs-scene").value ? Number($("#v3-cs-scene").value) : null,
+            shot_id: $("#v3-cs-shot").value ? Number($("#v3-cs-shot").value) : null,
+            costume: $("#v3-cs-costume").value.trim(),
+            hairstyle: $("#v3-cs-hairstyle").value.trim(),
+            physical_state: $("#v3-cs-physical").value.trim(),
+            emotional_state: $("#v3-cs-emotional").value.trim(),
+            injury_state: $("#v3-cs-injury").value.trim(),
+            expression: $("#v3-cs-expression").value.trim(),
+            lighting_condition: $("#v3-cs-lighting").value.trim(),
+            props_carried: propsArr,
+            continuity_notes: $("#v3-cs-notes").value.trim(),
+            mark_downstream_dirty: true,
+          },
+        });
+        showToast("Đã lưu character_state & đánh dấu tài nguyên phụ thuộc!", "gold");
+        await loadV3Overview();
+      } catch (err) {
+        showToast(`Lỗi lưu character_state: ${err.message}`, "error");
+      }
+    });
+
+    $("#v3-sb-filter").addEventListener("change", () => {
+      renderV3Storyboard(state.v3Overview);
+    });
+
+    $("#v3-model-select").addEventListener("change", renderV3ModelSelector);
+
+    $("#v3-render-platform").addEventListener("change", (e) => {
+      const def =
+        (state.v3LoudnessPresets && state.v3LoudnessPresets[e.target.value]) ??
+        V3_LOUDNESS_DEFAULTS[e.target.value];
+      if (def !== undefined) {
+        $("#v3-render-lufs").value = def;
+      }
+    });
+
+    // Overnight queue buttons inside V3 Queue workspace
+    $("#btn-v3-enqueue-film").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      try {
+        const res = await api("/api/queue/enqueue", {
+          method: "POST",
+          body: { project_type: "film", project_id: state.v3FilmId, step: "all" },
+        });
+        if (res.queue) {
+          state.queue = res.queue;
+          renderQueuePanel();
+          renderV3OvernightQueue();
+        }
+        showToast("Đã đưa phim vào hàng đợi qua đêm!");
+      } catch (err) {
+        showToast(`Lỗi đưa vào hàng đợi: ${err.message}`, "error");
+      }
+    });
+    $("#btn-v3-oq-start").addEventListener("click", async () => {
+      try {
+        state.queue = await api("/api/queue/start", { method: "POST" });
+        renderQueuePanel();
+        renderV3OvernightQueue();
+      } catch (err) {
+        showToast(`Lỗi chạy hàng đợi: ${err.message}`, "error");
+      }
+    });
+    $("#btn-v3-oq-pause").addEventListener("click", async () => {
+      try {
+        state.queue = await api("/api/queue/pause", { method: "POST" });
+        renderQueuePanel();
+        renderV3OvernightQueue();
+      } catch (err) {
+        showToast(`Lỗi tạm dừng hàng đợi: ${err.message}`, "error");
+      }
+    });
+    $("#btn-v3-oq-clear").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/queue/clear", { method: "POST" });
+        if (res.queue) state.queue = res.queue;
+        renderQueuePanel();
+        renderV3OvernightQueue();
+      } catch (err) {
+        showToast(`Lỗi xóa hàng đợi: ${err.message}`, "error");
+      }
+    });
+
+    // Stage 10 Final Master Validation & Approval
+    $("#btn-v3-validate-master").addEventListener("click", async () => {
+      if (!state.v3FilmId) return;
+      try {
+        const report = await api(`/api/v3/films/${state.v3FilmId}/validate-master`, {
+          method: "POST",
+          body: {
+            loudness_platform: $("#v3-render-platform").value,
+            loudness_target_lufs: Number($("#v3-render-lufs").value || -14.0),
+          },
+        });
+        state.v3LastMasterValidation = report;
+        showToast(
+          report.passed
+            ? "Stage 10 Technical Gate: COMPLETED (16/16 checks PASS). Chờ Human Approval!"
+            : "Stage 10 Technical Gate: FAILED — kiểm tra danh sách 16 checks.",
+          report.passed ? "gold" : "error"
+        );
+        await loadV3Overview();
+      } catch (err) {
+        if (err.status === 422 && err.payload) {
+          state.v3LastMasterValidation = err.payload;
+          showToast("Stage 10 Technical Gate: FAILED — kiểm tra danh sách 16 checks.", "error");
+          await loadV3Overview();
+          return;
+        }
+        showToast(`Lỗi kiểm định Master Stage 10: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-approve-master").addEventListener("click", () =>
+      submitApproval(
+        "stage_10_final_master",
+        "APPROVED",
+        $("#v3-master-approval-reason").value.trim() || "Director approved final master"
+      )
+    );
+    $("#btn-v3-reject-master").addEventListener("click", () => {
+      switchV3Workspace("render");
+      showToast("Đã chuyển về Stage 09 để điều chỉnh hậu kỳ trước khi kiểm định lại Master.", "gold");
+    });
+
+    // Backup & Restore SQLite
+    $("#btn-v3-create-backup").addEventListener("click", async () => {
+      try {
+        const rawLabel = $("#v3-backup-label").value.trim() || "manual_v3_snapshot";
+        const fname = /\.(db|sqlite|sqlite3)$/i.test(rawLabel) ? rawLabel : `${rawLabel}.db`;
+        const res = await api("/api/v3/backup", {
+          method: "POST",
+          body: { filename: fname },
+        });
+        state.v3LastBackupResult = res;
+        if (res.backup_path || res.path) {
+          $("#v3-restore-path").value = res.backup_path || res.path;
+        }
+        $("#v3-backup-result").innerHTML = `
+          <div><strong>Backup thành công:</strong> <code>${esc(res.backup_path || res.path || "")}</code></div>
+          <div>SHA-256: <code>${esc(res.sha256 || "—")}</code> · Integrity: <strong>${esc(
+          res.integrity_check || "ok"
+        )}</strong></div>
+        `;
+        await loadV3Backups();
+        showToast("Đã tạo SQLite backup an toàn!", "gold");
+      } catch (err) {
+        showToast(`Lỗi tạo backup SQLite: ${err.message}`, "error");
+      }
+    });
+
+    $("#btn-v3-restore-backup").addEventListener("click", async () => {
+      const bpath = $("#v3-restore-path").value.trim();
+      if (!bpath) {
+        showToast("Hãy nhập đường dẫn backup trong backups/ hoặc data/backups/!", "error");
+        return;
+      }
+      if (!window.confirm(`Khôi phục SQLite từ "${bpath}"? Dữ liệu hiện tại sẽ được thay thế an toàn.`)) {
+        return;
+      }
+      try {
+        const res = await api("/api/v3/recovery/restore", {
+          method: "POST",
+          body: { backup_path: bpath },
+        });
+        showToast(`Đã khôi phục SQLite (integrity=${res.integrity_check || "ok"})!`, "gold");
+        await loadInitialState();
+      } catch (err) {
+        showToast(`Lỗi khôi phục SQLite: ${err.message}`, "error");
       }
     });
   }
