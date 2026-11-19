@@ -1,0 +1,85 @@
+flow_film_studio/
+├── data/
+│   └── flow_studio.db (224.0 KB)
+├── output/
+│   ├── 001_biet_truoc_gio_chay/
+│   │   ├── 00_nhan_vat_dao_cu/
+│   │   │   ├── _backup_old/
+│   │   │   │   ├── char_giong_noi_ai.png (20.4 KB)
+│   │   │   │   ├── char_nam.png (74.5 KB)
+│   │   │   │   ├── char_nam_tuong_lai.png (99.5 KB)
+│   │   │   │   ├── prop_dien_thoai_vet_xuoc.png (17.7 KB)
+│   │   │   │   ├── prop_dong_ho_0200.png (133.3 KB)
+│   │   │   │   └── prop_hai_man_hinh_crypto.png (68.1 KB)
+│   │   │   ├── char_nam.png (62.1 KB)
+│   │   │   ├── char_nam_tuong_lai.png (62.1 KB)
+│   │   │   ├── prop_dien_thoai_vet_xuoc.png (72.8 KB)
+│   │   │   ├── prop_dong_ho_0200.png (76.6 KB)
+│   │   │   ├── prop_hai_man_hinh_crypto.png (93.7 KB)
+│   │   │   └── scene_can_phong_2_gio_sang.png (121.2 KB)
+│   │   ├── 01_khung_hinh_dau/
+│   │   │   ├── shot_01_frame.png (158.0 KB)
+│   │   │   ├── shot_02_frame.png (82.0 KB)
+│   │   │   ├── shot_03_frame.png (114.5 KB)
+│   │   │   ├── shot_04_frame.png (133.3 KB)
+│   │   │   ├── shot_05_frame.png (133.0 KB)
+│   │   │   ├── shot_06_frame.png (100.9 KB)
+│   │   │   ├── shot_07_frame.png (121.6 KB)
+│   │   │   ├── shot_08_frame.png (95.3 KB)
+│   │   │   ├── shot_09_frame.png (130.6 KB)
+│   │   │   ├── shot_10_frame.png (107.1 KB)
+│   │   │   ├── shot_11_frame.png (127.5 KB)
+│   │   │   └── shot_12_frame.png (95.9 KB)
+│   │   ├── 02_clip_thoai_veo/
+│   │   │   └── _backup_old/
+│   │   ├── 03_thanh_pham/
+│   │   │   ├── sfx/
+│   │   │   │   ├── sfx_glitch_burst.wav (172.3 KB)
+│   │   │   │   ├── sfx_margin_alarm.wav (430.7 KB)
+│   │   │   │   ├── sfx_metal_ting.wav (430.7 KB)
+│   │   │   │   └── sfx_phone_vibrate.wav (206.8 KB)
+│   │   │   ├── biet_truoc_gio_chay_master.srt (971 B)
+│   │   │   ├── biet_truoc_gio_chay_master_v2.srt (973 B)
+│   │   │   └── biet_truoc_gio_chay_master_v3.ass (4.8 KB)
+│   │   └── story_bible.json (9.4 KB)
+│   ├── bi_mat_ngoc/
+│   │   └── 00_nhan_vat_dao_cu/
+│   └── shots_analysis_dump.txt (76.3 KB)
+├── studio/
+│   ├── web/
+│   │   ├── app.js (98.5 KB)
+│   │   ├── index.html (59.4 KB)
+│   │   └── style.css (29.7 KB)
+│   ├── __init__.py (144 B)
+│   ├── assemble_v2.py (11.1 KB)
+│   ├── assemble_v3.py (12.7 KB)
+│   ├── config.py (4.7 KB)
+│   ├── db.py (45.5 KB)
+│   ├── dramaturgy.py (125.0 KB)
+│   ├── events.py (4.5 KB)
+│   ├── film_service.py (94.2 KB)
+│   ├── foley.py (7.0 KB)
+│   ├── google_flow.py (144.0 KB)
+│   ├── mcp_devtools.py (37.1 KB)
+│   ├── postprod.py (90.1 KB)
+│   ├── queue_service.py (14.0 KB)
+│   ├── screen_inserts.py (9.8 KB)
+│   ├── series_service.py (62.2 KB)
+│   ├── server.py (49.4 KB)
+│   ├── speech_qc.py (22.9 KB)
+│   └── visual_qc.py (5.2 KB)
+├── tests/
+│   ├── __init__.py (39 B)
+│   ├── test_core_upgrades.py (5.5 KB)
+│   ├── test_dramaturgy_and_postprod.py (28.6 KB)
+│   ├── test_e2e_server.py (26.8 KB)
+│   ├── test_industrial_upgrades.py (26.2 KB)
+│   └── test_mcp_and_flow.py (25.3 KB)
+├── inspect_logs.py (335 B)
+├── inspect_status.py (315 B)
+├── main.py (7.5 KB)
+├── pyproject.toml (638 B)
+├── README.md (10.0 KB)
+├── requirements.txt (113 B)
+├── run_studio.bat (397 B)
+└── studio.db (0 B)

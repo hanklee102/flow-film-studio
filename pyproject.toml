@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flow-film-studio"
+version = "1.0.0"
+description = "Flow Film Studio — End-to-End Single Film & Multi-Episode Series Production Studio powered by Google Flow & Chrome DevTools MCP"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "starlette>=0.36.0",
+    "uvicorn>=0.27.0",
+    "numpy>=1.26.0",
+    "Pillow>=10.0.0",
+    "imageio-ffmpeg>=0.4.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.26.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

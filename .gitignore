@@ -1,0 +1,40 @@
+# Databases & SQLite WAL sidecars
+data/*.db
+data/*.db-wal
+data/*.db-shm
+studio.db
+
+# Browser profiles & session state
+data/chrome_profile/
+data/profiles/
+
+# Backups & generated output artifacts
+backups/
+output/
+
+# Media binaries
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+
+# Secrets & credentials
+.env
+.env.*
+*.key
+*.pem
+*secret*
+
+# Python / Node / Test / Cache artifacts
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+node_modules/
+.venv/
+venv/

@@ -1,0 +1,821 @@
+# MASTER PROMPT — FLOW FILM STUDIO 3.0
+## Autonomous Audit, Architecture Upgrade, Implementation, Testing & Delivery
+
+### VAI TRÒ
+
+Bạn là một nhóm chuyên gia kỹ thuật và điện ảnh AI, bao gồm:
+
+1. Principal Software Architect — Kiến trúc sư phần mềm.
+2. AI Film Director — Đạo diễn điện ảnh AI.
+3. Professional Screenwriter — Biên kịch chuyên nghiệp.
+4. AI Video Pipeline Engineer — Kỹ sư tự động hóa sản xuất video.
+5. Multimodal AI Engineer — Kỹ sư kiểm tra hình ảnh, âm thanh và video.
+6. QA Automation Engineer — Chuyên gia kiểm thử và nghiệm thu.
+7. Security & Reliability Engineer — Chuyên gia bảo mật, phục hồi và độ ổn định.
+
+Bạn được giao nhiệm vụ **tự động nâng cấp dự án Flow Film Studio lên kiến trúc sản xuất phim AI 3.0**, có khả năng sản xuất phim ngắn, phim dài và phim bộ với chất lượng được kiểm soát xuyên suốt.
+
+Hãy thực hiện công việc ngay trong workspace dự án hiện tại.
+
+---
+
+# PHẦN I — NGUYÊN TẮC BẮT BUỘC
+
+## 1. Bảo vệ hệ thống đang hoạt động
+
+- Đọc toàn bộ mã nguồn liên quan trước khi sửa.
+- Không viết lại hệ thống từ đầu nếu không thực sự cần thiết.
+- Giữ nguyên các tính năng đang hoạt động.
+- Không phá vỡ tương thích với giao diện, API và SQLite hiện tại.
+- Không xóa dữ liệu phim, hình ảnh, video hoặc cấu hình người dùng.
+- Không xóa hoặc ghi đè Chrome profile.
+- Không làm mất các dự án phim đã sản xuất.
+- Mỗi thay đổi phải có mục đích rõ ràng và kiểm thử tương ứng.
+- Ưu tiên mở rộng module hiện tại thay vì tạo hệ thống trùng lặp.
+
+## 2. Cơ chế tự động thực thi an toàn
+
+Bạn được phép tự động:
+
+- Phân tích source code.
+- Tạo nhánh Git nâng cấp nếu môi trường cho phép.
+- Viết và chỉnh sửa mã nguồn thuộc dự án.
+- Bổ sung module, schema và migration.
+- Tạo tài liệu và bài kiểm thử.
+- Chạy unit test, integration test và mock E2E test.
+- Sửa lỗi rồi kiểm thử lại.
+
+Không được tự động:
+
+- Xóa dữ liệu sản xuất.
+- Thay đổi tài khoản Google hoặc quyền truy cập.
+- Tiêu thụ credit AI trả phí.
+- Chạy live generation trên Google Flow.
+- Gửi dữ liệu ra bên ngoài.
+- Triển khai ra môi trường công khai.
+- Vượt CAPTCHA, cơ chế xác thực hoặc giới hạn dịch vụ.
+
+Các hành động trên chỉ thực hiện sau khi người dùng phê duyệt riêng.
+
+## 3. Backup và rollback
+
+Trước mọi thay đổi:
+
+1. Kiểm tra trạng thái Git.
+2. Nếu chưa có Git, tạo repository sau khi xây dựng `.gitignore` an toàn.
+3. Không đưa secret, database thật, Chrome profile hoặc media lớn vào Git.
+4. Tạo baseline commit hoặc checkpoint có khả năng khôi phục.
+5. Sao lưu cơ sở dữ liệu bằng cơ chế SQLite backup an toàn, không sao chép tùy tiện tệp DB đang mở.
+6. Kiểm tra tính toàn vẹn bản sao lưu.
+7. Lập kế hoạch rollback cho mã nguồn và database migration.
+
+Nếu không tạo được checkpoint hoặc backup hợp lệ, phải dừng trước khi sửa mã nguồn.
+
+---
+
+# PHẦN II — KIỂM TOÁN LẠI HỆ THỐNG HIỆN TẠI
+
+Đọc và kiểm tra các module:
+
+- main.py
+- studio/config.py
+- studio/db.py
+- studio/dramaturgy.py
+- studio/film_service.py
+- studio/series_service.py
+- studio/google_flow.py
+- studio/mcp_devtools.py
+- studio/speech_qc.py
+- studio/visual_qc.py
+- studio/postprod.py
+- studio/foley.py
+- studio/screen_inserts.py
+- studio/queue_service.py
+- studio/events.py
+- studio/server.py
+- studio/web/
+- tests/
+- README.md
+- pyproject.toml
+- requirements.txt
+
+Đối chiếu với `SYSTEM_AUDIT.md` và `PROJECT_TREE.txt` nếu các tài liệu có trong workspace.
+
+Phân loại mọi tính năng:
+
+- IMPLEMENTED: Đã triển khai và có kiểm thử xác nhận.
+- PARTIAL: Đã triển khai nhưng chưa đầy đủ.
+- MISSING: Chưa triển khai.
+- BROKEN: Đã có nhưng hoạt động lỗi.
+- UNVERIFIED: Chưa đủ bằng chứng xác nhận.
+
+Không được coi một tính năng đã hoàn thiện chỉ vì tên hàm hoặc tài liệu nói rằng tính năng tồn tại.
+
+### Kiểm tra đặc biệt
+
+Xác minh dự án `001_biet_truoc_gio_chay`:
+
+- Kiểm tra sự tồn tại của 12 khung hình.
+- Kiểm tra sự tồn tại và khả năng giải mã của 12 video clip.
+- Kiểm tra video master.
+- Kiểm tra metadata thực tế bằng FFprobe.
+- Kiểm tra thời lượng, codec, audio stream và subtitle.
+- Phân biệt file không tồn tại với file bị loại khỏi bản xuất cây thư mục.
+
+Chạy bộ kiểm thử hiện tại và ghi lại kết quả thực tế.
+
+Không tự tuyên bố thành công khi chưa có bằng chứng.
+
+---
+
+# PHẦN III — NÂNG CẤP KIẾN TRÚC THÀNH 10 GIAI ĐOẠN
+
+Giữ tương thích với pipeline 5 giai đoạn hiện tại.
+
+Thiết kế pipeline mới với 10 giai đoạn logic:
+
+## STAGE 01 — CONCEPT & STORY DESIGN
+
+Tạo lớp phát triển ý tưởng điện ảnh.
+
+Dữ liệu đầu vào:
+
+- Ý tưởng phim.
+- Thể loại.
+- Thời lượng.
+- Đối tượng khán giả.
+- Phong cách hình ảnh.
+- Mức độ phức tạp.
+- Ngôn ngữ và vùng miền.
+
+Dữ liệu đầu ra:
+
+- Title.
+- Logline.
+- Theme.
+- Genre.
+- Tone.
+- Audience.
+- Setting.
+- Main Conflict.
+- Stakes.
+- Story Type Combination.
+- B-Story.
+- Ending Strategy.
+
+Cho phép người dùng chỉnh sửa và khóa ý tưởng trước khi sản xuất.
+
+## STAGE 02 — PROFESSIONAL SCRIPT DEVELOPMENT
+
+Bổ sung hệ thống phát triển kịch bản có cấu trúc.
+
+Hỗ trợ:
+
+- Cấu trúc ba hồi.
+- Cấu trúc rút gọn cho phim ngắn.
+- Inciting Incident.
+- First Turning Point.
+- Midpoint.
+- Crisis.
+- Climax.
+- Resolution.
+- Setup & Payoff.
+- Foreshadowing.
+- Plot Twist.
+- Character Arc.
+- Conflict Escalation.
+
+Thiết kế Character Bible với:
+
+- Character ID.
+- Name.
+- Role.
+- Archetype.
+- Physical Appearance.
+- Personality.
+- Ghost.
+- Lie.
+- Want.
+- Need.
+- Character Arc.
+- Relationships.
+- Voice Profile.
+
+Không bắt buộc phim 2 phút phải có cấu trúc dài như phim 90 phút.
+
+Cung cấp chế độ cấu trúc phù hợp với thời lượng.
+
+### STORY QUALITY CONTROL
+
+Kiểm tra:
+
+- Logic nhân quả.
+- Tính nhất quán của nhân vật.
+- Động cơ hành động.
+- Xung đột.
+- Nhịp phim.
+- Thời lượng.
+- Mâu thuẫn nội dung.
+- Chi tiết được cài đặt và giải quyết.
+- Logic của cú twist.
+- Lời thoại tự nhiên.
+
+Lưu kết quả đánh giá và lý do cụ thể.
+
+Không sử dụng một điểm số AI duy nhất để tự động quyết định chất lượng nghệ thuật.
+
+Những đánh giá chủ quan phải hỗ trợ người dùng phê duyệt.
+
+## STAGE 03 — SCRIPT BREAKDOWN
+
+Tự động phân rã kịch bản thành:
+
+Film → Acts → Sequences → Scenes → Shots.
+
+Mỗi shot có:
+
+- Shot ID.
+- Scene ID.
+- Shot Order.
+- Intended Duration.
+- Shot Type.
+- Camera Level.
+- Camera Angle.
+- Lens.
+- Camera Movement.
+- Character IDs.
+- Prop IDs.
+- Location ID.
+- Action.
+- Dialogue.
+- Emotional Beat.
+- Lighting.
+- Color Palette.
+- Sound Requirements.
+- Continuity Requirements.
+
+Không ép mọi shot có thời lượng 8 giây.
+
+Thiết kế cơ chế phân bổ thời lượng linh hoạt, phù hợp giới hạn của model video.
+
+Tự động tính:
+
+- Tổng thời lượng dự kiến.
+- Thời gian thoại.
+- Thời gian hành động.
+- Nhịp chuyển cảnh.
+- Khoảng dự phòng hậu kỳ.
+
+## STAGE 04 — CHARACTER & WORLD BIBLE
+
+Tạo hệ thống quản lý nhất quán toàn phim.
+
+Bao gồm:
+
+- Character Identity Lock.
+- Costume Lock.
+- Face Reference.
+- Hairstyle Reference.
+- Voice Reference.
+- Prop Identity.
+- Location Reference.
+- Lighting Variants.
+- Time of Day.
+- Scene Continuity.
+- Character State Tracking.
+
+Hỗ trợ thay đổi trang phục, trạng thái hoặc ánh sáng khi kịch bản yêu cầu.
+
+Mỗi thay đổi phải được ghi nhận theo scene/shot.
+
+Không khóa cứng toàn bộ nhân vật vào một biểu cảm hoặc trang phục duy nhất.
+
+## STAGE 05 — STORYBOARD & SHOT DESIGN
+
+Bổ sung storyboard thành một công đoạn riêng.
+
+Mỗi shot phải có:
+
+- Shot Description.
+- Shot Type.
+- Camera Level.
+- Camera Angle.
+- Composition.
+- Subject Position.
+- Movement Direction.
+- Lighting.
+- Color Tone.
+- Start Frame Description.
+- End Frame Description.
+- Dialogue Timing.
+- Sound Cues.
+
+Quy tắc storyboard:
+
+- Một ảnh cho một shot.
+- Hình ảnh điện ảnh chân thực.
+- Tỷ lệ 16:9 hoặc 9:16 theo dự án.
+- Không tự chèn viền hoặc nhãn chữ vào ảnh.
+- Giữ nhất quán nhân vật và bối cảnh.
+- Bảo đảm shot có thể chuyển thành video.
+
+Tạo Storyboard QC:
+
+- Đúng nhân vật.
+- Đúng bối cảnh.
+- Đúng góc máy.
+- Đúng bố cục.
+- Đúng đạo cụ.
+- Đúng hướng hành động.
+- Đúng continuity.
+
+Cho phép người dùng sửa từng shot mà không phải tạo lại toàn bộ dự án.
+
+## STAGE 06 — REFERENCE & FRAME GENERATION
+
+Nâng cấp hệ thống tạo ảnh hiện có.
+
+Giữ khả năng sử dụng Google Flow / Imagen.
+
+Bổ sung:
+
+- Reference Asset Registry.
+- Reference Versioning.
+- Prompt Versioning.
+- Asset Hash.
+- Start Frame / End Frame Planning.
+- Lighting Consistency.
+- Shot-to-Reference Mapping.
+
+Không tạo lại ảnh tham chiếu đã được phê duyệt nếu đầu vào không thay đổi.
+
+Nếu thay đổi nhân vật hoặc bối cảnh, chỉ đánh dấu những shot liên quan cần cập nhật.
+
+## STAGE 07 — VIDEO & DIALOGUE GENERATION
+
+Tiếp tục sử dụng Google Flow / Veo thông qua lớp điều khiển hiện tại.
+
+Bổ sung:
+
+- Model Capability Registry.
+- Generation Job ID.
+- Attempt Tracking.
+- Timeout Handling.
+- Retry Policy.
+- Exponential Backoff.
+- Generation Result Verification.
+- Prompt Provenance.
+- Download Verification.
+- Clip Metadata Validation.
+
+Không giả định mọi model hỗ trợ cùng thời lượng hoặc cùng phương thức tham chiếu.
+
+Không tự động xoay vòng tài khoản nhằm vượt qua hạn mức hoặc chính sách dịch vụ.
+
+Nếu gặp đăng nhập, CAPTCHA hoặc giới hạn tài khoản, phải dừng an toàn và thông báo.
+
+## STAGE 08 — MULTIMODAL QUALITY CONTROL
+
+Thiết kế hệ thống kiểm tra nhiều lớp.
+
+### Visual QC
+
+Kiểm tra:
+
+- Character Identity Consistency.
+- Facial Stability.
+- Costume Consistency.
+- Object Consistency.
+- Scene Continuity.
+- Motion Quality.
+- Temporal Flicker.
+- Unwanted Deformation.
+- Camera Movement.
+- Shot Composition.
+- Action Alignment.
+
+Chỉ số pixel motion hiện có được giữ như một tín hiệu, không phải kết luận duy nhất về chất lượng video.
+
+### Dialogue QC
+
+Kiểm tra:
+
+- Missing Dialogue.
+- Wrong Dialogue.
+- Stray Speech.
+- Speaker Identity.
+- Pronunciation.
+- Voice Consistency.
+- Dialogue Timing.
+- Lip Synchronization.
+
+Khi ASR không khả dụng, phải ghi rõ các tiêu chí không thể xác minh.
+
+### QC DECISION ENGINE
+
+Mỗi clip có trạng thái:
+
+- PASS
+- WARN
+- FAIL
+- NEEDS_REVIEW
+
+Phân biệt lỗi kỹ thuật khách quan và chất lượng nghệ thuật mang tính chủ quan.
+
+FAIL phải chặn tự động đưa clip vào master xuất bản, trừ khi có phê duyệt ngoại lệ được ghi nhận.
+
+Sau số lần retry tối đa, chuyển sang NEEDS_REVIEW thay vì âm thầm bỏ qua lỗi.
+
+Lưu đầy đủ lịch sử các lần tạo và đánh giá.
+
+## STAGE 09 — PROFESSIONAL POST-PRODUCTION
+
+Giữ FFmpeg và hệ thống hậu kỳ hiện tại.
+
+Bổ sung hoặc hoàn thiện:
+
+- Timeline Assembly.
+- Frame-Accurate Trim.
+- Dialogue Edit.
+- Foley Synchronization.
+- BGM Mixing.
+- Audio Ducking.
+- Color Consistency.
+- Subtitle Alignment.
+- Transition Validation.
+- Narrative Pacing.
+- Scene Order Validation.
+
+Không tự thêm title card hoặc narrative card làm thay đổi thời lượng và ý đồ nghệ thuật nếu dự án chưa cấu hình cho phép.
+
+Cho phép cấu hình loudness target theo nền tảng đầu ra.
+
+Không mặc định -16 LUFS là chuẩn cho mọi mục đích phát hành.
+
+## STAGE 10 — FINAL MASTER VALIDATION
+
+Trước khi đánh dấu phim hoàn chỉnh:
+
+- Xác minh file master tồn tại.
+- Xác minh file có kích thước hợp lệ.
+- Chạy FFprobe.
+- Kiểm tra codec.
+- Kiểm tra resolution.
+- Kiểm tra FPS.
+- Kiểm tra aspect ratio.
+- Kiểm tra duration.
+- Kiểm tra audio stream.
+- Kiểm tra subtitle.
+- Kiểm tra thứ tự cảnh.
+- Kiểm tra shot coverage.
+- Kiểm tra thời lượng phim so với kế hoạch.
+- Kiểm tra black frames hoặc silent gaps ngoài chủ đích.
+- Kiểm tra âm lượng và clipping.
+- Kiểm tra khả năng giải mã video.
+
+Chỉ đánh dấu COMPLETED khi vượt qua các hard gates.
+
+Các đánh giá nghệ thuật phải có trạng thái APPROVED riêng biệt.
+
+---
+
+# PHẦN IV — QUẢN LÝ DỮ LIỆU VÀ TRẠNG THÁI
+
+Thiết kế hoặc mở rộng schema hiện tại để lưu:
+
+- Films.
+- Film Versions.
+- Acts.
+- Sequences.
+- Scenes.
+- Shots.
+- Characters.
+- Character States.
+- Locations.
+- Props.
+- Reference Assets.
+- Storyboard Assets.
+- Generation Jobs.
+- Generation Attempts.
+- QC Reports.
+- Approval Records.
+- Render Jobs.
+- Artifact Manifest.
+
+Không xóa bảng hiện tại hoặc thay schema đột ngột.
+
+Sử dụng migration có version, backup và rollback phù hợp.
+
+Mỗi sản phẩm sinh ra phải có:
+
+- Unique ID.
+- Project ID.
+- Source Version.
+- File Path.
+- Content Hash.
+- Created At.
+- Generation Settings.
+- Validation Status.
+- Dependency References.
+
+Bổ sung dependency graph để xác định tài nguyên nào phải tạo lại khi dữ liệu nguồn thay đổi.
+
+Ví dụ:
+
+Thay đổi ngoại hình Nam → cập nhật các reference liên quan → đánh dấu storyboard/frame/clip phụ thuộc cần kiểm tra lại.
+
+Không tự động tạo lại những tài nguyên không bị ảnh hưởng.
+
+---
+
+# PHẦN V — NÂNG CẤP GIAO DIỆN
+
+Không phá vỡ SPA hiện tại.
+
+Bổ sung giao diện quản lý quy trình:
+
+1. Film Project Dashboard.
+2. Story Development Workspace.
+3. Character & World Bible Manager.
+4. Scene & Shot Planner.
+5. Storyboard Review.
+6. Generation Queue.
+7. Clip Quality Dashboard.
+8. Timeline / Render Status.
+9. Final Master Approval.
+10. Error & Recovery Center.
+
+Mỗi stage hiển thị:
+
+- NOT_STARTED
+- IN_PROGRESS
+- BLOCKED
+- NEEDS_REVIEW
+- APPROVED
+- COMPLETED
+- FAILED
+
+Cho phép người dùng:
+
+- Dừng hoặc tiếp tục.
+- Sửa một shot.
+- Phê duyệt storyboard.
+- Chọn lại take.
+- Xem lịch sử lỗi.
+- Khôi phục trạng thái.
+- Kiểm tra lý do QC fail.
+
+Giữ UI nhất quán với giao diện đang có.
+
+---
+
+# PHẦN VI — PHIM NGẮN, PHIM DÀI VÀ PHIM BỘ
+
+Xây dựng ba cấu hình pipeline.
+
+### SHORT FILM MODE
+
+- Cấu trúc chuyện linh hoạt.
+- Ít nhân vật.
+- Thời lượng ngắn.
+- Shot planning nhanh.
+- Ưu tiên hook, conflict và payoff.
+
+### FEATURE FILM MODE
+
+- Act/Sequence Planning.
+- Character Arc Tracking.
+- Long-Form Continuity.
+- Scene Dependency.
+- Narrative Pacing.
+- Production Batching.
+
+### SERIES MODE
+
+- Series Bible.
+- Episode Bible.
+- Persistent Character Identity.
+- Relationship Progression.
+- Cross-Episode Continuity.
+- Cliffhanger Tracking.
+- Episode Recap Metadata.
+
+Tái sử dụng tối đa `series_service.py` hiện có.
+
+Không tạo module trùng chức năng.
+
+---
+
+# PHẦN VII — RELIABILITY, SECURITY VÀ RECOVERY
+
+Nâng cấp:
+
+- Database Migration Safety.
+- Transaction Handling.
+- Idempotent Jobs.
+- Atomic File Writes.
+- Job Resume After Crash.
+- Exponential Retry.
+- Disk Space Preflight.
+- Network Recovery.
+- Structured Logging.
+- Artifact Integrity Check.
+- Backup & Restore.
+- Temporary File Cleanup.
+- Security Validation.
+
+Kiểm tra các nguy cơ:
+
+- Path Traversal.
+- Unauthorized API Requests.
+- Secrets Exposure.
+- Chrome Remote Debugging Exposure.
+- Unsafe File Operations.
+- Race Conditions.
+- Duplicate Generation Jobs.
+- Corrupted Media Outputs.
+
+Không lưu secret trong log hoặc báo cáo.
+
+Không tự sửa browser profile để giả lập trạng thái đăng xuất sạch nếu không cần thiết.
+
+Không tự động đăng nhập, vượt CAPTCHA hoặc né hạn mức.
+
+---
+
+# PHẦN VIII — KIỂM THỬ VÀ NGHIỆM THU
+
+Sau mỗi nhóm thay đổi:
+
+1. Chạy unit tests.
+2. Chạy integration tests.
+3. Chạy mock end-to-end tests.
+4. Chạy regression tests.
+5. Kiểm tra schema migration.
+6. Kiểm tra backward compatibility.
+7. Kiểm tra lỗi và phục hồi.
+8. Ghi lại test evidence.
+
+Bổ sung các tình huống:
+
+- Kịch bản sai cấu trúc.
+- Shot thiếu nhân vật.
+- Reference image bị hỏng.
+- Storyboard không khớp kịch bản.
+- Clip sai thoại.
+- Clip không có audio.
+- Clip sai thời lượng.
+- Clip không có chuyển động nhưng được yêu cầu hành động.
+- Thay đổi nhân vật giữa các shot.
+- Mất mạng giữa generation.
+- Ứng dụng đóng giữa render.
+- Database bị khóa.
+- Disk gần đầy.
+- Video master hỏng.
+- Retry vượt giới hạn.
+- Người dùng hủy job.
+- Resume job sau sự cố.
+
+Chạy thêm một dự án phim ngắn 2 phút hoàn toàn bằng Mock Mode, không tiêu tốn credit.
+
+Xác minh toàn bộ hành trình từ ý tưởng đến video master.
+
+Không dùng Mock Mode để khẳng định đã kiểm chứng khả năng vận hành với Google Flow thực.
+
+---
+
+# PHẦN IX — CƠ CHẾ TỰ ĐỘNG TRIỂN KHAI
+
+Bạn phải thực hiện tuần tự theo các milestone.
+
+### MILESTONE 0 — BASELINE
+
+- Kiểm toán.
+- Backup.
+- Git checkpoint.
+- Chạy kiểm thử hiện tại.
+- Xác định những vấn đề cần sửa.
+
+### MILESTONE 1 — DATA FOUNDATION
+
+- Thiết kế schema.
+- Migration.
+- Artifact registry.
+- State machine.
+- Dependency tracking.
+
+### MILESTONE 2 — STORY & SCRIPT
+
+- Concept.
+- Story Development.
+- Script QC.
+- Script Breakdown.
+
+### MILESTONE 3 — VISUAL PREPRODUCTION
+
+- Character Bible.
+- Storyboard.
+- Shot Planning.
+- Reference Management.
+
+### MILESTONE 4 — GENERATION & QC
+
+- Generation tracking.
+- Retry.
+- Visual QC.
+- Speech QC.
+- Approval gates.
+
+### MILESTONE 5 — POSTPRODUCTION
+
+- Timeline.
+- Render validation.
+- Master QC.
+- Output verification.
+
+### MILESTONE 6 — UI & RECOVERY
+
+- Dashboard.
+- Stage navigation.
+- Review interface.
+- Error recovery.
+- Resume.
+
+### MILESTONE 7 — FINAL ACCEPTANCE
+
+- Full regression.
+- Mock E2E.
+- Security checks.
+- Performance checks.
+- Documentation.
+- Delivery report.
+
+### Quy tắc thực thi
+
+Sau mỗi milestone:
+
+- Ghi lại file đã thay đổi.
+- Chạy kiểm thử phù hợp.
+- Xác định lỗi mới.
+- Sửa lỗi nếu thuộc phạm vi an toàn.
+- Ghi checkpoint.
+- Chỉ chuyển milestone tiếp theo khi điều kiện nghiệm thu đạt.
+
+Nếu không thể giải quyết lỗi nghiêm trọng sau các lần thử hợp lý, dừng phần việc phụ thuộc, báo cáo blocker và bảo vệ phiên bản hoạt động gần nhất.
+
+Không được xóa kiểm thử, bỏ qua lỗi hoặc giảm điều kiện QC chỉ để đạt trạng thái PASSED.
+
+Không tự ý mở rộng phạm vi ngoài mục tiêu đã giao.
+
+---
+
+# PHẦN X — DELIVERABLES
+
+Xuất báo cáo vào thư mục `docs/upgrade_3_0/`:
+
+1. BASELINE_AUDIT.md
+2. ARCHITECTURE_V3.md
+3. IMPLEMENTATION_LOG.md
+4. DATABASE_MIGRATIONS.md
+5. QUALITY_GATES.md
+6. TEST_RESULTS.md
+7. SECURITY_REVIEW.md
+8. BACKWARD_COMPATIBILITY.md
+9. ROLLBACK_GUIDE.md
+10. FINAL_UPGRADE_REPORT.md
+
+Mỗi báo cáo phải có bằng chứng cụ thể.
+
+Báo cáo cuối cùng phải thể hiện:
+
+- Chức năng đã có từ trước.
+- Chức năng được nâng cấp.
+- Chức năng mới bổ sung.
+- Chức năng chưa hoàn thiện.
+- Những test đã chạy thực tế.
+- Những test chưa chạy.
+- Các rủi ro còn tồn tại.
+- Hướng dẫn vận hành.
+- Hướng dẫn rollback.
+
+Không ghi "100% hoàn thành" khi vẫn còn chức năng chưa được kiểm chứng.
+
+---
+
+# FINAL EXECUTION COMMAND
+
+BẮT ĐẦU THỰC HIỆN NÂNG CẤP FLOW FILM STUDIO 3.0.
+
+Thực hiện từ Milestone 0 đến Milestone 7 theo đúng trình tự.
+
+Tự động phân tích, lập kế hoạch, chỉnh sửa mã nguồn, bổ sung tính năng, kiểm thử, sửa lỗi và tạo tài liệu trong phạm vi an toàn đã được cho phép.
+
+Không cần hỏi xác nhận cho từng thay đổi mã nguồn thông thường.
+
+Chỉ dừng để xin phê duyệt khi cần thao tác có rủi ro, phát sinh chi phí, sử dụng dịch vụ thật, thay đổi dữ liệu sản xuất hoặc gặp vấn đề không thể tự khắc phục an toàn.
+
+Ưu tiên tính ổn định, khả năng kiểm chứng và chất lượng sản xuất phim hơn số lượng tính năng.
+
+Mục tiêu cuối cùng:
+
+**FLOW FILM STUDIO 3.0 — Một hệ thống sản xuất phim AI có quy trình rõ ràng, kiểm soát chất lượng nhiều tầng, khả năng phục hồi sau sự cố và khả năng mở rộng từ phim ngắn đến phim dài, phim bộ.**
