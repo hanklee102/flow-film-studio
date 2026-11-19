@@ -3044,3 +3044,326 @@ def sanitize_shot_for_policy(shot: dict[str, Any], bible: dict[str, Any]) -> dic
     )
     out["error"] = ""
     return out
+
+
+# ---------------------------------------------------------------------------
+# 6. V3 Additive Dramaturgy Helpers (Backward-Compatible Extensions)
+# ---------------------------------------------------------------------------
+
+_SHOT_TYPE_CAMERA_PRESETS: dict[str, dict[str, str]] = {
+    "establishing": {
+        "shot_type": "wide_establishing",
+        "camera_level": "eye_level",
+        "camera_angle": "straight_on",
+        "lens": "24mm",
+    },
+    "dialogue": {
+        "shot_type": "medium_close_up",
+        "camera_level": "eye_level",
+        "camera_angle": "three_quarter",
+        "lens": "50mm",
+    },
+    "two_shot": {
+        "shot_type": "medium_two_shot",
+        "camera_level": "eye_level",
+        "camera_angle": "over_the_shoulder",
+        "lens": "35mm",
+    },
+    "reaction": {
+        "shot_type": "close_up",
+        "camera_level": "eye_level",
+        "camera_angle": "three_quarter",
+        "lens": "85mm",
+    },
+    "insert": {
+        "shot_type": "extreme_close_up_insert",
+        "camera_level": "table_level",
+        "camera_angle": "high_angle",
+        "lens": "100mm_macro",
+    },
+    "pov": {
+        "shot_type": "point_of_view",
+        "camera_level": "eye_level",
+        "camera_angle": "subjective_pov",
+        "lens": "35mm",
+    },
+    "climax": {
+        "shot_type": "tight_close_up",
+        "camera_level": "low_angle_level",
+        "camera_angle": "low_angle",
+        "lens": "85mm",
+    },
+    "action": {
+        "shot_type": "medium_wide",
+        "camera_level": "shoulder_level",
+        "camera_angle": "dynamic_three_quarter",
+        "lens": "35mm",
+    },
+}
+
+_VI_DIACRITIC_RE = re.compile(
+    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
+    re.IGNORECASE,
+)
+
+
+def _extract_dialogue_texts(text_or_lines: Any) -> list[str]:
+    """Extract normalized spoken text fragments from string, line dicts, or shot dict."""
+    if text_or_lines is None:
+        return []
+    if isinstance(text_or_lines, str):
+        stripped = text_or_lines.strip()
+        return [stripped] if stripped else []
+    if isinstance(text_or_lines, dict):
+        if "dialogue" in text_or_lines or "lines" in text_or_lines:
+            raw = text_or_lines.get("dialogue")
+            if raw is None or raw == "":
+                raw = text_or_lines.get("lines")
+            return _extract_dialogue_texts(raw)
+        txt = str(text_or_lines.get("text") or text_or_lines.get("line") or "").strip()
+        return [txt] if txt else []
+    if isinstance(text_or_lines, (list, tuple)):
+        out: list[str] = []
+        for item in text_or_lines:
+            out.extend(_extract_dialogue_texts(item))
+        return out
+    return []
+
+
+def count_speech_words(text_or_lines: Any) -> int:
+    """Count spoken words/Vietnamese syllables across a string, line list, or shot dict."""
+    texts = _extract_dialogue_texts(text_or_lines)
+    return sum(len(re.findall(r"[^\W_]+", t, flags=re.UNICODE)) for t in texts)
+
+
+def estimate_speech_duration_sec(
+    text_or_lines: Any,
+    *,
+    words_per_sec: float = 2.5,
+    turn_pause_sec: float = 0.25,
+    safety_margin_sec: float = 0.8,
+) -> dict[str, Any]:
+    """Estimate natural Vietnamese spoken duration and minimum shot duration for dialogue."""
+    texts = _extract_dialogue_texts(text_or_lines)
+    wps = max(0.5, float(words_per_sec or 2.5))
+    word_count = sum(len(re.findall(r"[^\W_]+", t, flags=re.UNICODE)) for t in texts)
+    if word_count == 0:
+        return {
+            "word_count": 0,
+            "line_count": 0,
+            "speech_sec": 0.0,
+            "recommended_shot_sec": 0.0,
+        }
+    line_count = len(texts)
+    turn_pauses = max(0, line_count - 1) * max(0.0, float(turn_pause_sec))
+    speech_sec = (word_count / wps) + turn_pauses
+    recommended = speech_sec + max(0.0, float(safety_margin_sec))
+    return {
+        "word_count": word_count,
+        "line_count": line_count,
+        "speech_sec": round(speech_sec, 2),
+        "recommended_shot_sec": round(recommended, 2),
+    }
+
+
+def suggest_shot_camera_specs(
+    beat_type: str = "dialogue",
+    shot_index: int = 0,
+    total_shots: int = 4,
+    tension: int = 3,
+) -> dict[str, str]:
+    """Suggest V3 shot_type, camera_level, camera_angle, lens, and camera_movement."""
+    beat = _canon_key(beat_type)
+    if "insert" in beat or "cận đạo cụ" in beat:
+        preset_key = "insert"
+    elif "pov" in beat or "góc nhìn" in beat:
+        preset_key = "pov"
+    elif "reaction" in beat or "phản ứng" in beat:
+        preset_key = "reaction"
+    elif "establish" in beat or "toàn" in beat or shot_index == 0:
+        preset_key = "establishing"
+    elif "climax" in beat or "cao trào" in beat or int(tension or 0) >= 4:
+        preset_key = "climax"
+    elif "action" in beat or "chase" in beat:
+        preset_key = "action"
+    elif shot_index % 2 == 1 and total_shots >= 3:
+        preset_key = "two_shot"
+    else:
+        preset_key = "dialogue"
+
+    spec = dict(_SHOT_TYPE_CAMERA_PRESETS[preset_key])
+    if preset_key == "establishing":
+        spec["camera_movement"] = "gentle pan right"
+    elif preset_key == "insert":
+        spec["camera_movement"] = "subtle rack focus"
+    elif preset_key in ("reaction", "climax"):
+        spec["camera_movement"] = "slow push-in"
+    else:
+        spec["camera_movement"] = CAMERA_MOVES[shot_index % len(CAMERA_MOVES)]
+    return spec
+
+
+def adaptive_story_budget(
+    minutes: float,
+    pipeline_mode: str = "short_film",
+    *,
+    model_max_sec: float = 8.0,
+    model_min_sec: float = 2.0,
+) -> dict[str, Any]:
+    """Compute realistic act, sequence, scene, and shot budgets adapted by pipeline_mode and duration."""
+    mode = str(pipeline_mode or "short_film").strip().lower()
+    mins = max(0.25, float(minutes or 1.0))
+    mn = max(0.5, float(model_min_sec or 2.0))
+    mx = max(mn, float(model_max_sec or 8.0))
+    avg_shot = round(max(mn, min(mx, 4.8 if mode == "short_film" else 5.5)), 2)
+
+    if mode == "feature_film":
+        mins = max(20.0, mins) if mins >= 20.0 else mins
+        act_count = 3
+        sequence_count = max(6, min(12, int(round(mins / 12.0))))
+        scene_count = max(sequence_count * 2, min(48, int(round(mins / 3.0))))
+        max_characters = max(5, min(16, 6 + int(mins // 15.0)))
+        max_locations = max(4, min(18, 4 + int(mins // 10.0)))
+        shot_count = max(scene_count * 3, int(round((mins * 60.0) / avg_shot)))
+    elif mode == "series":
+        act_count = 1 if mins <= 5.0 else (2 if mins <= 15.0 else 3)
+        sequence_count = max(1, min(6, int(round(max(1.0, mins / 3.0)))))
+        scene_count = max(2, min(18, int(round(mins * 1.5))))
+        max_characters = max(3, min(10, 3 + int(mins // 3.0)))
+        max_locations = max(2, min(8, 2 + int(mins // 4.0)))
+        shot_count = max(4, int(round((mins * 60.0) / avg_shot)))
+    else:
+        # short_film: compact structure without 3-act 90-minute padding
+        act_count = 1 if mins <= 12.0 else 2
+        sequence_count = 1 if mins <= 6.0 else 2
+        if mins <= 1.0:
+            scene_count = 2
+            max_characters = 2
+            max_locations = 2
+        elif mins <= 3.0:
+            scene_count = max(2, min(4, int(round(mins * 1.5))))
+            max_characters = 3
+            max_locations = 3
+        else:
+            scene_count = max(3, min(8, int(round(mins * 0.9))))
+            max_characters = 4
+            max_locations = min(5, scene_count)
+        shot_count = max(3, int(round((mins * 60.0) / avg_shot)))
+
+    return {
+        "pipeline_mode": mode,
+        "minutes": round(mins, 2),
+        "target_duration_sec": round(mins * 60.0, 2),
+        "model_min_sec": mn,
+        "model_max_sec": mx,
+        "avg_shot_sec": avg_shot,
+        "act_count": act_count,
+        "sequence_count": sequence_count,
+        "scene_count": scene_count,
+        "shot_count": shot_count,
+        "max_characters": max_characters,
+        "max_locations": max_locations,
+    }
+
+
+def lint_vietnamese_dialogue_naturalness(
+    target: Any,
+    table: list[dict[str, Any]] | None = None,
+    characters: list[dict[str, Any]] | None = None,
+    *,
+    language: str = "vi",
+) -> dict[str, Any]:
+    """Combine address_lint, speech budget, and naturalness heuristics into structured findings."""
+    pronoun_violations = address_lint(target, table, characters)
+
+    shots: list[dict[str, Any]] = []
+    if isinstance(target, dict):
+        if isinstance(target.get("shots"), list):
+            shots = list(target["shots"])
+        elif isinstance(target.get("scenes"), list):
+            for sc in target["scenes"]:
+                if isinstance(sc, dict):
+                    for sh in sc.get("shots") or []:
+                        if isinstance(sh, dict):
+                            s_copy = dict(sh)
+                            s_copy.setdefault("scene_num", sc.get("scene_num", 1))
+                            shots.append(s_copy)
+    elif isinstance(target, list):
+        shots = [s for s in target if isinstance(s, dict)]
+
+    speech_overflows: list[dict[str, Any]] = []
+    stiff_or_missing_diacritics: list[dict[str, Any]] = []
+    repetitive_lines: list[dict[str, Any]] = []
+    seen_texts: dict[str, int] = {}
+
+    lang_low = str(language or "vi").strip().lower()
+    for idx, sh in enumerate(shots):
+        s_num = int(sh.get("shot_num") or sh.get("shot_order") or (idx + 1))
+        sc_num = int(sh.get("scene_num") or 1)
+        dur = float(sh.get("intended_duration") or sh.get("duration_sec") or 8.0)
+        line_objs = sh.get("dialogue") if isinstance(sh.get("dialogue"), list) else (sh.get("lines") or [])
+        budget_shot = {
+            "duration_sec": dur,
+            "lines": [ln for ln in line_objs if isinstance(ln, dict)],
+        }
+        sb = check_speech_budget(budget_shot)
+        if not sb["ok"]:
+            speech_overflows.append(
+                {
+                    "scene_num": sc_num,
+                    "shot_num": s_num,
+                    "word_count": sb["word_count"],
+                    "max_words": sb["max_words"],
+                    "estimated_sec": sb["estimated_sec"],
+                    "max_speech_sec": sb["max_speech_sec"],
+                    "message": (
+                        f"Cảnh {sc_num} Shot {s_num}: thoại {sb['word_count']} từ "
+                        f"(~{sb['estimated_sec']}s) vượt khung thoại {sb['max_speech_sec']}s của shot {dur}s."
+                    ),
+                }
+            )
+
+        for ln in budget_shot["lines"]:
+            txt = str(ln.get("text") or "").strip()
+            if not txt:
+                continue
+            norm_txt = _canon_key(txt)
+            seen_texts[norm_txt] = seen_texts.get(norm_txt, 0) + 1
+            if seen_texts[norm_txt] >= 3:
+                repetitive_lines.append(
+                    {
+                        "scene_num": sc_num,
+                        "shot_num": s_num,
+                        "text": txt,
+                        "message": f"Cảnh {sc_num} Shot {s_num}: câu thoại bị lặp nguyên văn >= 3 lần ('{txt}').",
+                    }
+                )
+            words = re.findall(r"[^\W_]+", txt, flags=re.UNICODE)
+            if lang_low.startswith("vi") and len(words) >= 4 and not _VI_DIACRITIC_RE.search(txt):
+                stiff_or_missing_diacritics.append(
+                    {
+                        "scene_num": sc_num,
+                        "shot_num": s_num,
+                        "text": txt,
+                        "message": f"Cảnh {sc_num} Shot {s_num}: thoại tiếng Việt thiếu dấu thanh/mũ ('{txt}').",
+                    }
+                )
+            if any(marker in norm_txt for marker in ("tbd", "placeholder", "lorem ipsum", "[insert dialogue]")):
+                stiff_or_missing_diacritics.append(
+                    {
+                        "scene_num": sc_num,
+                        "shot_num": s_num,
+                        "text": txt,
+                        "message": f"Cảnh {sc_num} Shot {s_num}: phát hiện chuỗi giữ chỗ chưa hoàn thiện ('{txt}').",
+                    }
+                )
+
+    ok = not (pronoun_violations or speech_overflows or stiff_or_missing_diacritics)
+    return {
+        "ok": ok,
+        "pronoun_violations": pronoun_violations,
+        "speech_overflows": speech_overflows,
+        "diacritic_or_placeholder_issues": stiff_or_missing_diacritics,
+        "repetitive_lines": repetitive_lines,
+    }
+

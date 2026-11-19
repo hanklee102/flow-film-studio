@@ -86,21 +86,34 @@ def find_chrome_executable() -> str:
     )
 
 
-def _mark_preferences_clean_exit(profile_dir: Path) -> None:
-    """Mark Chrome Preferences as cleanly exited to suppress crash-restore bubbles."""
+def _mark_preferences_clean_exit(profile_dir: Path) -> bool:
+    """Mark Chrome Preferences as cleanly exited only when profile is missing/dirty and unlocked."""
+    for lock_name in ("lockfile", "SingletonLock"):
+        lock_path = profile_dir / lock_name
+        if lock_path.exists() or lock_path.is_symlink():
+            return False
+
     default_dir = profile_dir / "Default"
-    default_dir.mkdir(parents=True, exist_ok=True)
     prefs_path = default_dir / "Preferences"
 
     prefs: dict[str, Any] = {}
     if prefs_path.is_file():
         try:
-            prefs = json.loads(prefs_path.read_text(encoding="utf-8"))
-            if not isinstance(prefs, dict):
-                prefs = {}
+            parsed = json.loads(prefs_path.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict):
+                profile_sec_existing = parsed.get("profile")
+                if (
+                    isinstance(profile_sec_existing, dict)
+                    and profile_sec_existing.get("exit_type") == "Normal"
+                    and profile_sec_existing.get("exited_cleanly") is True
+                    and parsed.get("exited_cleanly") is True
+                ):
+                    return False
+                prefs = parsed
         except Exception:
             prefs = {}
 
+    default_dir.mkdir(parents=True, exist_ok=True)
     profile_sec = prefs.get("profile")
     if not isinstance(profile_sec, dict):
         profile_sec = {}
@@ -111,8 +124,9 @@ def _mark_preferences_clean_exit(profile_dir: Path) -> None:
 
     try:
         prefs_path.write_text(json.dumps(prefs, ensure_ascii=False), encoding="utf-8")
+        return True
     except OSError:
-        pass
+        return False
 
 
 def launch_debug_chrome(

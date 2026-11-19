@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
 import math
 import os
 from pathlib import Path
@@ -33,6 +35,49 @@ COL_TEXT_MAIN = (244, 250, 247, 255)
 COL_TEXT_MUTED = (167, 209, 194, 255)
 
 _CACHED_ENCODER: str | None = None
+
+# Canonical Stage 09 platform loudness presets (integrated LUFS targets)
+LOUDNESS_PRESETS: dict[str, float] = {
+    "youtube": -14.0,
+    "broadcast_ebu": -23.0,
+    "cinema": -24.0,
+    "podcast_legacy": -16.0,
+}
+
+_LOUDNESS_ALIASES: dict[str, str] = {
+    "youtube": "youtube",
+    "yt": "youtube",
+    "tiktok": "youtube",
+    "reels": "youtube",
+    "shorts": "youtube",
+    "streaming": "youtube",
+    "broadcast_ebu": "broadcast_ebu",
+    "broadcast": "broadcast_ebu",
+    "ebu": "broadcast_ebu",
+    "ebu_r128": "broadcast_ebu",
+    "tv": "broadcast_ebu",
+    "cinema": "cinema",
+    "theatrical": "cinema",
+    "podcast_legacy": "podcast_legacy",
+    "podcast": "podcast_legacy",
+    "legacy": "podcast_legacy",
+}
+
+_LOUDNESS_SPECS: dict[str, tuple[float, float, float]] = {
+    # (integrated_lufs, true_peak_db, lra)
+    "youtube": (-14.0, -1.0, 11.0),
+    "broadcast_ebu": (-23.0, -1.0, 7.0),
+    "cinema": (-24.0, -1.5, 15.0),
+    "podcast_legacy": (-16.0, -1.5, 11.0),
+}
+
+SUPPORTED_TRANSITIONS: frozenset[str] = frozenset(
+    {"", "none", "cut", "white_flash", "dip_to_black", "glitch_cut"}
+)
+
+
+class QCGateError(ValueError):
+    """Raised when a failed-QC clip attempts to enter master assembly without override approval."""
 
 # Chord progressions in Hz (4 chords per mood, rich 4-note voicings)
 MOOD_PROGRESSIONS: dict[str, list[list[float]]] = {
@@ -106,6 +151,66 @@ def find_ffmpeg() -> str:
         pass
 
     raise RuntimeError("Không tìm thấy FFmpeg. Hãy cài đặt ffmpeg hoặc imageio-ffmpeg.")
+
+
+def find_ffprobe(ffmpeg_bin: str | None = None) -> str:
+    """Locate a working ffprobe executable alongside ffmpeg or via PATH."""
+    env_bin = os.environ.get("FFPROBE_BINARY", "").strip()
+    if env_bin and Path(env_bin).is_file():
+        return _unwrap_windows_shim(env_bin)
+
+    ff = ffmpeg_bin
+    if not ff:
+        try:
+            ff = find_ffmpeg()
+        except RuntimeError:
+            ff = None
+
+    if ff:
+        ff_path = Path(ff)
+        for name in ("ffprobe.exe", "ffprobe"):
+            cand = ff_path.with_name(name)
+            if cand.is_file():
+                return str(cand)
+
+    found = shutil.which("ffprobe")
+    if found:
+        return _unwrap_windows_shim(found)
+
+    raise RuntimeError("Không tìm thấy FFprobe bên cạnh FFmpeg hoặc trong PATH.")
+
+
+def _atomic_write_bytes(target_path: Path | str, payload: bytes) -> Path:
+    """Atomically write bytes via same-directory temp file, fsync, and os.replace()."""
+    target = Path(target_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(target.parent),
+        prefix=f".{target.stem}.",
+        suffix=f"{target.suffix}.tmp",
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, target)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    return target
+
+
+def _atomic_write_text(target_path: Path | str, text: str, encoding: str = "utf-8") -> Path:
+    """Atomically write UTF-8 text via temp file + fsync + os.replace()."""
+    return _atomic_write_bytes(target_path, text.encode(encoding))
+
+
+def _atomic_write_json(target_path: Path | str, payload: Any) -> Path:
+    """Atomically write formatted JSON via temp file + fsync + os.replace()."""
+    content = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    return _atomic_write_text(target_path, content, encoding="utf-8")
 
 
 def _popen_kwargs() -> dict[str, Any]:
@@ -664,6 +769,67 @@ def render_next_episode_card_png(
     return target_path
 
 
+def render_narrative_card_png(
+    out_path: Path | str,
+    text: str,
+    title: str = "",
+    *,
+    transparent_overlay: bool = True,
+    aspect_ratio: str = "16:9",
+    size: tuple[int, int] | None = None,
+) -> Path:
+    """Render RGBA narrative context banner overlay or full-frame card (only used when explicitly enabled)."""
+    target_path = Path(out_path)
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    w, h = size or resolution_for_ratio(aspect_ratio)
+    sf = max(1.0, min(w, h) / 720.0)
+    body = str(text or "").strip()
+    head = str(title or "").strip()
+
+    if transparent_overlay:
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        font_body = load_vi_font(int(round(22 * sf)), bold=True)
+        font_head = load_vi_font(int(round(18 * sf)), bold=True)
+        label = f"{head} | {body}" if head and body else (head or body)
+        if label:
+            lines = _wrap_text_px(draw, label, font_body, int(w * 0.84), max_lines=2)
+            lh = int(round(30 * sf))
+            box_w = min(w - 48, max(int(math.ceil(draw.textlength(ln, font=font_body))) for ln in lines) + int(round(52 * sf)))
+            box_h = len(lines) * lh + int(round(22 * sf))
+            x0 = (w - box_w) // 2
+            y0 = int(round(28 * sf))
+            draw.rounded_rectangle(
+                [x0, y0, x0 + box_w, y0 + box_h],
+                radius=12,
+                fill=COL_BG_PANEL,
+                outline=COL_JADE,
+                width=2,
+            )
+            y_cur = y0 + int(round(10 * sf))
+            for ln in lines:
+                lw = int(math.ceil(draw.textlength(ln, font=font_body)))
+                draw.text(((w - lw) // 2, y_cur), ln, font=font_body, fill=COL_TEXT_MAIN)
+                y_cur += lh
+        else:
+            _ = font_head
+    else:
+        img = _create_cinema_card_base(w, h)
+        draw = ImageDraw.Draw(img)
+        font_head = load_vi_font(int(round(26 * sf)), bold=True)
+        font_body = load_vi_font(int(round(38 * sf)), bold=True)
+        cx = w // 2
+        y_cur = int(h * 0.34)
+        if head:
+            y_cur = _draw_centered_wrapped(draw, head, font_head, cx, y_cur, 40, COL_GOLD_SOFT, line_gap=10)
+            y_cur += 18
+        if body:
+            _draw_centered_wrapped(draw, body, font_body, cx, y_cur, 32, COL_TEXT_MAIN, line_gap=12)
+
+    img.save(target_path, format="PNG")
+    return target_path
+
+
 # ---------------------------------------------------------------------------
 # 3. Pure-NumPy Procedural Soundtrack (Ambient Pad + Felt Piano + Ducking)
 # ---------------------------------------------------------------------------
@@ -1058,7 +1224,7 @@ def export_srt(
             blocks.append(f"{idx}\n{s_ts} --> {e_ts}\n{txt}\n")
 
     content = "\n".join(blocks) if blocks else "1\n00:00:00,200 --> 00:00:02,200\n[Flow Film Studio]\n"
-    target_path.write_text(content, encoding="utf-8")
+    _atomic_write_text(target_path, content, encoding="utf-8")
     return target_path
 
 
@@ -1715,6 +1881,10 @@ def _render_transition_segment(
 
     enc = probe_video_encoder(ffmpeg_bin)
     v_args = ["-c:v", "libx264", "-preset", "fast", "-crf", "18"] if enc == "libx264" else ["-c:v", enc, "-b:v", "5M"]
+    af = (
+        f"asetpts=PTS-STARTPTS,aresample=44100:async=1:first_pts=0,"
+        f"aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur={dur:.3f},atrim=0:{dur:.3f}"
+    )
     cmd = [
         ffmpeg_bin,
         "-y",
@@ -1724,13 +1894,19 @@ def _render_transition_segment(
         "-f",
         "lavfi",
         "-i",
-        vf,
+        f"{vf},setpts=PTS-STARTPTS,fps=24",
         "-f",
         "lavfi",
-        "-i",
-        "anullsrc=r=44100:cl=stereo",
         "-t",
         f"{dur:.3f}",
+        "-i",
+        "anullsrc=r=44100:cl=stereo",
+        "-af",
+        af,
+        "-t",
+        f"{dur:.3f}",
+        "-video_track_timescale",
+        "90000",
         *v_args,
         "-c:a",
         "aac",
@@ -1740,7 +1916,6 @@ def _render_transition_segment(
         "2",
         "-b:a",
         "192k",
-        "-shortest",
         str(out_mp4),
     ]
     subprocess.run(cmd, check=True, timeout=30, **_popen_kwargs())
@@ -1815,6 +1990,538 @@ def _build_foley_track_wav(
     return out_wav
 
 
+def _run_ffmpeg_capture(cmd: list[str]) -> tuple[str, str]:
+    """Run FFmpeg and return (stdout, stderr), raising RuntimeError on non-zero exit."""
+    proc = subprocess.run(
+        cmd,
+        text=True,
+        encoding="utf-8",
+        errors="ignore",
+        check=False,
+        **_popen_kwargs(),
+    )
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout or "")[-900:]
+        raise RuntimeError(f"FFmpeg lỗi (code {proc.returncode}): {tail}")
+    return (proc.stdout or "", proc.stderr or "")
+
+
+def resolve_loudness_settings(
+    loudness_platform: str | None = None,
+    loudness_target_lufs: float | None = None,
+) -> dict[str, Any]:
+    """Resolve platform preset and/or explicit target LUFS without forcing -16 LUFS across platforms."""
+    if loudness_target_lufs is not None:
+        target = round(max(-36.0, min(-5.0, float(loudness_target_lufs))), 2)
+        raw_p = str(loudness_platform or "").strip().lower()
+        canonical = _LOUDNESS_ALIASES.get(raw_p, raw_p or "custom")
+        if canonical in _LOUDNESS_SPECS:
+            _def_i, tp, lra = _LOUDNESS_SPECS[canonical]
+        else:
+            tp = -1.0 if target >= -15.0 else -1.5
+            lra = 11.0
+        return {
+            "platform": canonical,
+            "target_lufs": target,
+            "true_peak_db": tp,
+            "lra": lra,
+            "source": "explicit_target_lufs",
+        }
+
+    if loudness_platform is not None and str(loudness_platform).strip():
+        raw_p = str(loudness_platform).strip().lower()
+        if raw_p in LOUDNESS_PRESETS:
+            canonical = raw_p
+        elif raw_p in _LOUDNESS_ALIASES:
+            canonical = _LOUDNESS_ALIASES[raw_p]
+        else:
+            raise ValueError(
+                f"Unknown loudness_platform '{loudness_platform}'. Supported presets: {sorted(LOUDNESS_PRESETS)}"
+            )
+        target, tp, lra = _LOUDNESS_SPECS[canonical]
+        return {
+            "platform": canonical,
+            "target_lufs": float(target),
+            "true_peak_db": float(tp),
+            "lra": float(lra),
+            "source": "platform_preset",
+        }
+
+    # Legacy default when neither platform nor explicit target is specified
+    target, tp, lra = _LOUDNESS_SPECS["podcast_legacy"]
+    return {
+        "platform": "podcast_legacy",
+        "target_lufs": float(target),
+        "true_peak_db": float(tp),
+        "lra": float(lra),
+        "source": "legacy_default",
+    }
+
+
+def validate_shot_qc_gate(
+    shots: list[dict[str, Any]],
+    *,
+    allow_failed_qc_clips: bool = False,
+) -> list[dict[str, Any]]:
+    """Block FAIL-QC clips from master assembly unless explicitly overridden or allowed."""
+    audit: list[dict[str, Any]] = []
+    blocked: list[str] = []
+
+    for idx, sh in enumerate(shots):
+        shot_num = int(sh.get("shot_num") or (idx + 1))
+        qc_dict = sh.get("qc") if isinstance(sh.get("qc"), dict) else {}
+        qc_status = str(sh.get("qc_status") or "").strip().upper()
+        verdict = str(
+            qc_dict.get("verdict")
+            or qc_dict.get("qc_status")
+            or qc_dict.get("status")
+            or ""
+        ).strip().upper()
+        passed_flag = qc_dict.get("passed")
+
+        override_ok = bool(
+            sh.get("qc_override_approved")
+            or sh.get("approved_override")
+            or qc_dict.get("override_approved")
+            or qc_dict.get("qc_override_approved")
+        )
+        if not override_ok and isinstance(sh.get("approval_records"), list):
+            for rec in sh["approval_records"]:
+                if isinstance(rec, dict) and str(rec.get("decision") or "").upper() in ("APPROVED", "OVERRIDE_APPROVED"):
+                    meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+                    if meta.get("override") or "override" in str(rec.get("reason") or "").lower():
+                        override_ok = True
+                        break
+
+        is_failed = (
+            qc_status in ("FAIL", "FAILED")
+            or verdict in ("FAIL", "FAILED")
+            or (passed_flag is False and verdict not in ("PASS", "WARN", "APPROVED", "OK"))
+        )
+
+        reason = str(
+            qc_dict.get("reason")
+            or sh.get("qc_notes")
+            or (", ".join(str(x) for x in (qc_dict.get("failure_reasons") or [])) if qc_dict.get("failure_reasons") else "")
+            or qc_status
+            or verdict
+            or "qc_fail"
+        ).strip()
+
+        status_label = qc_status or verdict or ("FAIL" if is_failed else ("PASS" if passed_flag is True else "UNSPECIFIED"))
+        entry = {
+            "shot_num": shot_num,
+            "qc_status": status_label,
+            "is_failed": bool(is_failed),
+            "override_approved": bool(override_ok),
+            "allowed": bool((not is_failed) or override_ok or allow_failed_qc_clips),
+            "reason": reason if is_failed else "",
+        }
+        audit.append(entry)
+        if is_failed and not override_ok and not allow_failed_qc_clips:
+            blocked.append(f"shot {shot_num} ({reason})")
+
+    if blocked:
+        raise QCGateError(
+            "[STAGE 09 QC GATE] Không thể đưa clip FAIL QC vào Master khi chưa có phê duyệt ngoại lệ "
+            f"(qc_override_approved=True): {', '.join(blocked)}."
+        )
+    return audit
+
+
+def validate_transitions(shots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Validate requested transitions across shot cuts and record applied fallbacks."""
+    out: list[dict[str, Any]] = []
+    for idx, sh in enumerate(shots):
+        shot_num = int(sh.get("shot_num") or (idx + 1))
+        req = str(sh.get("transition") or "").strip().lower()
+        is_supported = req in SUPPORTED_TRANSITIONS
+        if idx == 0:
+            note = "transition_before_first_shot_skipped" if req and req not in ("", "none", "cut") else "opening_shot"
+            out.append(
+                {
+                    "shot_num": shot_num,
+                    "requested": req or "none",
+                    "applied": "none",
+                    "valid": is_supported,
+                    "duration_sec": 0.0,
+                    "note": note,
+                }
+            )
+            continue
+
+        if not req or req in ("none", "cut"):
+            out.append(
+                {
+                    "shot_num": shot_num,
+                    "requested": req or "cut",
+                    "applied": "cut",
+                    "valid": True,
+                    "duration_sec": 0.0,
+                    "note": "straight_cut",
+                }
+            )
+        elif is_supported:
+            dur_map = {"white_flash": 0.25, "dip_to_black": 0.35, "glitch_cut": 0.22}
+            out.append(
+                {
+                    "shot_num": shot_num,
+                    "requested": req,
+                    "applied": req,
+                    "valid": True,
+                    "duration_sec": dur_map.get(req, 0.0),
+                    "note": "ok",
+                }
+            )
+        else:
+            out.append(
+                {
+                    "shot_num": shot_num,
+                    "requested": req,
+                    "applied": "cut",
+                    "valid": False,
+                    "duration_sec": 0.0,
+                    "note": f"unsupported_transition_fallback_to_cut:{req}",
+                }
+            )
+    return out
+
+
+def validate_scene_order_and_coverage(
+    shots: list[dict[str, Any]],
+    expected_plan: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Validate scene sequence ordering and planned shot coverage."""
+    assembled_shot_nums = [int(sh.get("shot_num") or (idx + 1)) for idx, sh in enumerate(shots)]
+    raw_scenes = [int(sh.get("scene_num") or 1) for sh in shots]
+    scene_sequence: list[int] = []
+    for sc in raw_scenes:
+        if not scene_sequence or scene_sequence[-1] != sc:
+            scene_sequence.append(sc)
+
+    monotonic = all(b >= a for a, b in zip(scene_sequence, scene_sequence[1:]))
+    issues: list[str] = []
+    if not monotonic:
+        issues.append(f"non_monotonic_scene_order:{scene_sequence}")
+
+    expected_scene_order: list[int] | None = None
+    planned_shot_nums: list[int] = list(assembled_shot_nums)
+    if isinstance(expected_plan, dict):
+        if isinstance(expected_plan.get("scene_order"), list):
+            expected_scene_order = [int(x) for x in expected_plan["scene_order"]]
+        elif isinstance(expected_plan.get("scenes"), list):
+            tmp_sc: list[int] = []
+            for idx_s, sc_item in enumerate(expected_plan["scenes"]):
+                sc_val = int(sc_item.get("scene_num") or (idx_s + 1)) if isinstance(sc_item, dict) else int(sc_item)
+                if not tmp_sc or tmp_sc[-1] != sc_val:
+                    tmp_sc.append(sc_val)
+            if tmp_sc:
+                expected_scene_order = tmp_sc
+
+        if isinstance(expected_plan.get("shot_nums"), list):
+            planned_shot_nums = [int(x) for x in expected_plan["shot_nums"]]
+        elif isinstance(expected_plan.get("expected_shot_nums"), list):
+            planned_shot_nums = [int(x) for x in expected_plan["expected_shot_nums"]]
+        elif isinstance(expected_plan.get("shots"), list) and expected_plan["shots"]:
+            planned_shot_nums = [
+                int(s.get("shot_num") or s.get("shot_order") or (i + 1))
+                for i, s in enumerate(expected_plan["shots"])
+                if isinstance(s, dict)
+            ]
+
+    matches_expected = True
+    if expected_scene_order is not None:
+        matches_expected = scene_sequence == expected_scene_order
+        if not matches_expected:
+            issues.append(f"scene_order_mismatch:actual={scene_sequence},expected={expected_scene_order}")
+
+    seen_shots: set[int] = set()
+    duplicate_shots: list[int] = []
+    for num in assembled_shot_nums:
+        if num in seen_shots and num not in duplicate_shots:
+            duplicate_shots.append(num)
+        seen_shots.add(num)
+
+    missing_shots = [n for n in planned_shot_nums if n not in seen_shots]
+    planned_count = len(planned_shot_nums)
+    covered_count = len([n for n in planned_shot_nums if n in seen_shots])
+    coverage_ratio = round(covered_count / planned_count, 4) if planned_count > 0 else 1.0
+
+    scene_order_check = {
+        "scene_sequence": scene_sequence,
+        "expected_scene_order": expected_scene_order,
+        "monotonic_non_decreasing": monotonic,
+        "matches_expected": matches_expected,
+        "valid": bool(monotonic and matches_expected),
+        "issues": issues,
+    }
+    shot_coverage = {
+        "planned_shot_nums": planned_shot_nums,
+        "assembled_shot_nums": assembled_shot_nums,
+        "missing_shots": missing_shots,
+        "duplicate_shots": duplicate_shots,
+        "planned_count": planned_count,
+        "assembled_count": len(assembled_shot_nums),
+        "coverage_ratio": coverage_ratio,
+        "complete": bool(not missing_shots and planned_count > 0),
+    }
+    return scene_order_check, shot_coverage
+
+
+def _quantize_to_frame(sec: float, fps: float = 24.0) -> tuple[int, float]:
+    """Quantize a timestamp in seconds to the nearest frame boundary."""
+    safe_fps = max(1.0, float(fps or 24.0))
+    frame_idx = max(0, int(round(max(0.0, float(sec)) * safe_fps)))
+    return frame_idx, round(frame_idx / safe_fps, 6)
+
+
+def _extract_loudnorm_json(stderr_text: str) -> dict[str, Any] | None:
+    """Extract the last loudnorm JSON telemetry block from FFmpeg stderr."""
+    matches = re.findall(r"\{\s*\"input_i\"\s*:[\s\S]*?\}", stderr_text or "")
+    if not matches:
+        return None
+    try:
+        data = json.loads(matches[-1])
+        return data if isinstance(data, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def _build_color_consistency_summary(
+    ffmpeg_bin: str,
+    shots: list[dict[str, Any]],
+    tmp_dir: Path,
+) -> dict[str, Any]:
+    """Probe source clip color spaces & mid-frame luma/RGB statistics for color consistency auditing."""
+    ffprobe_bin: str | None = None
+    try:
+        ffprobe_bin = find_ffprobe(ffmpeg_bin)
+    except RuntimeError:
+        ffprobe_bin = None
+
+    per_shot: list[dict[str, Any]] = []
+    color_spaces: set[str] = set()
+    luma_vals: list[float] = []
+    warnings: list[str] = []
+
+    for idx, sh in enumerate(shots):
+        shot_num = int(sh.get("shot_num") or (idx + 1))
+        scene_num = int(sh.get("scene_num") or 1)
+        src_path = sh.get("clip_path") or sh.get("frame_path")
+        entry: dict[str, Any] = {
+            "shot_num": shot_num,
+            "scene_num": scene_num,
+            "source_type": "clip" if sh.get("clip_path") else "frame",
+        }
+        if src_path and Path(src_path).is_file():
+            p = Path(src_path)
+            if ffprobe_bin and sh.get("clip_path"):
+                try:
+                    pr = subprocess.run(
+                        [
+                            ffprobe_bin,
+                            "-v",
+                            "error",
+                            "-select_streams",
+                            "v:0",
+                            "-show_entries",
+                            "stream=pix_fmt,color_space,color_primaries,color_transfer,color_range",
+                            "-of",
+                            "json",
+                            str(p),
+                        ],
+                        text=True,
+                        encoding="utf-8",
+                        errors="ignore",
+                        timeout=15,
+                        check=False,
+                        **_popen_kwargs(),
+                    )
+                    if pr.returncode == 0 and pr.stdout.strip():
+                        streams = json.loads(pr.stdout).get("streams") or []
+                        if streams:
+                            st = streams[0]
+                            cs = str(st.get("color_space") or "unknown")
+                            entry["pix_fmt"] = str(st.get("pix_fmt") or "unknown")
+                            entry["color_space"] = cs
+                            entry["color_range"] = str(st.get("color_range") or "unknown")
+                            if cs != "unknown":
+                                color_spaces.add(cs)
+                except Exception:
+                    pass
+
+            sample_img = tmp_dir / f"color_probe_{idx:03d}.jpg"
+            try:
+                if sh.get("clip_path"):
+                    dur_s, _ = _inspect_media(ffmpeg_bin, p)
+                    ts = max(0.0, dur_s * 0.5) if dur_s > 0.2 else 0.0
+                    subprocess.run(
+                        [
+                            ffmpeg_bin,
+                            "-y",
+                            "-hide_banner",
+                            "-loglevel",
+                            "error",
+                            "-ss",
+                            f"{ts:.3f}",
+                            "-i",
+                            str(p),
+                            "-vframes",
+                            "1",
+                            "-vf",
+                            "scale=160:-2",
+                            "-q:v",
+                            "4",
+                            str(sample_img),
+                        ],
+                        timeout=15,
+                        check=False,
+                        **_popen_kwargs(),
+                    )
+                else:
+                    sample_img = p
+                if sample_img.is_file() and sample_img.stat().st_size > 100:
+                    with Image.open(sample_img) as im:
+                        arr = np.asarray(im.convert("RGB").resize((160, 90)), dtype=np.float32)
+                    mean_rgb = [round(float(x), 2) for x in arr.mean(axis=(0, 1))]
+                    luma = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
+                    mean_luma = round(float(luma.mean()), 2)
+                    contrast_std = round(float(luma.std()), 2)
+                    warmth = round(float((mean_rgb[0] + 1.0) / (mean_rgb[2] + 1.0)), 3)
+                    entry["mean_rgb"] = mean_rgb
+                    entry["mean_luma"] = mean_luma
+                    entry["contrast_std"] = contrast_std
+                    entry["warmth_rb_ratio"] = warmth
+                    luma_vals.append(mean_luma)
+            except Exception:
+                pass
+        per_shot.append(entry)
+
+    luma_min = round(min(luma_vals), 2) if luma_vals else 0.0
+    luma_max = round(max(luma_vals), 2) if luma_vals else 0.0
+    luma_spread = round(luma_max - luma_min, 2) if luma_vals else 0.0
+    if luma_spread > 95.0:
+        warnings.append(f"Large inter-shot luma spread detected ({luma_spread:.1f})")
+    if len(color_spaces) > 1:
+        warnings.append(f"Mixed source color spaces normalized to bt709: {sorted(color_spaces)}")
+
+    return {
+        "output_profile": {
+            "pix_fmt": "yuv420p",
+            "color_range": "tv",
+            "colorspace": "bt709",
+            "color_primaries": "bt709",
+            "color_trc": "bt709",
+        },
+        "color_spaces_detected": sorted(color_spaces),
+        "luma_min": luma_min,
+        "luma_max": luma_max,
+        "luma_spread": luma_spread,
+        "consistent": bool(luma_spread <= 95.0),
+        "warnings": warnings,
+        "per_shot": per_shot,
+    }
+
+
+def _resolve_shot_dialogue_cues(
+    sh: dict[str, Any],
+    shot_lines: list[dict[str, Any]],
+    shot_num_val: int,
+    est_dur: float,
+    loc_s: float,
+    loc_e: float,
+    timeline_cursor: float,
+) -> tuple[list[dict[str, Any]], str]:
+    """Resolve per-shot dialogue cues honoring explicit dialogue_timing edits or offsets."""
+    dt = sh.get("dialogue_timing")
+    offset_sec = float(sh.get("dialogue_offset_sec") or 0.0)
+    explicit_list: list[dict[str, Any]] | None = None
+
+    if isinstance(dt, dict):
+        if dt.get("offset_sec") is not None:
+            offset_sec += float(dt["offset_sec"])
+        if isinstance(dt.get("cues"), list) and dt["cues"]:
+            explicit_list = [c for c in dt["cues"] if isinstance(c, dict)]
+        elif dt.get("start_sec") is not None or dt.get("end_sec") is not None:
+            loc_s = max(0.0, float(dt.get("start_sec") if dt.get("start_sec") is not None else loc_s))
+            loc_e = min(est_dur, float(dt.get("end_sec") if dt.get("end_sec") is not None else loc_e))
+    elif isinstance(dt, list) and dt:
+        explicit_list = [c for c in dt if isinstance(c, dict)]
+
+    # Check if shot_lines themselves carry explicit local timestamps
+    has_line_times = any(
+        (ln.get("start_sec") is not None or ln.get("local_start") is not None or ln.get("start") is not None)
+        for ln in shot_lines
+    )
+
+    source_items = explicit_list if explicit_list is not None else (shot_lines if has_line_times else None)
+    if source_items:
+        out_cues: list[dict[str, Any]] = []
+        for l_idx, item in enumerate(source_items):
+            txt = str(item.get("raw_text") or item.get("text") or "").strip()
+            spk = str(item.get("speaker") or "").strip()
+            if not txt and l_idx < len(shot_lines):
+                txt = str(shot_lines[l_idx].get("text") or "").strip()
+                spk = spk or str(shot_lines[l_idx].get("speaker") or "").strip()
+            if not txt:
+                continue
+            raw_s = item.get("local_start")
+            if raw_s is None:
+                raw_s = item.get("start_sec", item.get("start", loc_s))
+            raw_e = item.get("local_end")
+            if raw_e is None:
+                raw_e = item.get("end_sec", item.get("end", loc_e))
+            ls = max(0.0, min(max(0.0, est_dur - 0.35), float(raw_s) + offset_sec))
+            le = min(est_dur, max(ls + 0.35, float(raw_e) + offset_sec))
+            label = f"{spk}: {txt}" if spk and not txt.lower().startswith(f"{spk.lower()}:") else txt
+            out_cues.append(
+                {
+                    "shot_num": shot_num_val,
+                    "start": round(timeline_cursor + ls, 3),
+                    "end": round(timeline_cursor + le, 3),
+                    "local_start": round(ls, 3),
+                    "local_end": round(le, 3),
+                    "speaker": spk,
+                    "raw_text": txt,
+                    "text": label,
+                }
+            )
+        return out_cues, "explicit_timing_edit"
+
+    adj_s = max(0.05, min(max(0.05, est_dur - 0.45), loc_s + offset_sec))
+    adj_e = min(max(adj_s + 0.35, est_dur - 0.05), max(adj_s + 0.35, loc_e + offset_sec))
+    cues = _allocate_line_cues(
+        shot_lines,
+        adj_s,
+        adj_e,
+        shot_num_val,
+        cursor_offset=timeline_cursor,
+    )
+    mode = "offset_adjusted" if abs(offset_sec) > 1e-4 else "speech_window_auto"
+    return cues, mode
+
+
+def _clamp_and_align_cues(cues: list[dict[str, Any]], max_duration_sec: float) -> list[dict[str, Any]]:
+    """Ensure final scaled SRT cues remain monotonic, non-overlapping, and within [0, max_duration_sec]."""
+    if not cues:
+        return []
+    aligned: list[dict[str, Any]] = []
+    prev_end = 0.0
+    cap = max(0.3, float(max_duration_sec))
+    for idx, cue in enumerate(cues, start=1):
+        c = dict(cue)
+        s = max(prev_end, min(max(0.0, cap - 0.25), float(c.get("start", c.get("start_sec", 0.0)))))
+        e = min(cap, max(s + 0.25, float(c.get("end", c.get("end_sec", s + 0.5)))))
+        c["index"] = idx
+        c["start"] = round(s, 3)
+        c["end"] = round(e, 3)
+        c["start_sec"] = round(s, 3)
+        c["end_sec"] = round(e, 3)
+        aligned.append(c)
+        prev_end = e
+    return aligned
+
+
 def assemble_film_mp4(
     shots_or_clips: list[Any],
     out_path: Path | str,
@@ -1843,8 +2550,15 @@ def assemble_film_mp4(
     tight_cut: bool = False,
     polish_audio: bool = True,
     allow_ken_burns_fallback: bool = False,
+    loudness_platform: str | None = None,
+    loudness_target_lufs: float | None = None,
+    include_title_card: bool = True,
+    include_narrative_cards: bool = False,
+    allow_failed_qc_clips: bool = False,
+    manifest_out_path: Path | str | None = None,
+    expected_plan: dict[str, Any] | None = None,
 ) -> Path:
-    """Assemble full cinema MP4 + synchronized SRT with Cold Open, Recap, Lower-Thirds, Burned Subs, BGM & -16 LUFS."""
+    """Assemble full cinema MP4 + synchronized SRT with configurable LUFS, QC gate, atomic writes & timeline manifest."""
     global _CACHED_ENCODER
     if isinstance(shots_or_clips, (Path, str)) and isinstance(out_path, list):
         shots_or_clips, out_path = out_path, shots_or_clips
@@ -1858,6 +2572,10 @@ def assemble_film_mp4(
 
     use_hook = bool(cold_open if cold_open is not None else make_hook)
     playback_speed = max(0.75, min(1.5, float(drama_speed if drama_speed is not None else (speed or 1.0))))
+    loudness_cfg = resolve_loudness_settings(
+        loudness_platform=loudness_platform,
+        loudness_target_lufs=loudness_target_lufs,
+    )
 
     # Normalize shot descriptors (supporting video clips OR still-frame Ken Burns fallback)
     shots: list[dict[str, Any]] = []
@@ -1889,7 +2607,7 @@ def assemble_film_mp4(
     if not shots:
         raise ValueError("Không có shot clip hoặc khung hình hợp lệ nào để dựng phim MP4.")
 
-    # STRICT QUALITY GATE: forbid silent Ken Burns still-frame fallback unless explicitly allowed
+    # STRICT QUALITY GATE 1: forbid silent Ken Burns still-frame fallback unless explicitly allowed
     if not allow_ken_burns_fallback:
         missing_clip_nums = [
             int(s.get("shot_num") or (i + 1))
@@ -1904,17 +2622,37 @@ def assemble_film_mp4(
                 "(hoặc truyền allow_ken_burns_fallback=True nếu chỉ muốn dựng nháp)."
             )
 
+    # STRICT QUALITY GATE 2: block FAIL-QC clips unless exception override approved or allowed
+    qc_gate_audit = validate_shot_qc_gate(shots, allow_failed_qc_clips=allow_failed_qc_clips)
+    transition_validations = validate_transitions(shots)
+    scene_order_check, shot_coverage = validate_scene_order_and_coverage(shots, expected_plan=expected_plan)
+
     char_roles: dict[str, str] = {}
     for ch in characters or []:
         if ch.get("name"):
             char_roles[str(ch["name"]).strip().lower()] = str(ch.get("role") or "")
 
-    with tempfile.TemporaryDirectory(prefix="flow_assemble_", dir=str(work_dir) if work_dir and Path(work_dir).is_dir() else None) as tmp:
+    resolved_work_dir: str | None = None
+    if work_dir:
+        wd_path = Path(work_dir)
+        wd_path.mkdir(parents=True, exist_ok=True)
+        resolved_work_dir = str(wd_path)
+
+    with tempfile.TemporaryDirectory(prefix="flow_assemble_", dir=resolved_work_dir) as tmp:
         tmp_dir = Path(tmp)
         segments: list[Path] = []
         dialogue_windows: list[tuple[float, float]] = []
         raw_cues: list[dict[str, Any]] = []
+        frame_accurate_trims: list[dict[str, Any]] = []
+        dialogue_timing_edits: list[dict[str, Any]] = []
+        foley_events_meta: list[dict[str, Any]] = []
+        narrative_cards_injected: list[dict[str, Any]] = []
         timeline_cursor = 0.0
+        recap_dur_sec = 0.0
+        hook_dur_sec = 0.0
+        title_card_dur_sec = 0.0
+        next_ep_dur_sec = 0.0
+        cold_open_used = False
 
         # 1) Optional "Tập trước…" Recap Intro (already badged & edge-faded by extract_recap_clip)
         if recap_clip and Path(recap_clip).is_file():
@@ -1938,10 +2676,12 @@ def assemble_film_mp4(
                 rs, re_t, _rt = detect_speech_window(rec_seg, fallback_duration=dur)
                 if re_t > rs + 0.15:
                     dialogue_windows.append((timeline_cursor + rs, timeline_cursor + min(dur, re_t)))
+            recap_dur_sec = round(dur, 3)
             timeline_cursor += dur
 
         # 2) Optional 3s Cold Open Hook before Title Card (sliced at speech onset + synced cues)
         if use_hook and len(shots) >= 2:
+            cold_open_used = True
             chosen_shot = None
             if hook_shot_num is not None:
                 chosen_shot = next((s for s in shots if int(s.get("shot_num") or 0) == int(hook_shot_num)), None)
@@ -2011,31 +2751,37 @@ def assemble_film_mp4(
             if hook_cue_items:
                 raw_cues.extend(hook_cue_items)
                 dialogue_windows.append((timeline_cursor, timeline_cursor + dur))
+            hook_dur_sec = round(dur, 3)
             timeline_cursor += dur
 
-        # 3) Main Broadcast Title Card (2.4s)
-        title_png = render_title_card_png(
-            tmp_dir / "title_card.png",
-            title=title,
-            subtitle=subtitle,
-            series_title=series_title,
-            episode_num=episode_num,
-            episode_title=episode_title,
-            aspect_ratio=aspect_ratio,
-            size=(w, h),
-        )
-        title_seg = tmp_dir / "02_title_card.mp4"
-        t_dur = _render_still_card_segment(ff, title_png, title_seg, 2.4, w, h)
-        segments.append(title_seg)
-        timeline_cursor += t_dur
+        # 3) Optional Broadcast Title Card (2.4s) — NEVER forced if include_title_card=False
+        if include_title_card:
+            title_png = render_title_card_png(
+                tmp_dir / "title_card.png",
+                title=title,
+                subtitle=subtitle,
+                series_title=series_title,
+                episode_num=episode_num,
+                episode_title=episode_title,
+                aspect_ratio=aspect_ratio,
+                size=(w, h),
+            )
+            title_seg = tmp_dir / "02_title_card.mp4"
+            t_dur = _render_still_card_segment(ff, title_png, title_seg, 2.4, w, h)
+            segments.append(title_seg)
+            title_card_dur_sec = round(t_dur, 3)
+            timeline_cursor += t_dur
 
-        # 4) Main Storyboard Shots (Transitions + Screen Inserts + Scene Lower-Thirds + Burned Subs + Foley)
+        # 4) Main Storyboard Shots (Transitions + Screen Inserts + Narrative Cards (if enabled) + Lower-Thirds + Subs + Foley)
         seen_scenes: set[int] = set()
         introduced_chars: set[str] = set()
         foley_events: list[tuple[float, str]] = []
 
         for idx, sh in enumerate(shots):
-            # 4a) Optional cinematic transition before shot (white_flash, dip_to_black, glitch_cut)
+            shot_num_val = int(sh.get("shot_num") or (idx + 1))
+            sc_num = int(sh.get("scene_num") or 1)
+
+            # 4a) Optional cinematic transition before shot (validated)
             tr_kind = str(sh.get("transition") or "").strip().lower()
             if idx > 0 and tr_kind in ("white_flash", "dip_to_black", "glitch_cut"):
                 tr_seg = tmp_dir / f"09_tr_{idx:03d}.mp4"
@@ -2044,37 +2790,138 @@ def assemble_film_mp4(
                     segments.append(tr_seg)
                     if tr_kind == "glitch_cut":
                         foley_events.append((timeline_cursor, "glitch"))
+                        foley_events_meta.append(
+                            {
+                                "shot_num": shot_num_val,
+                                "sfx_name": "glitch",
+                                "local_offset_sec": 0.0,
+                                "timeline_offset_sec": round(timeline_cursor, 3),
+                                "source": "transition",
+                            }
+                        )
                     timeline_cursor += tr_dur
 
             # 4b) Optional crisp Vietnamese Screen Insert (Insert <-> Reaction rhythm)
             ins_spec = sh.get("screen_insert")
             if isinstance(ins_spec, dict) and (ins_spec.get("title") or ins_spec.get("body") or ins_spec.get("text")):
-                try:
-                    from .screen_inserts import render_screen_insert_clip
+                ins_kind = str(ins_spec.get("kind") or "phone_notification").lower()
+                if ins_kind != "narrative_card" or include_narrative_cards:
+                    try:
+                        from .screen_inserts import render_screen_insert_clip
 
-                    ins_seg = tmp_dir / f"09_ins_{idx:03d}.mp4"
-                    render_screen_insert_clip(ins_seg, ins_spec, width=w, height=h, ffmpeg_bin=ff)
-                    ins_dur, _ = _inspect_media(ff, ins_seg)
-                    if ins_dur > 0.2:
-                        segments.append(ins_seg)
-                        ins_kind = str(ins_spec.get("kind") or "phone_notification").lower()
-                        if ins_kind in ("phone_notification", "sms", "call"):
-                            foley_events.append((timeline_cursor + 0.15, "phone_vibrate"))
-                        elif ins_kind == "alert":
-                            foley_events.append((timeline_cursor + 0.1, "alarm"))
-                        timeline_cursor += ins_dur
-                except Exception:
-                    pass
+                        ins_seg = tmp_dir / f"09_ins_{idx:03d}.mp4"
+                        render_screen_insert_clip(ins_seg, ins_spec, width=w, height=h, ffmpeg_bin=ff)
+                        ins_dur, _ = _inspect_media(ff, ins_seg)
+                        if ins_dur > 0.2:
+                            segments.append(ins_seg)
+                            if ins_kind in ("phone_notification", "sms", "call"):
+                                foley_events.append((timeline_cursor + 0.15, "phone_vibrate"))
+                                foley_events_meta.append(
+                                    {
+                                        "shot_num": shot_num_val,
+                                        "sfx_name": "phone_vibrate",
+                                        "local_offset_sec": 0.15,
+                                        "timeline_offset_sec": round(timeline_cursor + 0.15, 3),
+                                        "source": "screen_insert",
+                                    }
+                                )
+                            elif ins_kind == "alert":
+                                foley_events.append((timeline_cursor + 0.1, "alarm"))
+                                foley_events_meta.append(
+                                    {
+                                        "shot_num": shot_num_val,
+                                        "sfx_name": "alarm",
+                                        "local_offset_sec": 0.1,
+                                        "timeline_offset_sec": round(timeline_cursor + 0.1, 3),
+                                        "source": "screen_insert",
+                                    }
+                                )
+                            timeline_cursor += ins_dur
+                    except Exception:
+                        pass
+
+            # 4b2) Optional Narrative Context Card (ONLY injected when include_narrative_cards=True!)
+            nar_overlay_spec: dict[str, Any] | None = None
+            raw_nar = sh.get("narrative_card") or sh.get("context_card") or sh.get("narrative_text")
+            if include_narrative_cards and raw_nar:
+                if isinstance(raw_nar, dict):
+                    nar_title = str(raw_nar.get("title") or "").strip()
+                    nar_text = str(raw_nar.get("text") or raw_nar.get("body") or "").strip()
+                    nar_mode = str(raw_nar.get("mode") or ("segment" if raw_nar.get("duration_sec") else "overlay")).strip().lower()
+                    nar_dur = max(1.0, float(raw_nar.get("duration_sec") or 2.0))
+                else:
+                    nar_title = ""
+                    nar_text = str(raw_nar).strip()
+                    nar_mode = "overlay"
+                    nar_dur = 2.0
+
+                if nar_title or nar_text:
+                    if nar_mode == "segment":
+                        nar_png = render_narrative_card_png(
+                            tmp_dir / f"nar_seg_{idx:03d}.png",
+                            nar_text,
+                            title=nar_title,
+                            transparent_overlay=False,
+                            aspect_ratio=aspect_ratio,
+                            size=(w, h),
+                        )
+                        nar_seg = tmp_dir / f"09_nar_{idx:03d}.mp4"
+                        nd = _render_still_card_segment(ff, nar_png, nar_seg, nar_dur, w, h)
+                        segments.append(nar_seg)
+                        narrative_cards_injected.append(
+                            {
+                                "shot_num": shot_num_val,
+                                "mode": "segment",
+                                "duration_sec": round(nd, 3),
+                                "title": nar_title,
+                                "text": nar_text,
+                                "timeline_start_sec": round(timeline_cursor, 3),
+                            }
+                        )
+                        timeline_cursor += nd
+                    else:
+                        nar_overlay_spec = {"title": nar_title, "text": nar_text}
 
             # 4c) Schedule per-shot Foley SFX cues
             for cue in (sh.get("sfx_cues") or []):
                 if isinstance(cue, dict) and cue.get("name"):
-                    foley_events.append((timeline_cursor + float(cue.get("offset_sec") or 0.0), str(cue["name"])))
+                    loc_off = float(cue.get("offset_sec") or 0.0)
+                    sname = str(cue["name"])
+                    foley_events.append((timeline_cursor + loc_off, sname))
+                    foley_events_meta.append(
+                        {
+                            "shot_num": shot_num_val,
+                            "sfx_name": sname,
+                            "local_offset_sec": round(loc_off, 3),
+                            "timeline_offset_sec": round(timeline_cursor + loc_off, 3),
+                            "source": "shot_cue",
+                        }
+                    )
                 elif isinstance(cue, (list, tuple)) and len(cue) >= 2:
-                    foley_events.append((timeline_cursor + float(cue[1] or 0.0), str(cue[0])))
+                    loc_off = float(cue[1] or 0.0)
+                    sname = str(cue[0])
+                    foley_events.append((timeline_cursor + loc_off, sname))
+                    foley_events_meta.append(
+                        {
+                            "shot_num": shot_num_val,
+                            "sfx_name": sname,
+                            "local_offset_sec": round(loc_off, 3),
+                            "timeline_offset_sec": round(timeline_cursor + loc_off, 3),
+                            "source": "shot_cue",
+                        }
+                    )
                 elif isinstance(cue, str) and cue.strip():
                     foley_events.append((timeline_cursor + 0.2, cue.strip()))
-            sc_num = int(sh.get("scene_num") or 1)
+                    foley_events_meta.append(
+                        {
+                            "shot_num": shot_num_val,
+                            "sfx_name": cue.strip(),
+                            "local_offset_sec": 0.2,
+                            "timeline_offset_sec": round(timeline_cursor + 0.2, 3),
+                            "source": "shot_cue",
+                        }
+                    )
+
             loc_label = ""
             if sc_num not in seen_scenes:
                 seen_scenes.add(sc_num)
@@ -2129,13 +2976,25 @@ def assemble_film_mp4(
                 if isinstance(ln, dict) and str(ln.get("text") or "").strip()
             ]
             has_lines = bool(shot_lines)
-            shot_num_val = int(sh.get("shot_num") or (idx + 1))
 
+            # Frame-accurate trim calculation (24fps grid)
             start_sec = 0.0
             max_dur: float | None = None
+            trim_mode = "full_clip"
+            orig_dur = float(sh.get("duration_sec") or 8.0)
             sp_start = 0.0
-            sp_end = float(sh.get("duration_sec") or 8.0)
+            sp_end = orig_dur
             has_audio = False
+
+            exp_in = sh.get("trim_start_sec")
+            if exp_in is None:
+                exp_in = sh.get("trim_in_sec", sh.get("in_sec"))
+            exp_out = sh.get("trim_end_sec")
+            if exp_out is None:
+                exp_out = sh.get("trim_out_sec", sh.get("out_sec"))
+            exp_dur = sh.get("trim_duration_sec")
+            if exp_dur is None:
+                exp_dur = sh.get("target_duration_sec")
 
             if sh.get("clip_path"):
                 clip_p = Path(sh["clip_path"])
@@ -2144,21 +3003,42 @@ def assemble_film_mp4(
                     orig_dur = float(sh.get("duration_sec") or 8.0)
                 if has_audio:
                     sp_start, sp_end, sp_tot = detect_speech_window(clip_p, fallback_duration=orig_dur)
-                    if tight_cut and has_lines and sp_tot > 2.6 and sp_end > sp_start + 0.25:
-                        cut_in = max(0.0, sp_start - 0.20)
-                        cut_out = min(sp_tot, sp_end + 0.45)
-                        if cut_out - cut_in < 2.4:
-                            cut_out = min(sp_tot, cut_in + 2.4)
-                            if cut_out - cut_in < 2.4:
-                                cut_in = max(0.0, cut_out - 2.4)
-                        start_sec = cut_in
-                        max_dur = max(2.4, cut_out - cut_in)
-                    est_dur = min(orig_dur - start_sec, max_dur) if max_dur else max(0.5, orig_dur - start_sec)
                 else:
-                    est_dur = max(0.5, orig_dur)
-                    sp_start, sp_end = 0.15, max(0.55, est_dur - 0.10)
+                    sp_tot = orig_dur
+                    sp_start, sp_end = 0.15, max(0.55, orig_dur - 0.10)
+
+                if exp_in is not None or exp_out is not None or exp_dur is not None:
+                    trim_mode = "explicit"
+                    req_in = max(0.0, float(exp_in or 0.0))
+                    _, q_in = _quantize_to_frame(req_in, 24.0)
+                    q_in = min(q_in, max(0.0, orig_dur - 0.5))
+                    start_sec = q_in
+                    avail = max(0.5, orig_dur - start_sec)
+                    if exp_out is not None:
+                        raw_len = max(0.5, float(exp_out) - start_sec)
+                    elif exp_dur is not None:
+                        raw_len = max(0.5, float(exp_dur))
+                    else:
+                        raw_len = avail
+                    _, q_len = _quantize_to_frame(min(avail, raw_len), 24.0)
+                    max_dur = max(0.5, q_len)
+                elif has_audio and tight_cut and has_lines and sp_tot > 2.6 and sp_end > sp_start + 0.25:
+                    trim_mode = "tight_cut"
+                    cut_in = max(0.0, sp_start - 0.20)
+                    cut_out = min(sp_tot, sp_end + 0.45)
+                    if cut_out - cut_in < 2.4:
+                        cut_out = min(sp_tot, cut_in + 2.4)
+                        if cut_out - cut_in < 2.4:
+                            cut_in = max(0.0, cut_out - 2.4)
+                    _, start_sec = _quantize_to_frame(cut_in, 24.0)
+                    _, max_dur = _quantize_to_frame(max(2.4, cut_out - start_sec), 24.0)
+                    max_dur = max(2.4, max_dur)
+
+                est_dur = min(orig_dur - start_sec, max_dur) if max_dur else max(0.5, orig_dur - start_sec)
             else:
-                est_dur = max(2.0, float(sh.get("duration_sec") or 5.0))
+                trim_mode = "ken_burns"
+                est_dur = max(2.0, float(exp_dur if exp_dur is not None else (sh.get("duration_sec") or 5.0)))
+                orig_dur = est_dur
                 sp_start, sp_end = 0.15, max(0.55, est_dur - 0.10)
 
             if has_audio and sp_end > sp_start + 0.15:
@@ -2169,14 +3049,39 @@ def assemble_film_mp4(
             else:
                 loc_s, loc_e = 0.15, max(0.55, est_dur - 0.10)
 
-            shot_cues = _allocate_line_cues(
+            shot_cues, timing_mode = _resolve_shot_dialogue_cues(
+                sh,
                 shot_lines,
+                shot_num_val,
+                est_dur,
                 loc_s,
                 loc_e,
-                shot_num_val,
-                cursor_offset=timeline_cursor,
+                timeline_cursor,
             )
+
             shot_sub_overlays: list[tuple[float, float, Path]] = []
+            if nar_overlay_spec is not None:
+                nar_ov_png = render_narrative_card_png(
+                    tmp_dir / f"nar_ov_{idx:03d}.png",
+                    nar_overlay_spec["text"],
+                    title=nar_overlay_spec["title"],
+                    transparent_overlay=True,
+                    aspect_ratio=aspect_ratio,
+                    size=(w, h),
+                )
+                nar_ov_end = min(est_dur - 0.05, max(1.2, min(4.2, est_dur * 0.85)))
+                shot_sub_overlays.append((0.15, nar_ov_end, nar_ov_png))
+                narrative_cards_injected.append(
+                    {
+                        "shot_num": shot_num_val,
+                        "mode": "overlay",
+                        "duration_sec": 0.0,
+                        "title": nar_overlay_spec["title"],
+                        "text": nar_overlay_spec["text"],
+                        "timeline_start_sec": round(timeline_cursor + 0.15, 3),
+                    }
+                )
+
             if burn_subtitles and shot_cues:
                 for l_idx, sc_cue in enumerate(shot_cues):
                     sub_png = render_subtitle_overlay_png(
@@ -2221,6 +3126,41 @@ def assemble_film_mp4(
                     overlay_end_sec=3.6,
                     extra_overlays=shot_sub_overlays or None,
                 )
+
+            in_frame, _ = _quantize_to_frame(start_sec, 24.0)
+            out_frame, _ = _quantize_to_frame(start_sec + s_dur, 24.0)
+            frame_accurate_trims.append(
+                {
+                    "shot_num": shot_num_val,
+                    "scene_num": sc_num,
+                    "source_duration_sec": round(orig_dur, 3),
+                    "trim_in_sec": round(start_sec, 6),
+                    "trim_out_sec": round(start_sec + s_dur, 6),
+                    "trim_in_frame": in_frame,
+                    "trim_out_frame": out_frame,
+                    "output_duration_sec": round(s_dur, 3),
+                    "timeline_start_sec": round(timeline_cursor, 3),
+                    "timeline_end_sec": round(timeline_cursor + s_dur, 3),
+                    "fps": 24,
+                    "trim_mode": trim_mode,
+                }
+            )
+            for sc_cue in shot_cues:
+                dialogue_timing_edits.append(
+                    {
+                        "shot_num": shot_num_val,
+                        "speaker": sc_cue["speaker"],
+                        "text": sc_cue["raw_text"],
+                        "local_start_sec": sc_cue["local_start"],
+                        "local_end_sec": sc_cue["local_end"],
+                        "timeline_start_sec": sc_cue["start"],
+                        "timeline_end_sec": sc_cue["end"],
+                        "post_speed_start_sec": round(sc_cue["start"] / playback_speed, 3),
+                        "post_speed_end_sec": round(sc_cue["end"] / playback_speed, 3),
+                        "source_mode": timing_mode,
+                    }
+                )
+
             segments.append(seg_file)
             if shot_cues:
                 raw_cues.extend(shot_cues)
@@ -2242,6 +3182,7 @@ def assemble_film_mp4(
             next_seg = tmp_dir / "99_next_episode.mp4"
             n_dur = _render_still_card_segment(ff, next_png, next_seg, 2.8, w, h)
             segments.append(next_seg)
+            next_ep_dur_sec = round(n_dur, 3)
             timeline_cursor += n_dur
 
         # Concatenate all normalized segments
@@ -2279,6 +3220,7 @@ def assemble_film_mp4(
             for s, e in dialogue_windows
             if e > s
         ]
+        merged_ducking_spans = _merge_ducking_windows(remapped_windows)
 
         # Prepare BGM (ducked around dialogue in post-speed timeline) unless music_mode == "none"
         use_bgm = str(music_mode or "procedural").lower() not in ("none", "off", "mute")
@@ -2296,16 +3238,16 @@ def assemble_film_mp4(
                     dialogue_windows=remapped_windows,
                 )
 
-        # Final Master Pass: Apply speed to dialogue/video ONLY (never warping custom BGM), mix + -16 LUFS + limiter
-        v_filter = f"[0:v]setpts=PTS/{playback_speed:.5f},fps=24[vout]" if speed_changed else "[0:v]null[vout]"
-        atempo_prefix = f"{_atempo_filter(playback_speed)}," if speed_changed else ""
-        loud_tail = "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,alimiter=limit=0.891:attack=5:release=50"
-
         # Optional Foley SFX layer (remapped to post-speed timeline)
         remapped_foley = [(max(0.0, t / playback_speed), name) for t, name in foley_events]
         foley_wav = _build_foley_track_wav(remapped_foley, final_dur + 0.5, tmp_dir / "foley_mix.wav", tmp_dir)
+        for fmeta in foley_events_meta:
+            fmeta["post_speed_offset_sec"] = round(max(0.0, fmeta["timeline_offset_sec"] / playback_speed), 3)
+            fmeta["applied"] = bool(foley_wav is not None)
 
-        ff_inputs = ["-i", str(stitched_mp4)]
+        # Build pre-loudnorm mixed stereo WAV so true two-pass EBU R128 loudnorm runs cleanly
+        atempo_prefix = f"{_atempo_filter(playback_speed)}," if speed_changed else ""
+        ff_audio_inputs = ["-i", str(stitched_mp4)]
         audio_branches: list[str] = []
         mix_labels: list[str] = []
 
@@ -2316,10 +3258,9 @@ def assemble_film_mp4(
 
             if bgm_file is not None:
                 if is_custom_bgm:
-                    ff_inputs.extend(["-stream_loop", "-1", "-i", str(bgm_file)])
-                    merged_spans = _merge_ducking_windows(remapped_windows)
-                    if merged_spans:
-                        cond = "+".join(f"between(t,{s:.2f},{e:.2f})" for s, e in merged_spans)
+                    ff_audio_inputs.extend(["-stream_loop", "-1", "-i", str(bgm_file)])
+                    if merged_ducking_spans:
+                        cond = "+".join(f"between(t,{s:.2f},{e:.2f})" for s, e in merged_ducking_spans)
                         duck_flt = f",volume='if({cond},0.20,0.52)':eval=frame"
                     else:
                         duck_flt = ",volume=0.52"
@@ -2328,7 +3269,7 @@ def assemble_film_mp4(
                         f"aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo{duck_flt}[bg]"
                     )
                 else:
-                    ff_inputs.extend(["-i", str(bgm_file)])
+                    ff_audio_inputs.extend(["-i", str(bgm_file)])
                     audio_branches.append(
                         f"[{next_in_idx}:a]atrim=0:{final_dur:.3f},asetpts=PTS-STARTPTS,"
                         f"aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.85[bg]"
@@ -2337,7 +3278,7 @@ def assemble_film_mp4(
                 next_in_idx += 1
 
             if foley_wav is not None:
-                ff_inputs.extend(["-i", str(foley_wav)])
+                ff_audio_inputs.extend(["-i", str(foley_wav)])
                 audio_branches.append(
                     f"[{next_in_idx}:a]atrim=0:{final_dur:.3f},asetpts=PTS-STARTPTS,"
                     f"aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.90[fx]"
@@ -2345,17 +3286,98 @@ def assemble_film_mp4(
                 mix_labels.append("[fx]")
 
             amix_in = "".join(mix_labels)
-            a_filter = (
+            pre_a_filter = (
                 ";".join(audio_branches)
-                + f";{amix_in}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,{loud_tail}[aout]"
+                + f";{amix_in}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,"
+                "aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[apre]"
             )
         else:
-            a_filter = f"[0:a]{atempo_prefix}{loud_tail}[aout]"
+            pre_a_filter = f"[0:a]{atempo_prefix}aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[apre]"
 
-        full_fc = f"{v_filter};{a_filter}"
+        pre_master_wav = tmp_dir / "pre_master_audio.wav"
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                *ff_audio_inputs,
+                "-vn",
+                "-filter_complex",
+                pre_a_filter,
+                "-map",
+                "[apre]",
+                "-t",
+                f"{final_dur:.3f}",
+                "-c:a",
+                "pcm_s24le",
+                "-ar",
+                "44100",
+                "-ac",
+                "2",
+                str(pre_master_wav),
+            ]
+        )
+
+        # Loudnorm Pass 1: measure real program integrated loudness / true peak / LRA
+        tgt_i = float(loudness_cfg["target_lufs"])
+        tgt_tp = float(loudness_cfg["true_peak_db"])
+        tgt_lra = float(loudness_cfg["lra"])
+        _, pass1_stderr = _run_ffmpeg_capture(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-i",
+                str(pre_master_wav),
+                "-af",
+                f"loudnorm=I={tgt_i:.2f}:TP={tgt_tp:.2f}:LRA={tgt_lra:.2f}:print_format=json",
+                "-f",
+                "null",
+                "-",
+            ]
+        )
+        pass1_stats = _extract_loudnorm_json(pass1_stderr)
+
+        two_pass_used = False
+        if pass1_stats:
+            try:
+                in_i = float(pass1_stats.get("input_i", "-inf"))
+                in_tp = float(pass1_stats.get("input_tp", "-inf"))
+                in_lra = float(pass1_stats.get("input_lra", "0"))
+                in_thresh = float(pass1_stats.get("input_thresh", "-70"))
+                in_off = float(pass1_stats.get("target_offset", "0"))
+                if all(math.isfinite(x) for x in (in_i, in_tp, in_lra, in_thresh, in_off)) and in_i > -68.0:
+                    loud_chain = (
+                        f"loudnorm=I={tgt_i:.2f}:TP={tgt_tp:.2f}:LRA={tgt_lra:.2f}"
+                        f":measured_I={pass1_stats['input_i']}:measured_LRA={pass1_stats['input_lra']}"
+                        f":measured_TP={pass1_stats['input_tp']}:measured_thresh={pass1_stats['input_thresh']}"
+                        f":offset={pass1_stats['target_offset']}:linear=true:print_format=json"
+                    )
+                    two_pass_used = True
+                else:
+                    loud_chain = f"loudnorm=I={tgt_i:.2f}:TP={tgt_tp:.2f}:LRA={tgt_lra:.2f}:print_format=json"
+            except (TypeError, ValueError):
+                loud_chain = f"loudnorm=I={tgt_i:.2f}:TP={tgt_tp:.2f}:LRA={tgt_lra:.2f}:print_format=json"
+        else:
+            loud_chain = f"loudnorm=I={tgt_i:.2f}:TP={tgt_tp:.2f}:LRA={tgt_lra:.2f}:print_format=json"
+
+        loud_tail = f"{loud_chain},aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,alimiter=limit=0.891:attack=5:release=50"
+        v_filter = f"[0:v]setpts=PTS/{playback_speed:.5f},fps=24[vout]" if speed_changed else "[0:v]fps=24[vout]"
+        full_fc = f"{v_filter};[1:a]{loud_tail}[aout]"
         encoder = probe_video_encoder(ff)
 
-        def _encode_with(v_codec: str) -> None:
+        fd_mp4, tmp_mp4_name = tempfile.mkstemp(
+            dir=str(final_mp4.parent),
+            prefix=f".{final_mp4.stem}.",
+            suffix=".tmp.mp4",
+        )
+        os.close(fd_mp4)
+        tmp_final_mp4 = Path(tmp_mp4_name)
+        pass2_stats: dict[str, Any] | None = None
+
+        def _encode_with(v_codec: str) -> dict[str, Any] | None:
             codec_flags = (
                 [
                     "-c:v",
@@ -2378,20 +3400,23 @@ def assemble_film_mp4(
                 if v_codec == "h264_nvenc"
                 else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-profile:v", "high"]
             )
-            _run_ffmpeg(
+            _, enc_stderr = _run_ffmpeg_capture(
                 [
                     ff,
                     "-y",
                     "-hide_banner",
-                    "-loglevel",
-                    "error",
-                    *ff_inputs,
+                    "-i",
+                    str(stitched_mp4),
+                    "-i",
+                    str(pre_master_wav),
                     "-filter_complex",
                     full_fc,
                     "-map",
                     "[vout]",
                     "-map",
                     "[aout]",
+                    "-video_track_timescale",
+                    "90000",
                     *codec_flags,
                     "-pix_fmt",
                     "yuv420p",
@@ -2413,21 +3438,107 @@ def assemble_film_mp4(
                     "2",
                     "-movflags",
                     "+faststart",
-                    str(final_mp4),
+                    str(tmp_final_mp4),
                 ]
             )
+            return _extract_loudnorm_json(enc_stderr)
 
         try:
-            _encode_with(encoder)
-        except Exception:
-            if encoder != "libx264":
-                _CACHED_ENCODER = "libx264"
-                _encode_with("libx264")
-            else:
-                raise
+            try:
+                pass2_stats = _encode_with(encoder)
+            except Exception:
+                if encoder != "libx264":
+                    _CACHED_ENCODER = "libx264"
+                    pass2_stats = _encode_with("libx264")
+                else:
+                    raise
 
-        # Export synchronized .srt cues (including Cold Open Hook + speech-aligned shots)
-        scaled_cues = speed_timeline(raw_cues, speed=playback_speed)
+            if not tmp_final_mp4.is_file() or tmp_final_mp4.stat().st_size == 0:
+                raise RuntimeError("FFmpeg tạo file Master MP4 rỗng.")
+            os.replace(tmp_final_mp4, final_mp4)
+        except Exception:
+            tmp_final_mp4.unlink(missing_ok=True)
+            raise
+
+        actual_master_dur, _ = _inspect_media(ff, final_mp4)
+        master_dur_for_subs = actual_master_dur if actual_master_dur > 0.2 else final_dur
+
+        # Export synchronized & aligned .srt cues atomically
+        scaled_cues = _clamp_and_align_cues(speed_timeline(raw_cues, speed=playback_speed), master_dur_for_subs)
         export_srt(scaled_cues, final_srt, already_scaled=True)
+
+        # Optional Stage 09 Timeline Manifest JSON export (atomic write)
+        if manifest_out_path is not None:
+            color_summary = _build_color_consistency_summary(ff, shots, tmp_dir)
+            manifest_payload = {
+                "version": "3.0",
+                "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "master_path": str(final_mp4),
+                "srt_path": str(final_srt),
+                "settings": {
+                    "aspect_ratio": aspect_ratio,
+                    "resolution": resolution,
+                    "width": w,
+                    "height": h,
+                    "fps": 24,
+                    "playback_speed": playback_speed,
+                    "include_title_card": bool(include_title_card),
+                    "include_narrative_cards": bool(include_narrative_cards),
+                    "burn_subtitles": bool(burn_subtitles),
+                    "tight_cut": bool(tight_cut),
+                    "polish_audio": bool(polish_audio),
+                    "allow_failed_qc_clips": bool(allow_failed_qc_clips),
+                },
+                "loudness": {
+                    **loudness_cfg,
+                    "two_pass_used": two_pass_used,
+                    "pass1_measured": pass1_stats,
+                    "pass2_measured": pass2_stats,
+                },
+                "frame_accurate_trims": frame_accurate_trims,
+                "dialogue_timing_edits": dialogue_timing_edits,
+                "foley_sync_offsets": foley_events_meta,
+                "bgm_ducking_windows": {
+                    "music_mode": music_mode,
+                    "bgm_mood": bgm_mood,
+                    "bgm_path": str(bgm_file) if bgm_file else "",
+                    "raw_windows": [{"start_sec": round(s, 3), "end_sec": round(e, 3)} for s, e in remapped_windows],
+                    "merged_windows": [
+                        {
+                            "start_sec": round(s, 3),
+                            "end_sec": round(e, 3),
+                            "duck_gain": 0.20 if is_custom_bgm else 0.22,
+                            "swell_gain": 0.52 if is_custom_bgm else 0.58,
+                        }
+                        for s, e in merged_ducking_spans
+                    ],
+                },
+                "transition_validations": transition_validations,
+                "scene_order_check": scene_order_check,
+                "shot_coverage": shot_coverage,
+                "color_consistency_summary": color_summary,
+                "subtitle_alignment": {
+                    "srt_path": str(final_srt),
+                    "cue_count": len(scaled_cues),
+                    "burn_subtitles": bool(burn_subtitles),
+                    "max_cue_end_sec": max((c["end"] for c in scaled_cues), default=0.0),
+                    "within_duration": all(c["end"] <= master_dur_for_subs + 0.05 for c in scaled_cues),
+                },
+                "narrative_pacing": {
+                    "playback_speed": playback_speed,
+                    "cold_open_used": cold_open_used,
+                    "recap_duration_sec": recap_dur_sec,
+                    "hook_duration_sec": hook_dur_sec,
+                    "include_title_card": bool(include_title_card),
+                    "title_card_duration_sec": title_card_dur_sec,
+                    "include_narrative_cards": bool(include_narrative_cards),
+                    "narrative_cards_injected": narrative_cards_injected,
+                    "next_episode_card_duration_sec": next_ep_dur_sec,
+                    "total_pre_speed_sec": round(total_dur, 3),
+                    "total_post_speed_sec": round(master_dur_for_subs, 3),
+                },
+                "qc_gate": qc_gate_audit,
+            }
+            _atomic_write_json(manifest_out_path, manifest_payload)
 
     return final_mp4

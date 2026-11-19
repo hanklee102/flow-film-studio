@@ -58,6 +58,10 @@ class FlowAuthRequiredError(FlowControllerError):
     """
 
 
+class FlowQuotaLimitError(FlowControllerError):
+    """Raised when Google Flow / Gemini quota or rate limit is reached."""
+
+
 _AUTH_URL_PATTERNS: tuple[str, ...] = (
     "accounts.google.com",
     "/servicelogin",
@@ -108,6 +112,21 @@ _FLOW_REJECTION_PATTERNS: tuple[str, ...] = (
     "không thể tạo",
     "vi phạm chính sách",
     "hết lượt",
+)
+
+_QUOTA_ERROR_TOKENS: tuple[str, ...] = (
+    "quota",
+    "limit reached",
+    "daily limit",
+    "rate limit",
+    "hạn mức",
+    "hết lượt",
+    "too many requests",
+    "too many",
+    "429",
+    "resource_exhausted",
+    "exceeded",
+    "try again later",
 )
 
 
@@ -509,22 +528,15 @@ class GoogleFlowController:
         return accounts[0]
 
     @staticmethod
-    def _is_quota_or_rate_error(exc: BaseException) -> bool:
-        txt = str(exc).lower()
-        return any(
-            tok in txt
-            for tok in (
-                "quota",
-                "limit",
-                "hạn mức",
-                "hết lượt",
-                "rate",
-                "too many",
-                "429",
-                "exceeded",
-                "try again later",
-            )
-        )
+    def _is_quota_or_rate_text(text: str) -> bool:
+        low = str(text or "").lower()
+        return any(tok in low for tok in _QUOTA_ERROR_TOKENS)
+
+    @classmethod
+    def _is_quota_or_rate_error(cls, exc: BaseException) -> bool:
+        if isinstance(exc, FlowQuotaLimitError):
+            return True
+        return cls._is_quota_or_rate_text(str(exc))
 
     def _pick_account_candidate(
         self,
@@ -627,10 +639,78 @@ class GoogleFlowController:
         except (TypeError, ValueError):
             return fn(*args, **kwargs)
 
-    async def _run_via_account_pool(self, kind: str, op_factory: Any) -> Any:
+    async def _run_via_account_pool(
+        self,
+        kind: str,
+        op_factory: Any,
+        allow_quota_rotation: bool = True,
+    ) -> Any:
         if self._injected_mcp:
             async with self._op_lock:
-                return await self._run_with_mcp_retry(lambda: op_factory(None, None))
+                try:
+                    return await self._run_with_mcp_retry(lambda: op_factory(None, None))
+                except (FlowAuthRequiredError, FlowQuotaLimitError):
+                    raise
+                except FlowControllerError as exc:
+                    if self._is_quota_or_rate_error(exc):
+                        raise FlowQuotaLimitError(str(exc)) from exc
+                    raise
+
+        if not allow_quota_rotation:
+            enabled_accs = [a for a in self.db.list_accounts() if a.get("enabled")]
+            if not enabled_accs:
+                raise FlowControllerError("Không có tài khoản Chrome nào đang bật.")
+            primary_acc = next(
+                (a for a in enabled_accs if a.get("profile_slug") == "default"),
+                enabled_accs[0],
+            )
+            aid = int(primary_acc["id"])
+            slot = self._get_slot(aid)
+            if slot.auth_required:
+                raise FlowAuthRequiredError(
+                    slot.last_error
+                    or "Phiên Google trên Chrome yêu cầu đăng nhập hoặc xác minh bảo mật."
+                )
+            if int(primary_acc.get("remaining_24h") or 0) <= 0 or time.monotonic() < slot.cooldown_until:
+                raise FlowQuotaLimitError(
+                    slot.last_error
+                    or f"Tài khoản #{aid} ({primary_acc['name']}) đã chạm hạn mức hoặc đang tạm nghỉ (không xoay vòng tài khoản)."
+                )
+
+            async with slot.lock:
+                token = _ACTIVE_ACCOUNT_VAR.set(primary_acc)
+                try:
+                    res = await self._run_slot_with_mcp_retry(slot, primary_acc, op_factory)
+                    self.db.record_gen_usage(aid, kind=kind, status="ok")
+                    return res
+                except FlowAuthRequiredError as exc:
+                    slot.auth_required = True
+                    slot.last_error = str(exc)
+                    self._auth_required = True
+                    self._last_error = str(exc)
+                    raise
+                except FlowQuotaLimitError as exc:
+                    slot.last_error = str(exc)
+                    slot.cooldown_until = time.monotonic() + 600.0
+                    self._last_error = str(exc)
+                    self.hub.log(
+                        f"[Compliance Halt] Tài khoản #{aid} ({primary_acc['name']}) chạm hạn mức — dừng ngay, không xoay vòng tài khoản: {exc}",
+                        level="warning",
+                    )
+                    raise
+                except (FlowControllerError, McpError) as exc:
+                    slot.last_error = str(exc)
+                    self._last_error = str(exc)
+                    if self._is_quota_or_rate_error(exc):
+                        slot.cooldown_until = time.monotonic() + 600.0
+                        self.hub.log(
+                            f"[Compliance Halt] Tài khoản #{aid} ({primary_acc['name']}) chạm hạn mức — dừng ngay, không xoay vòng tài khoản: {exc}",
+                            level="warning",
+                        )
+                        raise FlowQuotaLimitError(str(exc)) from exc
+                    raise
+                finally:
+                    _ACTIVE_ACCOUNT_VAR.reset(token)
 
         tried: set[int] = set()
         last_exc: Exception | None = None
@@ -653,8 +733,11 @@ class GoogleFlowController:
                     res = await self._run_slot_with_mcp_retry(slot, acc, op_factory)
                     self.db.record_gen_usage(aid, kind=kind, status="ok")
                     return res
-                except FlowAuthRequiredError:
+                except FlowAuthRequiredError as exc:
                     slot.auth_required = True
+                    slot.last_error = str(exc)
+                    self._auth_required = True
+                    self._last_error = str(exc)
                     raise
                 except (FlowControllerError, McpError) as exc:
                     last_exc = exc
@@ -670,6 +753,8 @@ class GoogleFlowController:
                             level="warning",
                         )
                         continue
+                    if is_quota and not isinstance(exc, FlowQuotaLimitError):
+                        raise FlowQuotaLimitError(str(exc)) from exc
                     raise
                 finally:
                     _ACTIVE_ACCOUNT_VAR.reset(token)
@@ -919,7 +1004,12 @@ class GoogleFlowController:
     # 1. Structured JSON Generation (MCP Gemini Web | Gemini API | Mock)
     # ------------------------------------------------------------------
 
-    async def generate_json(self, prompt: str, schema_hint: str = "") -> dict[str, Any]:
+    async def generate_json(
+        self,
+        prompt: str,
+        schema_hint: str = "",
+        allow_quota_rotation: bool = True,
+    ) -> dict[str, Any]:
         """Generate structured JSON for Story Bibles, Scene Storyboards, and Continuity Reviews."""
         settings = self.db.get_settings()
         mode = str(settings.get("mode") or "mcp").lower()
@@ -948,6 +1038,7 @@ class GoogleFlowController:
                 mcp_client=(slot.mcp if slot is not None else self._mcp),
                 account=acc,
             ),
+            allow_quota_rotation=allow_quota_rotation,
         )
 
     def _call_gemini_rest_json(
@@ -983,6 +1074,8 @@ class GoogleFlowController:
                 body = json.loads(resp.read().decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")[:400]
+            if exc.code == 429 or self._is_quota_or_rate_text(err_body):
+                raise FlowQuotaLimitError(f"Gemini API HTTP {exc.code}: {err_body}") from exc
             raise FlowControllerError(f"Gemini API HTTP {exc.code}: {err_body}") from exc
         except Exception as exc:
             raise FlowControllerError(f"Lỗi kết nối Gemini API: {exc}") from exc
@@ -1611,6 +1704,7 @@ class GoogleFlowController:
         out_path: Path,
         aspect_ratio: str = "16:9",
         ref_images: list[Path] | None = None,
+        allow_quota_rotation: bool = True,
     ) -> Path:
         """Generate a character/prop reference sheet or opening shot keyframe."""
         target = Path(out_path)
@@ -1640,6 +1734,7 @@ class GoogleFlowController:
                 mcp_client=(slot.mcp if slot is not None else self._mcp),
                 account=acc,
             ),
+            allow_quota_rotation=allow_quota_rotation,
         )
 
     def _render_mock_storyboard_png(
@@ -1877,6 +1972,7 @@ class GoogleFlowController:
         first_frame: Path | None = None,
         ref_images: list[Path] | None = None,
         duration_sec: int = 8,
+        allow_quota_rotation: bool = True,
     ) -> Path:
         """Generate an 8-second Veo video clip with spoken Vietnamese lip-sync audio."""
         target = Path(out_path)
@@ -1910,6 +2006,7 @@ class GoogleFlowController:
                 mcp_client=(slot.mcp if slot is not None else self._mcp),
                 account=acc,
             ),
+            allow_quota_rotation=allow_quota_rotation,
         )
 
     @staticmethod
@@ -2094,86 +2191,77 @@ class GoogleFlowController:
         await self._reset_flow_composer(mcp, selectors)
 
         has_first = first_frame is not None and Path(first_frame).is_file()
-        max_refs = max(1, min(6, int(settings.get("max_ingredients") or 4)))
+        max_refs = max(1, min(6, int(settings.get("max_ingredients") or 6)))
         valid_refs = [Path(p) for p in (ref_images or []) if p and Path(p).is_file()]
-        prefer_ingredients = str(settings.get("video_ref_mode") or "").strip().lower() == "ingredients"
+        ref_mode_cfg = str(settings.get("video_ref_mode") or "").strip().lower()
+        expected_outputs = max(1, min(4, int(settings.get("outputs_count") or 1)))
+        force_upload = bool(settings.get("force_upload", False))
 
         # Strict Flow slot discipline:
-        # Frames to Video accepts First/End frames ONLY — never inject character refs into End-Frame slot!
-        # When video_ref_mode == "ingredients" and valid_refs is non-empty, use Ingredients to Video (Thành phần) up to max_refs.
-        if prefer_ingredients and valid_refs:
+        # Frames to Video accepts First/End frames ONLY; Ingredients to Video accepts 1..6 reference assets.
+        if ref_mode_cfg == "auto":
+            if has_first and valid_refs:
+                raise FlowControllerError(
+                    "Xung đột chế độ tham chiếu trên Google Flow Web: không thể đồng thời nạp cả "
+                    "first_frame lẫn ref_images ở chế độ 'auto'. Hãy chọn rõ video_ref_mode='frames', "
+                    "video_ref_mode='ingredients', hoặc dùng Gemini Omni API."
+                )
+            if has_first and first_frame is not None:
+                target_mode_kind = "frames"
+                target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
+                uploads = [Path(first_frame)]
+                use_first_frame_slot = True
+            elif valid_refs:
+                target_mode_kind = "ingredients"
+                target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video|Thành phần")
+                uploads = valid_refs[:max_refs]
+                use_first_frame_slot = False
+            else:
+                target_mode_kind = "text"
+                target_mode_hint = selectors.get("mode_text_to_video", "Text to Video")
+                uploads = []
+                use_first_frame_slot = False
+        elif ref_mode_cfg == "ingredients" and valid_refs:
+            target_mode_kind = "ingredients"
             target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video|Thành phần")
             uploads = valid_refs[:max_refs]
             use_first_frame_slot = False
+        elif ref_mode_cfg == "frames" and has_first and first_frame is not None:
+            target_mode_kind = "frames"
+            target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
+            uploads = [Path(first_frame)]
+            use_first_frame_slot = True
         elif has_first and first_frame is not None:
-            target_mode_hint = selectors.get("mode_frames", "Frames to Video")
+            target_mode_kind = "frames"
+            target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
             uploads = [Path(first_frame)]
             use_first_frame_slot = True
         elif valid_refs:
-            target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video")
+            target_mode_kind = "ingredients"
+            target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video|Thành phần")
             uploads = valid_refs[:max_refs]
             use_first_frame_slot = False
         else:
+            target_mode_kind = "text"
             target_mode_hint = selectors.get("mode_text_to_video", "Text to Video")
             uploads = []
             use_first_frame_slot = False
 
-        # Configure Video + Sub-mode (Khung hình/Thành phần) + Aspect Ratio + Omni 1.2 Flash + 360p + x1 in ONE popover pass
+        # Configure & strictly verify Video + Mode + Aspect Ratio + Model + Resolution + Outputs xN inside popover
         settings_btns = find_snapshot_elements(
             elements, ("button", "combobox"), selectors.get("settings_button", "Điều kiện kích hoạt cài đặt|Settings")
         )
+        verified_popover: dict[str, Any] | None = None
         if settings_btns:
-            try:
-                await mcp.click(settings_btns[0]["uid"])
-                await asyncio.sleep(0.45)
-                cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
-                vid_radios = find_snapshot_elements(cur_els, ("radio", "tab"), "Video")
-                if vid_radios and not vid_radios[0].get("checked"):
-                    await mcp.click(vid_radios[0]["uid"])
-                    await asyncio.sleep(0.35)
-                    cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
-                sub_radios = find_snapshot_elements(cur_els, ("radio", "tab", "menuitem"), target_mode_hint)
-                if sub_radios and not sub_radios[0].get("checked"):
-                    await mcp.click(sub_radios[0]["uid"])
-                    await asyncio.sleep(0.25)
-                    cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
-                ar_radios = find_snapshot_elements(cur_els, ("radio", "button", "option"), aspect_ratio)
-                if ar_radios and not ar_radios[0].get("checked"):
-                    await mcp.click(ar_radios[0]["uid"])
-                    await asyncio.sleep(0.2)
-                model_family_btns = find_snapshot_elements(
-                    cur_els, ("button", "combobox"), "Chọn nhóm mô hình|Model family|Select model"
-                )
-                if model_family_btns:
-                    await mcp.click(model_family_btns[0]["uid"])
-                    await asyncio.sleep(0.4)
-                    menu_els = parse_a11y_snapshot(await mcp.take_snapshot())
-                    veo_hints = selectors.get("veo_audio_model", "Omni 1.2 Flash|Omni 1.2|Veo 3.1")
-                    model_opts = find_snapshot_elements(
-                        menu_els, ("menuitem", "menuitemradio", "option", "radio", "button"), veo_hints
-                    )
-                    if model_opts:
-                        await mcp.click(model_opts[0]["uid"])
-                        await asyncio.sleep(0.35)
-                        cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
-                res_hint = str(selectors.get("video_resolution", "360p")).strip()
-                if res_hint:
-                    res_opts = find_snapshot_elements(cur_els, ("radio", "option", "menuitem", "button"), res_hint)
-                    if res_opts and not res_opts[0].get("checked"):
-                        await mcp.click(res_opts[0]["uid"])
-                        await asyncio.sleep(0.25)
-                x1_radios = [
-                    el for el in cur_els
-                    if str(el.get("role", "")).lower() == "radio"
-                    and str(el.get("name", "")).strip().lower() in ("x1", "1", "1 output")
-                ]
-                if x1_radios and not x1_radios[0].get("checked"):
-                    await mcp.click(x1_radios[0]["uid"])
-                    await asyncio.sleep(0.2)
-                await mcp.click(settings_btns[0]["uid"])
-                await asyncio.sleep(0.35)
-            except Exception:
-                pass
+            verified_popover = await self._configure_and_verify_video_popover(
+                mcp,
+                settings_btns[0]["uid"],
+                selectors,
+                target_mode_kind=target_mode_kind,
+                target_mode_hint=target_mode_hint,
+                aspect_ratio=aspect_ratio,
+                expected_outputs=expected_outputs,
+            )
         else:
             await self._try_switch_flow_mode(mcp, elements, selectors.get("mode_switcher", ""), target_mode_hint)
             await self._try_configure_flow_veo_settings(mcp, elements, selectors, duration_sec)
@@ -2185,6 +2273,7 @@ class GoogleFlowController:
                 uploads,
                 selectors,
                 first_frame_slot=use_first_frame_slot,
+                force_upload=force_upload,
             )
 
         baseline_urls = await self._collect_dom_media_urls(mcp, kind="video")
@@ -2230,6 +2319,9 @@ class GoogleFlowController:
             first_frame_slot=use_first_frame_slot,
             aspect_ratio=aspect_ratio,
             selectors=selectors,
+            expected_outputs=expected_outputs,
+            target_mode_kind=target_mode_kind,
+            verified_popover=verified_popover,
         )
         await self._click_flow_generate(mcp, selectors)
 
@@ -2323,6 +2415,287 @@ class GoogleFlowController:
                     await asyncio.sleep(0.35)
                 except Exception:
                     break
+
+    @staticmethod
+    def _matches_any_hint(text: str, hints: str) -> bool:
+        low = (text or "").strip().lower()
+        if not low:
+            return False
+        tokens = [tok.strip().lower() for tok in (hints or "").split("|") if tok.strip()]
+        return any(tok in low for tok in tokens)
+
+    async def _read_video_popover_state(
+        self,
+        mcp: McpChromeDevToolsClient,
+        fallback_els: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Read live checked radios and selected model text directly from Flow settings popover."""
+        read_js = """() => {
+            const overlay = document.querySelector('.cdk-overlay-container');
+            if (!overlay) return JSON.stringify({open: false});
+            const radios = Array.from(overlay.querySelectorAll('[role="radio"], [role="tab"]'))
+                .map(el => ({
+                    role: el.getAttribute('role') || '',
+                    text: (el.innerText || el.getAttribute('aria-label') || '').trim(),
+                    checked: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true'
+                }));
+            const modelBtn = Array.from(overlay.querySelectorAll('button, [role="combobox"]')).find(el => {
+                const a = (el.getAttribute('aria-label') || '').toLowerCase();
+                return a.includes('chọn nhóm mô hình') || a.includes('model family') || a.includes('select model');
+            });
+            const modelText = modelBtn ? (modelBtn.innerText || modelBtn.textContent || '').replace(/arrow_drop_down/gi, '').trim() : '';
+            return JSON.stringify({
+                open: radios.length > 0 || Boolean(modelBtn),
+                radios,
+                modelText
+            });
+        }"""
+        try:
+            raw = await mcp.evaluate_script(read_js)
+            cleaned = self._unwrap_eval_string(raw)
+            if cleaned and cleaned.startswith("{"):
+                parsed = json.loads(cleaned)
+                if isinstance(parsed, dict) and parsed.get("open"):
+                    return parsed
+        except Exception:
+            pass
+
+        # Fallback to parsed accessibility snapshot (supports unit tests / non-CDK UIs)
+        els = fallback_els or []
+        radios = [
+            {
+                "role": str(el.get("role", "")),
+                "text": str(el.get("name") or el.get("text") or "").strip(),
+                "checked": bool(el.get("checked")),
+            }
+            for el in els
+            if str(el.get("role", "")).lower() in ("radio", "tab")
+        ]
+        model_btns = find_snapshot_elements(
+            els, ("button", "combobox"), "Chọn nhóm mô hình|Model family|Select model"
+        )
+        model_text = ""
+        if model_btns:
+            model_text = str(model_btns[0].get("text") or model_btns[0].get("value") or model_btns[0].get("name") or "").strip()
+        return {
+            "open": bool(radios or model_btns),
+            "radios": radios,
+            "modelText": model_text,
+        }
+
+    def _evaluate_popover_mismatches(
+        self,
+        state: dict[str, Any],
+        *,
+        target_mode_kind: str,
+        target_mode_hint: str,
+        aspect_ratio: str,
+        veo_hints: str,
+        res_hint: str,
+        expected_outputs: int,
+    ) -> dict[str, Any]:
+        """Compare live popover controls against all 5 required video settings."""
+        radios = state.get("radios") or []
+        checked_texts = [str(r.get("text") or "").strip() for r in radios if r.get("checked")]
+        all_texts = [str(r.get("text") or "").strip() for r in radios]
+        model_text = str(state.get("modelText") or "").strip()
+        mismatches: list[str] = []
+
+        # 1. Video mode radio
+        has_video_radio = any("video" in t.lower() for t in all_texts)
+        video_ok = (not has_video_radio) or any("video" in t.lower() for t in checked_texts)
+        if not video_ok:
+            mismatches.append("mode=Video chưa được chọn")
+
+        # 2. Reference sub-mode (Frames vs Ingredients; text-to-video works on either when 0 attachments)
+        mode_ok = True
+        if target_mode_kind in ("frames", "ingredients"):
+            has_sub_radio = any(self._matches_any_hint(t, target_mode_hint) for t in all_texts)
+            if has_sub_radio:
+                mode_ok = any(self._matches_any_hint(t, target_mode_hint) for t in checked_texts)
+                if not mode_ok:
+                    mismatches.append(f"ref_mode={target_mode_kind} chưa khớp (checked={checked_texts})")
+            else:
+                mode_ok = False
+                mismatches.append(f"không tìm thấy radio cho ref_mode={target_mode_kind}")
+
+        # 3. Aspect ratio
+        ar_clean = (aspect_ratio or "16:9").strip().lower()
+        has_ar_radio = any(ar_clean in t.lower() for t in all_texts)
+        ratio_ok = any(ar_clean in t.lower() for t in checked_texts) if has_ar_radio else True
+        if has_ar_radio and not ratio_ok:
+            mismatches.append(f"aspect_ratio={aspect_ratio} chưa được chọn")
+
+        # 4. Model
+        model_ok = True
+        if model_text and veo_hints:
+            model_ok = self._matches_any_hint(model_text, veo_hints)
+            if not model_ok:
+                mismatches.append(f"model={model_text!r} không khớp yêu cầu ({veo_hints!r})")
+
+        # 5. Resolution (strict: if requested resolution isn't checked or unavailable, block!)
+        res_clean = (res_hint or "").strip().lower()
+        res_ok = True
+        if res_clean:
+            has_any_res = any(any(k in t.lower() for k in ("360p", "720p", "1080p", "4k")) for t in all_texts)
+            if has_any_res:
+                res_ok = any(res_clean in t.lower() for t in checked_texts)
+                if not res_ok:
+                    avail = [t.replace("\n", " ") for t in all_texts if any(k in t.lower() for k in ("360p", "720p", "1080p", "4k"))]
+                    mismatches.append(f"resolution={res_hint} chưa khớp (hiện có: {avail}, checked={checked_texts})")
+
+        # 6. Outputs count (x1..x4)
+        exp_tag = f"x{expected_outputs}"
+        has_out_radios = any(re.search(r"\bx[1-4]\b", t.lower()) for t in all_texts)
+        out_ok = True
+        if has_out_radios:
+            out_ok = any(
+                t.strip().lower() in (exp_tag, str(expected_outputs), f"{expected_outputs} output")
+                or re.search(rf"\b{re.escape(exp_tag)}\b", t.lower())
+                for t in checked_texts
+            )
+            if not out_ok:
+                mismatches.append(f"outputs={exp_tag} chưa được chọn (checked={checked_texts})")
+
+        return {
+            "open": bool(state.get("open")),
+            "video_ok": video_ok,
+            "mode_ok": mode_ok,
+            "ratio_ok": ratio_ok,
+            "model_ok": model_ok,
+            "resolution_ok": res_ok,
+            "outputs_ok": out_ok,
+            "model_text": model_text,
+            "checked": checked_texts,
+            "mismatches": mismatches,
+        }
+
+    async def _configure_and_verify_video_popover(
+        self,
+        mcp: McpChromeDevToolsClient,
+        settings_btn_uid: str,
+        selectors: dict[str, str],
+        *,
+        target_mode_kind: str,
+        target_mode_hint: str,
+        aspect_ratio: str,
+        expected_outputs: int = 1,
+        max_attempts: int = 2,
+    ) -> dict[str, Any]:
+        """Configure and strictly verify all 5 video settings inside Flow's settings popover."""
+        veo_hints = selectors.get("veo_audio_model", "Omni 1.2 Flash|Omni 1.2|Veo 3.1")
+        res_hint = str(selectors.get("video_resolution", "360p")).strip()
+        exp_out_tag = f"x{expected_outputs}"
+        popover_opened = False
+        last_eval: dict[str, Any] = {"open": False, "mismatches": []}
+
+        try:
+            await mcp.click(settings_btn_uid)
+            popover_opened = True
+            await asyncio.sleep(0.45)
+
+            for attempt in range(max_attempts):
+                cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 1. Video mode
+                vid_radios = find_snapshot_elements(cur_els, ("radio", "tab"), "Video")
+                if vid_radios and not vid_radios[0].get("checked"):
+                    await mcp.click(vid_radios[0]["uid"])
+                    await asyncio.sleep(0.35)
+                    cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 2. Sub-mode (Khung hình / Thành phần)
+                if target_mode_kind in ("frames", "ingredients"):
+                    sub_radios = find_snapshot_elements(cur_els, ("radio", "tab", "menuitem"), target_mode_hint)
+                    if sub_radios and not sub_radios[0].get("checked"):
+                        await mcp.click(sub_radios[0]["uid"])
+                        await asyncio.sleep(0.3)
+                        cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 3. Aspect ratio
+                ar_radios = find_snapshot_elements(cur_els, ("radio", "button", "option"), aspect_ratio)
+                if ar_radios and not ar_radios[0].get("checked"):
+                    await mcp.click(ar_radios[0]["uid"])
+                    await asyncio.sleep(0.25)
+                    cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 4. Model selection (only open model menu if current button text doesn't match target)
+                pre_state = await self._read_video_popover_state(mcp, fallback_els=cur_els)
+                cur_model_text = str(pre_state.get("modelText") or "")
+                model_family_btns = find_snapshot_elements(
+                    cur_els, ("button", "combobox"), "Chọn nhóm mô hình|Model family|Select model"
+                )
+                if model_family_btns and not self._matches_any_hint(cur_model_text, veo_hints):
+                    await mcp.click(model_family_btns[0]["uid"])
+                    await asyncio.sleep(0.4)
+                    menu_els = parse_a11y_snapshot(await mcp.take_snapshot())
+                    model_opts = find_snapshot_elements(
+                        menu_els, ("menuitem", "menuitemradio", "option", "radio", "button"), veo_hints
+                    )
+                    if model_opts:
+                        await mcp.click(model_opts[0]["uid"])
+                        await asyncio.sleep(0.4)
+                        cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 5. Resolution
+                if res_hint:
+                    res_opts = find_snapshot_elements(cur_els, ("radio", "option", "menuitem", "button"), res_hint)
+                    if res_opts and not res_opts[0].get("checked"):
+                        await mcp.click(res_opts[0]["uid"])
+                        await asyncio.sleep(0.25)
+                        cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 6. Outputs count (x1..x4)
+                out_radios = [
+                    el for el in cur_els
+                    if str(el.get("role", "")).lower() == "radio"
+                    and (
+                        str(el.get("name", "")).strip().lower() in (exp_out_tag, str(expected_outputs), f"{expected_outputs} output")
+                        or re.search(rf"\b{re.escape(exp_out_tag)}\b", str(el.get("name", "")).lower())
+                    )
+                ]
+                if out_radios and not out_radios[0].get("checked"):
+                    await mcp.click(out_radios[0]["uid"])
+                    await asyncio.sleep(0.25)
+                    cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
+
+                # 7. Verify all 5 settings directly inside open popover
+                post_state = await self._read_video_popover_state(mcp, fallback_els=cur_els)
+                last_eval = self._evaluate_popover_mismatches(
+                    post_state,
+                    target_mode_kind=target_mode_kind,
+                    target_mode_hint=target_mode_hint,
+                    aspect_ratio=aspect_ratio,
+                    veo_hints=veo_hints,
+                    res_hint=res_hint,
+                    expected_outputs=expected_outputs,
+                )
+                if not last_eval["open"] or not last_eval["mismatches"]:
+                    break
+                if attempt + 1 < max_attempts:
+                    self.hub.log(
+                        f"Popover cài đặt chưa khớp ({'; '.join(last_eval['mismatches'])}), tự thử lại lần {attempt + 2}...",
+                        level="warning",
+                    )
+                    await asyncio.sleep(0.35)
+        finally:
+            if popover_opened:
+                try:
+                    # Only click trigger to close if popover is still open
+                    st_close = await self._read_video_popover_state(mcp)
+                    if st_close.get("open", True):
+                        await mcp.click(settings_btn_uid)
+                        await asyncio.sleep(0.35)
+                except Exception:
+                    pass
+
+        if last_eval.get("open") and last_eval.get("mismatches"):
+            raise FlowControllerError(
+                "PRE-GENERATE GUARD (Settings Popover): Không khớp cấu hình sau 2 lần thiết lập: "
+                + "; ".join(last_eval["mismatches"])
+                + ". Đã chặn tạo video để bảo vệ credit."
+            )
+        return last_eval
 
     async def _try_configure_flow_veo_settings(
         self,
@@ -2673,82 +3046,141 @@ class GoogleFlowController:
                 return False
         return False
 
-    async def _upload_refs_to_flow(
+    async def _count_composer_attachments(
         self,
         mcp: McpChromeDevToolsClient,
-        files: list[Path],
+        *,
+        first_frame_slot: bool = False,
+    ) -> int | None:
+        """Count real attached image chips or filled first-frame slot in Flow composer.
+
+        Returns None when running against a stub MCP without a live Flow DOM.
+        """
+        count_js = """() => {
+            const composer = document.querySelector('.ProseMirror, [role="textbox"], textarea, [contenteditable="true"]');
+            if (!composer) return JSON.stringify({live: false});
+            const chipCount = document.querySelectorAll('flow-ingredient-chip').length;
+            const emptyChips = Array.from(document.querySelectorAll('button.empty-chip'))
+                .map(b => (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase());
+            const hasEmptyFirst = emptyChips.some(c => c.includes('bắt đầu') || c.includes('first frame') || c.includes('start frame'));
+            // Real attachment preview imgs (exclude small icons/avatars <= 28px)
+            let scope = composer.parentElement;
+            for (let i = 0; i < 4 && scope && scope.parentElement; i++) {
+                if (scope.querySelectorAll('flow-ingredient-chip, button.empty-chip, img').length >= 2) break;
+                scope = scope.parentElement;
+            }
+            const realImgs = scope
+                ? Array.from(scope.querySelectorAll('img')).filter(img => {
+                    const r = img.getBoundingClientRect();
+                    return (r.width >= 30 || img.naturalWidth >= 48) && !String(img.className || '').toLowerCase().includes('avatar');
+                }).length
+                : 0;
+            return JSON.stringify({live: true, chipCount, hasEmptyFirst, realImgs});
+        }"""
+        try:
+            raw = await mcp.evaluate_script(count_js)
+        except Exception:
+            return None
+        cleaned = self._unwrap_eval_string(raw)
+        if not cleaned or not cleaned.startswith("{"):
+            return None
+        try:
+            data = json.loads(cleaned)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(data, dict) or not data.get("live"):
+            return None
+        chip_count = int(data.get("chipCount") or 0)
+        real_imgs = int(data.get("realImgs") or 0)
+        if first_frame_slot:
+            if data.get("hasEmptyFirst"):
+                return 0
+            return max(chip_count, real_imgs, 0)
+        # In Ingredients mode, prefer explicit flow-ingredient-chip count when present
+        return chip_count if chip_count > 0 else real_imgs
+
+    async def _attach_single_ref_attempt(
+        self,
+        mcp: McpChromeDevToolsClient,
+        file_path: Path,
         selectors: dict[str, str],
         *,
         first_frame_slot: bool = False,
+        allow_reuse_existing: bool = True,
     ) -> None:
+        """Execute one upload/pick attempt for a single reference or first-frame file."""
         upload_hints = selectors.get("file_upload_input", "Bắt đầu|Upload|Add image|First frame")
-        for file_path in files:
-            snap = await mcp.take_snapshot()
-            elements = parse_a11y_snapshot(snap)
+        snap = await mcp.take_snapshot()
+        elements = parse_a11y_snapshot(snap)
+        if first_frame_slot:
+            start_btns = [
+                el
+                for el in find_snapshot_elements(elements, ("button",), "Bắt đầu|First frame|Start frame")
+                if str(el.get("name", "")).strip().lower() not in ("bắt đầu tạo",)
+                and "tạo" not in str(el.get("name", "")).strip().lower()
+            ]
+            upload_btns = start_btns or find_snapshot_elements(
+                elements, ("button", "menuitem", "textbox"), upload_hints
+            )
+        else:
+            upload_btns = find_snapshot_elements(
+                elements,
+                ("button", "menuitem", "textbox"),
+                upload_hints,
+            )
+        if not upload_btns:
             if first_frame_slot:
-                # In Video + Khung hình mode, target button "Bắt đầu" (exclude "Bắt đầu tạo")
-                start_btns = [
-                    el
-                    for el in find_snapshot_elements(elements, ("button",), "Bắt đầu|First frame|Start frame")
-                    if str(el.get("name", "")).strip().lower() not in ("bắt đầu tạo",)
-                    and "tạo" not in str(el.get("name", "")).strip().lower()
-                ]
-                upload_btns = start_btns or find_snapshot_elements(
-                    elements, ("button", "menuitem", "textbox"), upload_hints
+                raise FlowControllerError(
+                    f"Không tìm thấy nút 'Bắt đầu' trống để tải khung hình đầu ({file_path.name}). "
+                    "Có thể khung hình cũ chưa được xóa."
                 )
-            else:
-                upload_btns = find_snapshot_elements(
-                    elements,
-                    ("button", "menuitem", "textbox"),
-                    upload_hints,
-                )
-            if not upload_btns:
-                if first_frame_slot:
-                    raise FlowControllerError(
-                        f"Không tìm thấy nút 'Bắt đầu' trống để tải khung hình đầu ({file_path.name}). "
-                        "Có thể khung hình cũ chưa được xóa."
-                    )
-                continue
-            target_uid = upload_btns[0]["uid"]
-            target_name = str(upload_btns[0].get("name", "")).strip().lower()
+            raise FlowControllerError(
+                f"Không tìm thấy nút thêm ảnh tham chiếu cho tệp {file_path.name}."
+            )
+        target_uid = upload_btns[0]["uid"]
+        target_name = str(upload_btns[0].get("name", "")).strip().lower()
 
-            # Flow's "Bắt đầu" / "Thêm thành phần..." buttons open a media picker popover first
-            if first_frame_slot or target_name in ("bắt đầu", "thêm thành phần vào ô nhập câu lệnh"):
-                try:
-                    # Only click target_uid if the picker popover isn't already open
-                    already_open = [
+        if first_frame_slot or target_name in ("bắt đầu", "thêm thành phần vào ô nhập câu lệnh"):
+            try:
+                already_open = [
+                    b for b in find_snapshot_elements(
+                        elements,
+                        ("button", "menuitem"),
+                        "Tải nội dung nghe nhìn lên|Upload media|Upload image",
+                    )
+                    if "tệp tải lên" not in str(b.get("name", "")).lower()
+                ]
+                if not already_open:
+                    await mcp.click(target_uid)
+                    await asyncio.sleep(0.6)
+                    snap2 = await mcp.take_snapshot()
+                    els2 = parse_a11y_snapshot(snap2)
+                    sub_btns = [
                         b for b in find_snapshot_elements(
-                            elements,
+                            els2,
                             ("button", "menuitem"),
-                            "Tải nội dung nghe nhìn lên|Upload media|Upload image",
+                            "Tải nội dung nghe nhìn lên|Upload|Choose file|Add image",
                         )
                         if "tệp tải lên" not in str(b.get("name", "")).lower()
                     ]
-                    if not already_open:
-                        await mcp.click(target_uid)
-                        await asyncio.sleep(0.6)
-                        snap2 = await mcp.take_snapshot()
-                        els2 = parse_a11y_snapshot(snap2)
-                        sub_btns = [
-                            b for b in find_snapshot_elements(
-                                els2,
-                                ("button", "menuitem"),
-                                "Tải nội dung nghe nhìn lên|Upload|Choose file|Add image",
-                            )
-                            if "tệp tải lên" not in str(b.get("name", "")).lower()
-                        ]
-                    else:
-                        sub_btns = already_open
-                    # First try reusing an existing asset with matching filename inside Flow's project media picker
-                    # (avoids duplicate uploads and bypasses MCP workspace-root upload_file restrictions)
+                else:
+                    sub_btns = already_open
+
+                picked_existing = False
+                if allow_reuse_existing:
+                    # Exact filename / stem match ONLY (reject ambiguous duplicates to prevent substring collision)
                     pick_existing_js = f"""async () => {{
                         const panel = document.querySelector('.add-menu-popover-container, .cdk-overlay-container');
                         if (!panel) return 'NO_PANEL';
-                        const needle = {json.dumps(file_path.name.lower())};
+                        const exactName = {json.dumps(file_path.name.lower())};
+                        const exactStem = {json.dumps(file_path.stem.lower())};
                         const items = Array.from(panel.querySelectorAll('.asset-item, button'));
-                        const match = items.find((el) => (el.innerText || '').toLowerCase().includes(needle));
-                        if (!match) return 'NOT_FOUND';
-                        match.click();
+                        const matches = items.filter((el) => {{
+                            const lines = (el.innerText || '').split(/\\r?\\n/).map(s => s.trim().toLowerCase()).filter(Boolean);
+                            return lines.some(line => line === exactName || line === exactStem);
+                        }});
+                        if (matches.length !== 1) return matches.length > 1 ? 'AMBIGUOUS' : 'NOT_FOUND';
+                        matches[0].click();
                         await new Promise((r) => setTimeout(r, 220));
                         const addBtn = panel.querySelector('.detail-add-to-prompt-btn');
                         if (addBtn) {{
@@ -2757,63 +3189,107 @@ class GoogleFlowController:
                         }}
                         return 'PICKED';
                     }}"""
-                    picked_existing = False
                     try:
                         pick_res = self._unwrap_eval_string(await mcp.evaluate_script(pick_existing_js)).upper()
                         picked_existing = pick_res == "PICKED"
                     except Exception:
                         picked_existing = False
-                    if picked_existing:
-                        await self._confirm_flow_crop_modal(mcp, selectors)
-                        await asyncio.sleep(0.35)
-                        continue
+                if picked_existing:
+                    await self._confirm_flow_crop_modal(mcp, selectors)
+                    await asyncio.sleep(0.35)
+                    return
 
-                    uploaded = False
-                    if sub_btns:
-                        try:
-                            await mcp.upload_file(sub_btns[0]["uid"], file_path)
-                            uploaded = True
-                        except Exception:
-                            uploaded = await self._inject_file_via_picker_click(mcp, file_path)
-                    else:
+                uploaded = False
+                if sub_btns:
+                    try:
+                        await mcp.upload_file(sub_btns[0]["uid"], file_path)
+                        uploaded = True
+                    except Exception:
                         uploaded = await self._inject_file_via_picker_click(mcp, file_path)
-                    if uploaded:
-                        await self._select_uploaded_picker_item(mcp, file_path.name)
-                        await self._confirm_flow_crop_modal(mcp, selectors)
-                        await asyncio.sleep(0.5)
-                        continue
-                except Exception as exc:
-                    self.hub.log(f"Cảnh báo tải ảnh khung hình {file_path.name}: {exc}", level="warning")
-
-            try:
-                await mcp.upload_file(target_uid, file_path)
-                await self._confirm_flow_crop_modal(mcp, selectors)
-                await asyncio.sleep(0.5)
-            except Exception as exc:
-                # Some Flow slots reveal the Upload item only after clicking the '+' slot trigger
-                try:
-                    await mcp.click(target_uid)
+                else:
+                    uploaded = await self._inject_file_via_picker_click(mcp, file_path)
+                if uploaded:
+                    await self._select_uploaded_picker_item(mcp, file_path.name)
+                    await self._confirm_flow_crop_modal(mcp, selectors)
                     await asyncio.sleep(0.5)
-                    snap2 = await mcp.take_snapshot()
-                    els2 = parse_a11y_snapshot(snap2)
-                    sub_btns = find_snapshot_elements(
-                        els2,
-                        ("menuitem", "button"),
-                        "Tải nội dung nghe nhìn lên|Upload|Tải lên|Choose file|Add image",
-                    )
-                    chosen = next((b for b in sub_btns if b["uid"] != target_uid), sub_btns[0] if sub_btns else None)
-                    if chosen is not None:
-                        try:
-                            await mcp.upload_file(chosen["uid"], file_path)
-                        except Exception:
-                            await self._inject_file_via_picker_click(mcp, file_path)
-                        await self._select_uploaded_picker_item(mcp, file_path.name)
-                        await self._confirm_flow_crop_modal(mcp, selectors)
-                        await asyncio.sleep(0.5)
-                        continue
-                except Exception:
-                    pass
-                self.hub.log(f"Cảnh báo tải ảnh tham chiếu {file_path.name}: {exc}", level="warning")
+                    return
+            except Exception as exc:
+                self.hub.log(f"Cảnh báo tải ảnh khung hình/thành phần {file_path.name}: {exc}", level="warning")
+
+        try:
+            await mcp.upload_file(target_uid, file_path)
+            await self._confirm_flow_crop_modal(mcp, selectors)
+            await asyncio.sleep(0.5)
+        except Exception as exc:
+            try:
+                await mcp.click(target_uid)
+                await asyncio.sleep(0.5)
+                snap2 = await mcp.take_snapshot()
+                els2 = parse_a11y_snapshot(snap2)
+                sub_btns = find_snapshot_elements(
+                    els2,
+                    ("menuitem", "button"),
+                    "Tải nội dung nghe nhìn lên|Upload|Tải lên|Choose file|Add image",
+                )
+                chosen = next((b for b in sub_btns if b["uid"] != target_uid), sub_btns[0] if sub_btns else None)
+                if chosen is not None:
+                    try:
+                        await mcp.upload_file(chosen["uid"], file_path)
+                    except Exception:
+                        await self._inject_file_via_picker_click(mcp, file_path)
+                    await self._select_uploaded_picker_item(mcp, file_path.name)
+                    await self._confirm_flow_crop_modal(mcp, selectors)
+                    await asyncio.sleep(0.5)
+                    return
+            except Exception:
+                pass
+            self.hub.log(f"Cảnh báo tải ảnh tham chiếu {file_path.name}: {exc}", level="warning")
+
+    async def _upload_refs_to_flow(
+        self,
+        mcp: McpChromeDevToolsClient,
+        files: list[Path],
+        selectors: dict[str, str],
+        *,
+        first_frame_slot: bool = False,
+        force_upload: bool = False,
+    ) -> None:
+        """Attach every required image with per-file +1 chip verification and 1x upload retry."""
+        for idx, file_path in enumerate(files, start=1):
+            before = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            await self._attach_single_ref_attempt(
+                mcp,
+                file_path,
+                selectors,
+                first_frame_slot=first_frame_slot,
+                allow_reuse_existing=(not force_upload),
+            )
+            if before is None:
+                continue  # Stub/non-live DOM in unit tests
+
+            after = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            if after is not None and after > before:
+                continue
+
+            # Retry once with forced fresh upload from disk (skip picker reuse)
+            self.hub.log(
+                f"Ảnh #{idx} ({file_path.name}) chưa tăng chip trong composer ({before}->{after}); thử upload mới lại 1 lần...",
+                level="warning",
+            )
+            await asyncio.sleep(0.4)
+            await self._attach_single_ref_attempt(
+                mcp,
+                file_path,
+                selectors,
+                first_frame_slot=first_frame_slot,
+                allow_reuse_existing=False,
+            )
+            after_retry = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            if after_retry is not None and after_retry <= before:
+                raise FlowControllerError(
+                    f"THIẾU ẢNH THAM CHIẾU: Đã thử 2 lần nhưng tệp #{idx} ({file_path.name}) không xuất hiện "
+                    f"trong composer (chip trước={before}, sau={after_retry}). Đã dừng trước khi tạo để bảo vệ credit."
+                )
 
     async def _verify_pre_generate_guard(
         self,
@@ -2825,18 +3301,34 @@ class GoogleFlowController:
         first_frame_slot: bool,
         aspect_ratio: str,
         selectors: dict[str, str],
+        expected_outputs: int = 1,
+        target_mode_kind: str = "",
+        verified_popover: dict[str, Any] | None = None,
     ) -> None:
-        """HARD PRE-GENERATE GUARD: verify attachment & locked video settings before spending credits."""
+        """HARD PRE-GENERATE GUARD: verify attachments & all 5 locked video settings before spending credits."""
+        if verified_popover and verified_popover.get("open") and verified_popover.get("mismatches"):
+            raise FlowControllerError(
+                "PRE-GENERATE GUARD (Popover): Lệch cấu hình video ("
+                + "; ".join(verified_popover["mismatches"])
+                + "). Đã chặn nút Tạo để bảo vệ credit."
+            )
+
         probe_js = """() => {
             const composer = document.querySelector('[role="textbox"], textarea, [contenteditable="true"]');
             let scope = composer ? composer.parentElement : null;
             for (let i = 0; i < 4 && scope && scope.parentElement; i++) {
-                if (scope.querySelectorAll('img, button').length >= 3) break;
+                if (scope.querySelectorAll('flow-ingredient-chip, img, button').length >= 3) break;
                 scope = scope.parentElement;
             }
             const emptyChips = Array.from(document.querySelectorAll('button.empty-chip'))
                 .map(b => (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase());
-            const composerImgs = scope ? Array.from(scope.querySelectorAll('img')).map(i => i.src || i.alt || 'img') : [];
+            const ingredientChipCount = document.querySelectorAll('flow-ingredient-chip').length;
+            const composerImgs = scope
+                ? Array.from(scope.querySelectorAll('img')).filter(img => {
+                    const r = img.getBoundingClientRect();
+                    return (r.width >= 30 || img.naturalWidth >= 48) && !String(img.className || '').toLowerCase().includes('avatar');
+                }).map(i => i.src || i.alt || 'img')
+                : [];
             const triggerBtn = Array.from(document.querySelectorAll('button')).find(b => {
                 const a = (b.getAttribute('aria-label') || '').toLowerCase();
                 return a.includes('điều kiện kích hoạt cài đặt') || a.includes('settings');
@@ -2845,6 +3337,7 @@ class GoogleFlowController:
             return JSON.stringify({
                 hasComposer: Boolean(composer),
                 emptyChips,
+                ingredientChipCount,
                 composerImgCount: composerImgs.length,
                 triggerText,
             });
@@ -2868,22 +3361,31 @@ class GoogleFlowController:
             return
 
         empty_chips = [str(c).lower() for c in (state.get("emptyChips") or [])]
+        chip_count = int(state.get("ingredientChipCount") or 0)
         img_count = int(state.get("composerImgCount") or 0)
         trigger_text = str(state.get("triggerText") or "")
         trigger_low = trigger_text.lower()
 
         if require_attachment:
             expected_min = max(1, int(min_attachments or 1))
-            if first_frame_slot and any("bắt đầu" in c or "first frame" in c for c in empty_chips):
-                raise FlowControllerError(
-                    "PRE-GENERATE GUARD: Khung hình đầu tiên ('Bắt đầu') CHƯA được đính kèm vào ô nhập! "
-                    "Đã chặn nút Tạo để không lãng phí credit."
-                )
-            if img_count < expected_min:
-                raise FlowControllerError(
-                    f"PRE-GENERATE GUARD: Chỉ phát hiện {img_count}/{expected_min} ảnh tham chiếu / khung hình được đính kèm trong composer! "
-                    "Đã chặn nút Tạo để không lãng phí credit."
-                )
+            if first_frame_slot:
+                if any("bắt đầu" in c or "first frame" in c or "start frame" in c for c in empty_chips):
+                    raise FlowControllerError(
+                        "PRE-GENERATE GUARD: Khung hình đầu tiên ('Bắt đầu') CHƯA được đính kèm vào ô nhập! "
+                        "Đã chặn nút Tạo để không lãng phí credit."
+                    )
+                if max(chip_count, img_count) < 1:
+                    raise FlowControllerError(
+                        "PRE-GENERATE GUARD: Không phát hiện ảnh khung hình đầu tiên trong composer! "
+                        "Đã chặn nút Tạo để không lãng phí credit."
+                    )
+            else:
+                effective_count = chip_count if (chip_count > 0 or target_mode_kind == "ingredients") else img_count
+                if effective_count < expected_min:
+                    raise FlowControllerError(
+                        f"PRE-GENERATE GUARD: Chỉ phát hiện {effective_count}/{expected_min} chip ảnh thành phần "
+                        f"(chips={chip_count}, imgs={img_count}) trong composer! Đã chặn nút Tạo để không lãng phí credit."
+                    )
 
         if kind == "video" and trigger_low:
             missing: list[str] = []
@@ -2892,8 +3394,9 @@ class GoogleFlowController:
             res_hint = str(selectors.get("video_resolution", "360p")).strip().lower()
             if res_hint and res_hint not in trigger_low:
                 missing.append(res_hint)
-            if "x1" not in trigger_low:
-                missing.append("x1")
+            exp_out_tag = f"x{max(1, min(4, int(expected_outputs or 1)))}"
+            if exp_out_tag not in trigger_low:
+                missing.append(exp_out_tag)
             ar_clean = (aspect_ratio or "16:9").strip().lower()
             ar_alt = ar_clean.replace(":", "_")
             if ar_clean not in trigger_low and ar_alt not in trigger_low:
@@ -3078,9 +3581,11 @@ class GoogleFlowController:
         try:
             raw_alerts = await mcp.evaluate_script(alert_js)
             for txt in self._parse_eval_json_list(raw_alerts):
+                self.check_auth_or_challenge(snapshot_text=txt)
                 low = txt.lower()
-                if any(pat in low for pat in _FLOW_REJECTION_PATTERNS):
-                    raise FlowControllerError(f"Google Flow từ chối hoặc báo lỗi: {txt[:240]}")
+                if any(pat in low for pat in _FLOW_REJECTION_PATTERNS) or self._is_quota_or_rate_text(low):
+                    err_cls = FlowQuotaLimitError if self._is_quota_or_rate_text(low) else FlowControllerError
+                    raise err_cls(f"Google Flow từ chối hoặc báo lỗi: {txt[:240]}")
         except (FlowControllerError, McpError):
             raise
         except Exception:
@@ -3106,8 +3611,11 @@ class GoogleFlowController:
             if not low_c:
                 continue
             if role in ("alert", "status") or any(pat in low_c for pat in _FLOW_REJECTION_PATTERNS):
-                if any(pat in low_c for pat in _FLOW_REJECTION_PATTERNS):
-                    raise FlowControllerError(f"Google Flow từ chối hoặc báo lỗi: {combined[:240]}")
+                if any(pat in low_c for pat in _FLOW_REJECTION_PATTERNS) or (
+                    role in ("alert", "status") and self._is_quota_or_rate_text(low_c)
+                ):
+                    err_cls = FlowQuotaLimitError if self._is_quota_or_rate_text(low_c) else FlowControllerError
+                    raise err_cls(f"Google Flow từ chối hoặc báo lỗi: {combined[:240]}")
 
     async def _poll_new_media_bytes(
         self,

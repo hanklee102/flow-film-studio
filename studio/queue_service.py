@@ -141,7 +141,7 @@ def clean_temp_cache(min_age_sec: float = 900.0) -> dict[str, Any]:
             continue
         try:
             st = entry.stat()
-            if (now - st.st_mtime) < float(min_age_sec):
+            if float(min_age_sec) > 0.0 and (now - st.st_mtime) < float(min_age_sec):
                 continue
             size_est = _dir_size_bytes(entry)
             shutil.rmtree(entry)
