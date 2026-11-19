@@ -99,6 +99,43 @@ DEFAULT_FLOW_SELECTORS: dict[str, str] = {
     ),
 }
 
+V3_STAGES: tuple[str, ...] = (
+    "stage_01_concept",
+    "stage_02_script",
+    "stage_03_breakdown",
+    "stage_04_world_bible",
+    "stage_05_storyboard",
+    "stage_06_refs_frames",
+    "stage_07_video_gen",
+    "stage_08_multimodal_qc",
+    "stage_09_postprod",
+    "stage_10_final_master",
+)
+
+V3_STATUSES: tuple[str, ...] = (
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "NEEDS_REVIEW",
+    "APPROVED",
+    "COMPLETED",
+    "FAILED",
+)
+
+V3_PIPELINE_MODES: tuple[str, ...] = (
+    "short_film",
+    "feature_film",
+    "series",
+)
+
+LOUDNESS_PLATFORM_TARGETS: dict[str, float] = {
+    "youtube": -16.0,
+    "tiktok": -14.0,
+    "broadcast": -23.0,
+    "cinema": -24.0,
+    "podcast": -16.0,
+}
+
 DEFAULT_SETTINGS: dict[str, Any] = {
     "mode": "mcp",  # "mcp" | "gemini_api" | "mock"
     "chrome_debug_port": 9222,
@@ -118,6 +155,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "max_clip_takes": 3,
     "qc_asr_mode": "acoustic",
     "parallel_workers": 2,
+    "pipeline_mode": "short_film",
+    "loudness_platform": "youtube",
+    "loudness_target_lufs": -16.0,
+    "include_title_card": True,
+    "include_narrative_cards": False,
+    "strict_v3_single_account": True,
     "flow_selectors": copy.deepcopy(DEFAULT_FLOW_SELECTORS),
 }
 
