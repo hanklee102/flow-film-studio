@@ -621,7 +621,14 @@ def validate_final_master(
             planned_dur = raw_sum / max(0.5, spd)
 
     if planned_dur is not None and planned_dur > 0.0:
-        tol = float(plan.get("duration_tolerance_sec") or max(2.5, planned_dur * 0.20))
+        fps_for_tol = float(exp_fps or actual_fps or 24.0)
+        if plan.get("duration_tolerance_frames") is not None:
+            tol = float(int(plan["duration_tolerance_frames"])) / max(1.0, fps_for_tol)
+        elif plan.get("duration_tolerance_sec") is not None:
+            tol = float(plan["duration_tolerance_sec"])
+        else:
+            # Never scale tolerance unboundedly (old 20% formula allowed 48s error on a 240s film!)
+            tol = 2.5 if planned_dur <= 60.0 else max(1.0, min(2.0, 24.0 / max(1.0, fps_for_tol)))
         delta = abs(dur_val - planned_dur)
         dur_plan_ok = delta <= tol
         _record(
@@ -630,7 +637,7 @@ def validate_final_master(
             f"Actual {dur_val:.2f}s vs planned {planned_dur:.2f}s (delta={delta:.2f}s <= {tol:.2f}s)"
             if dur_plan_ok
             else f"Duration delta too large: actual {dur_val:.2f}s vs planned {planned_dur:.2f}s (delta={delta:.2f}s > {tol:.2f}s)",
-            value={"actual_sec": round(dur_val, 3), "planned_sec": round(planned_dur, 3), "delta_sec": round(delta, 3)},
+            value={"actual_sec": round(dur_val, 3), "planned_sec": round(planned_dur, 3), "delta_sec": round(delta, 3), "tolerance_sec": round(tol, 3)},
         )
     else:
         _record("duration_vs_plan", True, "Skipped (no planned duration in expected_plan)", status="SKIPPED_NO_PLAN")

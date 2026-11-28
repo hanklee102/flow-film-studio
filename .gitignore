@@ -1,20 +1,30 @@
-# Databases & SQLite WAL sidecars
+# Databases, runtime state & SQLite WAL sidecars
 data/*.db
 data/*.db-wal
 data/*.db-shm
 data/**/*.db*
 data/pre_migration_backups/
+data/studio_floor_state.json
 studio.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 
-# Browser profiles & session state
+# Browser profiles, local binaries, models & caches
 data/chrome_profile/
 data/profiles/
+data/bin/
+data/models/
+data/refs/
+data/wikiref_cache/
 
-# Backups & generated output artifacts
+# Backups, temporary scratch & generated output artifacts
 backups/
 output/
+scratch/
 
-# Media binaries
+# Media binaries (keep static Web UI background assets)
 *.mp4
 *.webm
 *.mkv
@@ -24,6 +34,8 @@ output/
 *.png
 *.jpg
 *.jpeg
+!studio/web/bg/*.jpg
+!studio/web/bg/*.png
 
 # Secrets & credentials
 .env

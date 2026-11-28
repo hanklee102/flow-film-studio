@@ -1,0 +1,467 @@
+[
+  {
+    "shot_num": 1,
+    "keyframe": "shot_01_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 86.37,
+    "contrast": 63.04,
+    "sharpness": 36.92,
+    "mean_bgr": [
+      70.52,
+      83.21,
+      98.76
+    ]
+  },
+  {
+    "shot_num": 2,
+    "keyframe": "shot_02_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 78.32,
+    "contrast": 60.97,
+    "sharpness": 19.11,
+    "mean_bgr": [
+      58.5,
+      74.13,
+      94.23
+    ]
+  },
+  {
+    "shot_num": 3,
+    "keyframe": "shot_03_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 88.51,
+    "contrast": 58.7,
+    "sharpness": 42.73,
+    "mean_bgr": [
+      70.64,
+      83.97,
+      104.34
+    ]
+  },
+  {
+    "shot_num": 4,
+    "keyframe": "shot_04_mid.jpg",
+    "duration": 6.0,
+    "total_frames": 144,
+    "fps": 24.0,
+    "brightness": 76.63,
+    "contrast": 76.84,
+    "sharpness": 47.13,
+    "mean_bgr": [
+      72.42,
+      74.78,
+      81.95
+    ]
+  },
+  {
+    "shot_num": 5,
+    "keyframe": "shot_05_mid.jpg",
+    "duration": 6.0,
+    "total_frames": 144,
+    "fps": 24.0,
+    "brightness": 82.2,
+    "contrast": 62.44,
+    "sharpness": 19.12,
+    "mean_bgr": [
+      70.87,
+      80.53,
+      89.9
+    ]
+  },
+  {
+    "shot_num": 6,
+    "keyframe": "shot_06_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 60.06,
+    "contrast": 52.5,
+    "sharpness": 78.91,
+    "mean_bgr": [
+      42.35,
+      54.42,
+      77.91
+    ]
+  },
+  {
+    "shot_num": 7,
+    "keyframe": "shot_07_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 76.71,
+    "contrast": 61.8,
+    "sharpness": 55.9,
+    "mean_bgr": [
+      62.84,
+      72.26,
+      90.69
+    ]
+  },
+  {
+    "shot_num": 8,
+    "keyframe": "shot_08_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 90.16,
+    "contrast": 58.26,
+    "sharpness": 94.72,
+    "mean_bgr": [
+      75.31,
+      86.31,
+      103.43
+    ]
+  },
+  {
+    "shot_num": 9,
+    "keyframe": "shot_09_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 74.37,
+    "contrast": 55.72,
+    "sharpness": 48.9,
+    "mean_bgr": [
+      56.81,
+      69.3,
+      90.98
+    ]
+  },
+  {
+    "shot_num": 10,
+    "keyframe": "shot_10_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 66.02,
+    "contrast": 61.11,
+    "sharpness": 42.07,
+    "mean_bgr": [
+      55.14,
+      63.78,
+      74.67
+    ]
+  },
+  {
+    "shot_num": 11,
+    "keyframe": "shot_11_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 71.55,
+    "contrast": 57.88,
+    "sharpness": 59.31,
+    "mean_bgr": [
+      60.48,
+      67.77,
+      83.32
+    ]
+  },
+  {
+    "shot_num": 12,
+    "keyframe": "shot_12_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 60.71,
+    "contrast": 56.15,
+    "sharpness": 20.35,
+    "mean_bgr": [
+      51.3,
+      57.65,
+      70.37
+    ]
+  },
+  {
+    "shot_num": 13,
+    "keyframe": "shot_13_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 86.53,
+    "contrast": 58.36,
+    "sharpness": 59.22,
+    "mean_bgr": [
+      71.02,
+      81.61,
+      102.2
+    ]
+  },
+  {
+    "shot_num": 14,
+    "keyframe": "shot_14_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 72.36,
+    "contrast": 59.21,
+    "sharpness": 63.99,
+    "mean_bgr": [
+      51.39,
+      67.85,
+      89.3
+    ]
+  },
+  {
+    "shot_num": 15,
+    "keyframe": "shot_15_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 71.83,
+    "contrast": 55.28,
+    "sharpness": 56.15,
+    "mean_bgr": [
+      47.87,
+      66.75,
+      91.01
+    ]
+  },
+  {
+    "shot_num": 16,
+    "keyframe": "shot_16_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 53.35,
+    "contrast": 44.37,
+    "sharpness": 18.78,
+    "mean_bgr": [
+      37.81,
+      49.75,
+      66.41
+    ]
+  },
+  {
+    "shot_num": 17,
+    "keyframe": "shot_17_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 74.04,
+    "contrast": 60.67,
+    "sharpness": 46.94,
+    "mean_bgr": [
+      60.27,
+      70.04,
+      87.37
+    ]
+  },
+  {
+    "shot_num": 18,
+    "keyframe": "shot_18_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 88.66,
+    "contrast": 67.46,
+    "sharpness": 111.94,
+    "mean_bgr": [
+      80.82,
+      85.72,
+      97.6
+    ]
+  },
+  {
+    "shot_num": 19,
+    "keyframe": "shot_19_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 80.99,
+    "contrast": 59.58,
+    "sharpness": 55.65,
+    "mean_bgr": [
+      66.25,
+      75.89,
+      96.71
+    ]
+  },
+  {
+    "shot_num": 20,
+    "keyframe": "shot_20_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 82.27,
+    "contrast": 68.23,
+    "sharpness": 49.51,
+    "mean_bgr": [
+      68.33,
+      77.18,
+      97.57
+    ]
+  },
+  {
+    "shot_num": 21,
+    "keyframe": "shot_21_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 71.19,
+    "contrast": 59.98,
+    "sharpness": 57.17,
+    "mean_bgr": [
+      57.32,
+      67.32,
+      84.06
+    ]
+  },
+  {
+    "shot_num": 22,
+    "keyframe": "shot_22_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 75.38,
+    "contrast": 62.91,
+    "sharpness": 34.39,
+    "mean_bgr": [
+      56.13,
+      71.65,
+      90.2
+    ]
+  },
+  {
+    "shot_num": 23,
+    "keyframe": "shot_23_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 84.11,
+    "contrast": 63.95,
+    "sharpness": 43.46,
+    "mean_bgr": [
+      62.45,
+      78.96,
+      102.61
+    ]
+  },
+  {
+    "shot_num": 24,
+    "keyframe": "shot_24_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 68.87,
+    "contrast": 58.07,
+    "sharpness": 32.77,
+    "mean_bgr": [
+      48.81,
+      65.09,
+      84.07
+    ]
+  },
+  {
+    "shot_num": 25,
+    "keyframe": "shot_25_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 75.17,
+    "contrast": 57.47,
+    "sharpness": 23.92,
+    "mean_bgr": [
+      56.92,
+      71.42,
+      89.61
+    ]
+  },
+  {
+    "shot_num": 26,
+    "keyframe": "shot_26_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 83.15,
+    "contrast": 67.07,
+    "sharpness": 62.69,
+    "mean_bgr": [
+      71.24,
+      79.35,
+      95.22
+    ]
+  },
+  {
+    "shot_num": 27,
+    "keyframe": "shot_27_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 104.45,
+    "contrast": 64.33,
+    "sharpness": 79.95,
+    "mean_bgr": [
+      81.96,
+      99.76,
+      122.35
+    ]
+  },
+  {
+    "shot_num": 28,
+    "keyframe": "shot_28_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 69.62,
+    "contrast": 49.72,
+    "sharpness": 58.51,
+    "mean_bgr": [
+      51.54,
+      64.5,
+      86.66
+    ]
+  },
+  {
+    "shot_num": 29,
+    "keyframe": "shot_29_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 81.07,
+    "contrast": 48.45,
+    "sharpness": 24.97,
+    "mean_bgr": [
+      61.44,
+      77.68,
+      95.42
+    ]
+  },
+  {
+    "shot_num": 30,
+    "keyframe": "shot_30_mid.jpg",
+    "duration": 10.0,
+    "total_frames": 240,
+    "fps": 24.0,
+    "brightness": 87.7,
+    "contrast": 57.28,
+    "sharpness": 68.04,
+    "mean_bgr": [
+      63.93,
+      83.88,
+      104.44
+    ]
+  },
+  {
+    "shot_num": 31,
+    "keyframe": "shot_31_mid.jpg",
+    "duration": 8.0,
+    "total_frames": 192,
+    "fps": 24.0,
+    "brightness": 103.59,
+    "contrast": 59.17,
+    "sharpness": 167.2,
+    "mean_bgr": [
+      71.95,
+      98.76,
+      125.31
+    ]
+  }
+]

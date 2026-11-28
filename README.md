@@ -1,112 +1,135 @@
-# Flow Film Studio — Đài Chế Tác Phim Lẻ A–Z & Phim Bộ Nhiều Tập (Google Flow × Chrome DevTools MCP)
+# Muse Studio / Hành Trình Studio 1.12.0 — Hệ Sinh Thái Làm Phim, Du Lịch & Bán Hàng A–Z
 
-**Flow Film Studio** là hệ thống sản xuất phim điện ảnh & hoạt hình 3D tự động khép kín từ ý tưởng văn bản sang thành phẩm `.MP4` (kèm nhạc nền, thẻ tiêu đề, phụ đề `.SRT`), điều khiển trực tiếp **Google Flow (Imagen + Veo)** và **Gemini** thông qua giao thức chuẩn **Chrome DevTools MCP (JSON-RPC 2.0 stdio)** — kèm chế độ **Mô Phỏng Offline (`mock`)** giúp kiểm thử toàn bộ đường ống dựng phim ngay cả khi không có kết nối mạng.
+**Muse Studio / Hành Trình Studio** là hệ thống đài chế tác nội dung điện ảnh, phim du lịch tài liệu và video bán hàng viral hoàn chỉnh, tự động hoá khép kín từ ý tưởng hoặc file thu âm sang video `.MP4` chất lượng cao. Hệ thống sử dụng **Playwright Chromium** điều khiển trực tiếp nền tảng **Meta Muse (`https://muse.ai/`)** với khả năng vận hành đa hồ sơ trình duyệt cô lập, hỗ trợ proxy xoay vòng, chế độ chạy ẩn (`offscreen`), cùng bản quyền **Thương Mại Vĩnh Viễn · Mở Khóa Đầy Đủ (Zero DRM)**.
 
 ---
 
-## 1. Kiến Trúc Hệ Thống 3 Tầng
+## 1. Kiến Trúc Hệ Sinh Thái 10 Phân Khu Chuyên Biệt
 
 ```text
 flow_film_studio/
-├── main.py                     # CLI Entrypoint (--port, --host, --no-ui, --mock) & App Window Launcher
-├── run_studio.bat              # Khởi chạy nhanh 1-click trên Windows (UTF-8)
-├── requirements.txt            # Thư viện gọn nhẹ: starlette, uvicorn, numpy, Pillow, imageio-ffmpeg
+├── main.py                     # CLI Entrypoint & Single-Instance App Launcher
+├── requirements.txt            # Thư viện: starlette, uvicorn, playwright, numpy, Pillow, imageio-ffmpeg
+├── README.md                   # Tài liệu hướng dẫn sử dụng & kiến trúc
 └── studio/
-    ├── config.py               # Cấu hình đường dẫn, cổng mặc định (8877) & bộ chọn DOM Google Flow
-    ├── events.py               # EventHub đa luồng + bất đồng bộ phát luồng SSE thời gian thực
-    ├── db.py                   # Cơ sở dữ liệu SQLite WAL lưu trữ Phim lẻ, Phim bộ, Cảnh quay, Đa hồ sơ & Hàng đợi
-    ├── mcp_devtools.py         # MCP JSON-RPC 2.0 Client gọi `npx chrome-devtools-mcp@latest`, hỗ trợ Proxy & Ẩn cửa sổ (-32000)
-    ├── google_flow.py          # Bộ điều khiển Google Flow (Crop modal, đa hồ sơ song song, Quota failover) & Gemini Web/API/Mock
-    ├── speech_qc.py            # AI Acoustic/ASR QC kiểm tra clip câm/lệch giọng/trôi voiceprint & tự quay lại tối đa 3 lần
-    ├── queue_service.py        # StudioQueue hàng đợi qua đêm, DiskGuard, NetWatch tự chờ mạng & dọn file tạm
-    ├── dramaturgy.py           # Biên kịch điện ảnh, Ngân sách cảnh 8s, Khóa giọng Bắc/Nam, Linter Xưng hô, Né lỗi chính sách & Trục 180°
-    ├── postprod.py             # Hậu kỳ FFmpeg (NVENC/libx264), Nhạc nền đa nhạc cụ (Pad + FM Rhodes + Karplus-Strong + Reverb)
-    ├── film_service.py         # Động cơ sản xuất Phim Lẻ A–Z (5 giai đoạn song song + Batch regen)
-    ├── series_service.py       # Động cơ Phim Bộ Nhiều Tập (Kho nhân vật & Voiceprint chung, "Tập trước...", Cliffhanger)
-    ├── server.py               # Máy chủ Starlette ASGI + REST API + SSE `/api/events` + Bảo vệ đường dẫn Media
-    └── web/                    # Giao diện SPA Tiếng Việt phong cách 3D "Chưởng Thiên Huyền Lục"
-        ├── index.html
-        ├── style.css
-        └── app.js
+    ├── config.py               # Cấu hình: APP_NAME="Muse Studio", APP_VERSION="1.12.0", MUSE_URL="https://muse.ai/"
+    ├── events.py               # EventHub đa luồng + bất đồng bộ SSE thời gian thực
+    ├── db.py                   # Cơ sở dữ liệu SQLite WAL đa bảng (films, series, travel, specialty, proxies, media_library)
+    ├── browser.py              # AccountBrowser: Playwright persistent context tại data/profiles/<acc_id>, patch Preferences
+    ├── muse.py                 # MusePage: điều khiển muse.ai (composer root, ask, ask_json, generate_image, generate_video, mock)
+    ├── film_service.py         # Động cơ sản xuất Phim Lẻ A–Z & Phim Bộ kết nối MusePage
+    ├── series_service.py       # Động cơ Phim Bộ Nhiều Tập (Kho nhân vật chung 00_nhan_vat_dao_cu, cliffhanger)
+    ├── travel_service.py       # Động cơ Hành Trình & Du Lịch (Destination Bible, Quả cầu 3D tọa độ, YouTube Package)
+    ├── specialty_studios.py    # Động cơ Chiến Sử, Nông Trại & Bán Hàng Shopee/TikTok
+    ├── proxy_manager.py        # ProxyManager: đo độ trễ latency socket, xoay vòng proxy, cấp cờ Chrome
+    ├── postprod.py             # Hậu kỳ FFmpeg (NVENC/libx264), Nhạc nền Pad+FM, chuẩn hóa LUFS
+    ├── server.py               # Máy chủ Starlette ASGI + REST API + SSE + Giao diện bóc tách gốc
+    └── web/                    # Bộ giao diện gốc bóc tách hoàn chỉnh từ binary:
+        ├── index.html          # SPA 10 tab điều hướng mở khóa hoàn toàn
+        ├── style.css           # Bố cục chuẩn Muse Studio
+        ├── theme.css           # Giao diện Dark/Light & hiệu ứng
+        ├── travel.css / travel.js   # Module Hành Trình & Du Lịch
+        ├── war.css / war.js         # Module Chiến Sử & Phim tài liệu voice
+        ├── farm.css / farm.js       # Module Nông Thôn & Ẩm Thực Chữa Lành
+        ├── dub.js                   # Module Lồng Tiếng Chuyên Nghiệp
+        ├── app.js                   # Điều khiển trung tâm SPA
+        └── i18n*.js                 # Bộ đa ngôn ngữ Tiếng Việt / Tiếng Anh
 ```
 
 ---
 
-## 2. Cài Đặt & Khởi Chạy Nhanh
+## 2. 10 Phân Khu Chức Năng Trên Giao Diện
 
-### Yêu cầu môi trường
+1. **Hành Trình (`war`):**
+   - Làm phim tài liệu du lịch từ voice MP3 hoặc kịch bản.
+   - Thiết lập Destination Bible (tọa độ, khí hậu, phong tục).
+   - Dựng phân cảnh B-Roll National Geographic (Flycam, Đời sống, Cảnh quan).
+   - Quả cầu 3D định vị xoay theo tọa độ địa lý.
+   - Xuất trọn gói YouTube Packaging: 5 tiêu đề kích thích nhấp chuột, mốc thời gian chương, thẻ SEO và prompt Thumbnail.
+2. **Làm Phim (`film`):**
+   - Phim lẻ kịch tính, hoạt hình 3D, short drama dọc 9:16 hoặc 16:9 điện ảnh.
+   - Phim bộ nhiều tập dùng chung kho nhân vật và đạo cụ.
+   - Khóa giọng Bắc / Nam, kiểm soát trục 180°, linter xưng hô chuẩn mực.
+3. **Studio Tự Do (`studio`):**
+   - Sinh ảnh tĩnh, sinh video clip ngắn 8s, chuyển ảnh sang video (Image-to-Video).
+   - Quản lý tác vụ đơn lẻ, thử nghiệm prompt trực tiếp.
+4. **Bán Hàng Shopee / TikTok (`aff`):**
+   - Tự động bóc tách thông tin sản phẩm từ link Shopee/TikTok Shop.
+   - Tạo video review giới thiệu công năng, kích thích mua sắm với tỷ lệ chuyển đổi cao.
+   - Xuất sẵn caption và hashtag tối ưu SEO.
+5. **Lồng Tiếng (`dub`):**
+   - Biên tập danh sách nhân vật, điều phối giọng đọc theo từng câu thoại.
+   - Kho giọng đọc đa dạng: Bắc/Nam, Nam/Nữ, già/trẻ.
+6. **Phụ Đề (`srt`):**
+   - Tạo, chỉnh sửa và đồng bộ phụ đề chuẩn thời gian `.SRT`.
+   - Tùy chọn đốt phụ đề trực tiếp vào video (Burn-in RGBA).
+7. **Thư Viện Media (`library`):**
+   - Quản lý tập trung toàn bộ video MP4, ảnh PNG và âm thanh WAV thành phẩm.
+   - Tích hợp trình phát video trực tiếp, kiểm tra dung lượng và 1-click mở thư mục trên File Explorer.
+8. **Tài Khoản Muse (`accounts`):**
+   - Quản lý đa tài khoản Meta Muse (`https://muse.ai/`).
+   - Mỗi tài khoản chạy trong một profile Chromium riêng biệt tại `data/profiles/<id>`.
+   - Cơ chế tự động patch `Default/Preferences` ngăn chặn thông báo khôi phục trang khi tắt ứng dụng.
+   - Hỗ trợ chạy ẩn (`offscreen: -32000,-32000`) hoặc hiện cửa sổ trình duyệt thật để đăng nhập.
+9. **Proxy & Định Tuyến (`proxies`):**
+   - Thêm proxy HTTP / HTTPS / SOCKS5 kèm xác thực tài khoản.
+   - Đo độ trễ (latency ping test) từng proxy hoặc toàn bộ danh sách.
+   - Tự động xoay vòng proxy khỏe mạnh để tránh bị giới hạn IP.
+10. **Cài Đặt & Nhật Ký Trực Tiếp (`settings`):**
+    - Điều chỉnh cấu hình máy chủ, số luồng xử lý song song, mức âm lượng LUFS.
+    - Xem luồng nhật ký sự kiện trực tiếp (SSE) và dọn dẹp bộ nhớ tạm an toàn.
+
+---
+
+## 3. Bản Quyền & Zero DRM
+
+- Hệ thống được cấu hình mặc định ở trạng thái: **"Bản Thương Mại Vĩnh Viễn · Mở Khóa Đầy Đủ"**.
+- Không giới hạn số lượng tài khoản Muse, không giới hạn luồng xử lý, không giới hạn tính năng.
+- Không yêu cầu kích hoạt qua internet hay kết nối máy chủ bản quyền bên thứ ba.
+
+---
+
+## 4. Hướng Dẫn Khởi Chạy
+
+### Cài đặt môi trường
 - **Python 3.11+**
-- **Node.js 18+ (`npx`)** *(chỉ bắt buộc khi dùng chế độ kết nối trình duyệt thật `Chrome DevTools MCP`)*
 - **Google Chrome** hoặc **Microsoft Edge** trên Windows
 
-### Cài đặt thư viện
 ```powershell
-cd "flow_film_studio"
+cd "c:\Users\Admin\Desktop\clone app\flow_film_studio"
 pip install -r requirements.txt
+playwright install chromium
 ```
 
-### Khởi chạy giao diện Studio
-- **Cách 1 (Khuyên dùng trên Windows):** Nhấp đúp `run_studio.bat`
-- **Cách 2 (Dòng lệnh chuẩn):**
+### Khởi chạy ứng dụng
+- **Chế độ bình thường:**
   ```powershell
   python main.py
   ```
-- **Chạy thử nghiệm chế độ Mô Phỏng Offline (`Mock`) không cần trình duyệt:**
+- **Chế độ Mô Phỏng Offline (Mock Test — không cần mạng):**
   ```powershell
   python main.py --mock
   ```
-- **Chạy máy chủ Headless (không tự mở cửa sổ UI):**
+- **Chạy máy chủ Headless (không tự bật cửa sổ trình duyệt):**
   ```powershell
-  python main.py --host 127.0.0.1 --port 8877 --no-ui --mock
+  python main.py --host 127.0.0.1 --port 8877 --no-ui
   ```
 
----
-
-## 3. Kết Nối Chrome DevTools MCP Với Google Flow
-
-Trong giao diện Studio, mở phân khu **⚡ Google Flow · Chrome DevTools MCP** và thực hiện 3 bước trực quan:
-
-1. **Bấm `"1. Mở Chrome Đăng Nhập Google Flow"`**:
-   - Studio khởi chạy Chrome với hồ sơ riêng tại `data/chrome_profile` và cổng gỡ lỗi `--remote-debugging-port=9222`, mở sẵn `https://labs.google/fx/tools/flow` và `https://gemini.google.com/app`.
-   - **Lưu ý bảo mật:** Bạn tự đăng nhập tài khoản Google của mình trực tiếp trên cửa sổ Chrome vừa mở. Nếu gặp màn hình đăng nhập hoặc xác minh tài khoản, Studio sẽ dừng an toàn (`FlowAuthRequiredError`) và nhắc bạn hoàn tất thủ công trên trình duyệt — tuyệt đối không tự ý vượt qua hay can thiệp bước xác thực.
-2. **Bấm `"2. Kết Nối Chrome DevTools MCP"`**:
-   - Studio khởi chạy tiến trình `npx -y chrome-devtools-mcp@latest --browserUrl http://127.0.0.1:9222` qua chuẩn MCP JSON-RPC 2.0 và kiểm tra danh sách tab đang mở.
-3. **Bấm `"3. Quét Snapshot Trang Flow (UID Inspector)"`**:
-   - Đọc trực tiếp cây Accessibility (`uid`, `role`, `name`) trên trang Google Flow để xác minh các nút tạo dự án, tải ảnh tham chiếu (Ingredients), nhập prompt và nút Generate hoạt động chính xác.
-   - Nếu Google Labs cập nhật nhãn giao diện, bạn có thể sửa ngay bảng **`flow_selectors`** trên giao diện và bấm **Lưu Bộ Chọn Flow** mà không cần chỉnh code.
+Mở trình duyệt truy cập: `http://127.0.0.1:8877` để bắt đầu sáng tạo!
 
 ---
 
-## 4. Hướng Dẫn Sản Xuất Phim Lẻ A–Z (`Làm Phim Lẻ A–Z`)
+## 5. Động Cơ Bổ Trợ Phần Cứng & Dữ Liệu Địa Lý (Sprint 3)
 
-1. Nhập **Tên phim**, **Ý tưởng cốt truyện**, chọn **Thời lượng**, **Tỷ lệ khung hình** (`16:9` Điện ảnh Ngang hoặc `9:16` Short Drama Dọc), **Độ phân giải** (`720p` / `1080p Full HD`), **Phong cách hình ảnh**, **Khóa giọng vùng miền** (`Miền Nam` / `Miền Trung (Huế)` / `Miền Bắc`), bật/tắt **⚡ Cold Open Hook 3s**, **Đốt phụ đề (Burn-in Subtitles)**, **Cắt gọn nhịp thoại (Tight Cut)**, chỉnh **Tốc độ nhịp phim Drama (`1.00x–1.20x`)** và **Tâm trạng nhạc nền BGM**.
-2. Bấm **🎬 Tạo Dự Án Phim Lẻ**, sau đó bấm **⚡ Sản Xuất Trọn Gói A–Z** (hoặc bấm từng bước trên thanh tiến độ 5 giai đoạn):
-   - **Bước 1 — Kịch bản & Xưng hô (`script`):** Tính ngân sách cảnh 8 giây, phân vai giọng nói tương phản cao độ/âm sắc cho nhân vật trùng giới tính & độ tuổi, lập **Bảng Xưng Hô Khóa Cứng** (`anh/em`, `ta/ngươi`, `con/bác`...), kiểm lỗi xưng hô trong từng câu thoại và khóa trục 180° (`Trái` / `Phải`).
-   - **Bước 2 — Nhân vật & Đạo cụ (`refs`):** Sinh ảnh chân dung tham chiếu nhân vật và ảnh đạo cụ chuẩn để nạp làm Ingredients đồng nhất ngoại hình (hoặc bấm **📤 Tải ảnh** để dùng ảnh PNG/JPG riêng của bạn cho từng nhân vật/đạo cụ).
-   - **Bước 3 — Khung hình đầu (`frames`):** Sinh Opening Frame cho từng cảnh với bố cục nhân vật đúng phía Trái/Phải đã khóa.
-   - **Bước 4 — Clip thoại Veo (`clips`):** Quay clip 8 giây song song qua đa hồ sơ Chrome (tự xác nhận popup `Crop and Save`, dọn chip cũ, luân chuyển tài khoản khi cạn hạn mức/rate-limit, và dùng **AI Nghe Kiểm Tra Thoại (`speech_qc.py`)** tự quay lại tối đa 3 lần nếu clip bị câm hoặc lệch giọng).
-   - **Bước 5 — Dựng phim (`render`):** Trích Cold Open Hook theo thời điểm bắt đầu thoại, chèn thẻ tiêu đề điện ảnh, dùng **🎵 Nhạc MP3/WAV riêng** hoặc nhạc nền đa nhạc cụ (**Pad + FM Rhodes + Karplus-Strong + Reverb** có audio ducking & `-16 LUFS`), dìm thoại nhiễu ở cảnh không thoại, tùy chọn đốt phụ đề RGBA & Tight Cut, và xuất file `.MP4` + `.SRT` kèm nút **📂 Mở Thư Mục**.
-3. Trên lưới **Storyboard**, bạn có thể lọc cảnh (`Tất cả` / `Thiếu ảnh` / `Thiếu clip` / `Có thoại`), xem huy hiệu điểm **🎙 QC**, chọn hàng loạt cảnh lỗi/thiếu để bấm **✨ AI Sửa Né Lỗi & Quay Lại** hoặc **🔄 Quay Lại Đã Chọn**, hoặc nạp nhiều ý tưởng vào **📥 Hàng Đợi Qua Đêm (`StudioQueue`)** tự giám sát ổ đĩa (`DiskGuard`) & mạng (`NetWatch`).
+- **Nhận Diện Giọng Nói Offline (sherpa-onnx ASR):**
+  - Mô hình Zipformer tiếng Việt (`sherpa-onnx-zipformer-vi-int8`) và Silero VAD với cơ chế fallback tự động theo phổ năng lượng.
+  - Endpoint: `GET /api/asr/status`, `POST /api/asr/transcribe`
+- **Nâng Cấp Video AI 1440p / 4K (Real-ESRGAN Vulkan):**
+  - **Phim người đóng (Live-Action):** Bắt buộc dùng profile **`cinema_live_action`** trong `studio/upscale.py` (kết hợp Lanczos tự nhiên + unsharp tinh tế; **CẤM TUYỆT ĐỐI dùng `realesr-animevideov3` cho phim người đóng** vì gây bệt da nhựa). Mô hình `realesr-animevideov3` chỉ dành riêng cho phim hoạt hình 2D/3D.
+  - Endpoint: `GET /api/upscale/status`, `POST /api/upscale/run`
+- **Ảnh Tư Liệu Thực Địa (Wikimedia Commons & Openverse):**
+  - Tự động lọc ảnh phong cảnh thực tế phân giải cao, loại trừ bản đồ biểu đồ, tuân thủ giấy phép CC/Public Domain.
+  - Endpoint: `GET /api/wikiref/search`
+- **Quả Cầu Địa Cầu 3D Thủ Tục (3D NumPy Globe):**
+  - Chiếu trực giao cầu từ ranh giới Natural Earth 50m (`countries-50m.json`), nội suy camera `_slerp`, định vị tọa độ DMS và xuất MP4 0 credit.
 
-> **Bảo mật Localhost:** Máy chủ xác thực `Host` cục bộ (`127.0.0.1`/`localhost`/`::1`), chặn yêu cầu CSRF cross-origin, che khóa `gemini_api_key` khi trả về UI/API và chỉ phục vụ media hợp lệ trong `OUTPUT_DIR`.
-
----
-
-## 5. Hướng Dẫn Sản Xuất Phim Bộ Nhiều Tập (`Phim Bộ Nhiều Tập`)
-
-1. Chuyển sang phân khu **🏮 Phim Bộ Nhiều Tập**, nhập **Ý tưởng xuyên suốt**, **Số tập**, **Thời lượng mỗi tập**, và (tùy chọn) điền đề cương tóm tắt riêng cho từng tập.
-2. Bấm **⚡ Làm Cả Bộ Tự Động**:
-   - **Series Bible:** Thiết lập câu hỏi kịch tính trung tâm, dàn nhân vật cố định, đạo cụ định danh, bảng xưng hô toàn bộ phim và kịch bản các tập — mỗi tập đều kết thúc bằng một **Cliffhanger Hook** gay cấn.
-   - **Kho Nhân Vật & Đạo Cụ Chung (`output/<series_slug>/00_nhan_vat_dao_cu/`):** Sinh bộ ảnh tham chiếu chuẩn một lần duy nhất và tái sử dụng xuyên suốt mọi tập phim để nhân vật không bao giờ bị đổi mặt hay trang phục.
-   - **Liên kết liên tập tự động:** Từ Tập 2 trở đi, hệ thống tự động trích các cảnh cao trào cuối Tập trước để dựng đoạn mở đầu **"Tập trước…"** và gắn thẻ kết **"Đón xem Tập tiếp theo…"** ở cuối tập.
-3. Trên mỗi thẻ tập phim, bấm **🎬 Mở Storyboard Tập N** để chuyển thẳng vào bảng phân cảnh chi tiết của tập đó, xem trước video hoặc tinh chỉnh từng khung hình.
-
----
-
-## 6. Kiểm Thử Tự Động
-
-Chạy toàn bộ bộ kiểm thử đơn vị và tích hợp đầu-cuối (Dramaturgy, Hậu kỳ NumPy/Pillow/FFmpeg, MCP Client & Máy chủ E2E):
-
-```powershell
-pytest -q
-```

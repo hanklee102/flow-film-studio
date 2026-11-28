@@ -1,0 +1,4825 @@
+[
+  {
+    "shot_num": 1,
+    "clip_file": "01_shot.mp4",
+    "expected_speaker": "Vanessa",
+    "expected_text": "Tomorrow, I'll be Mrs. Carter. And after that, everything Ethan owns will slowly become mine. The mansion, the company, every single dollar.",
+    "spoken_text": "Tomorrow I'll be Mrs. Carter and after that everything Ethan Owens will slowly become mine. The mansion, the company, every single dollar.",
+    "words_count": 22,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Tomorrow",
+        "start": 0.0,
+        "end": 0.8,
+        "probability": 0.87
+      },
+      {
+        "word": "I'll",
+        "start": 0.8,
+        "end": 1.22,
+        "probability": 0.72
+      },
+      {
+        "word": "be",
+        "start": 1.22,
+        "end": 1.36,
+        "probability": 0.99
+      },
+      {
+        "word": "Mrs.",
+        "start": 1.36,
+        "end": 1.58,
+        "probability": 0.87
+      },
+      {
+        "word": "Carter",
+        "start": 1.72,
+        "end": 2.02,
+        "probability": 0.94
+      },
+      {
+        "word": "and",
+        "start": 2.02,
+        "end": 2.68,
+        "probability": 0.35
+      },
+      {
+        "word": "after",
+        "start": 2.68,
+        "end": 2.88,
+        "probability": 0.99
+      },
+      {
+        "word": "that",
+        "start": 2.88,
+        "end": 3.2,
+        "probability": 1.0
+      },
+      {
+        "word": "everything",
+        "start": 3.2,
+        "end": 3.6,
+        "probability": 0.85
+      },
+      {
+        "word": "Ethan",
+        "start": 3.6,
+        "end": 4.02,
+        "probability": 0.73
+      },
+      {
+        "word": "Owens",
+        "start": 4.02,
+        "end": 4.38,
+        "probability": 0.74
+      },
+      {
+        "word": "will",
+        "start": 4.38,
+        "end": 4.62,
+        "probability": 1.0
+      },
+      {
+        "word": "slowly",
+        "start": 4.62,
+        "end": 4.92,
+        "probability": 1.0
+      },
+      {
+        "word": "become",
+        "start": 4.92,
+        "end": 5.24,
+        "probability": 0.99
+      },
+      {
+        "word": "mine.",
+        "start": 5.24,
+        "end": 5.76,
+        "probability": 0.97
+      },
+      {
+        "word": "The",
+        "start": 6.0,
+        "end": 6.04,
+        "probability": 0.88
+      },
+      {
+        "word": "mansion,",
+        "start": 6.04,
+        "end": 6.4,
+        "probability": 0.86
+      },
+      {
+        "word": "the",
+        "start": 6.66,
+        "end": 6.72,
+        "probability": 0.99
+      },
+      {
+        "word": "company,",
+        "start": 6.72,
+        "end": 7.1,
+        "probability": 1.0
+      },
+      {
+        "word": "every",
+        "start": 7.28,
+        "end": 7.5,
+        "probability": 0.97
+      },
+      {
+        "word": "single",
+        "start": 7.5,
+        "end": 7.78,
+        "probability": 0.99
+      },
+      {
+        "word": "dollar.",
+        "start": 7.78,
+        "end": 8.0,
+        "probability": 0.96
+      }
+    ]
+  },
+  {
+    "shot_num": 2,
+    "clip_file": "02_shot.mp4",
+    "expected_speaker": "Daniel, Vanessa",
+    "expected_text": "You sound pretty confident. What if he asks you to sign a prenup? Please. That man trusts me more than he trusts himself. I've spent two years making sure of that.",
+    "spoken_text": "You sound pretty confident. What if he asks you to sign a pre-nup? Please, that man trusts me more than he trusts himself. I've spent two years making sure of that.",
+    "words_count": 32,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.0,
+        "end": 0.42,
+        "probability": 0.81
+      },
+      {
+        "word": "sound",
+        "start": 0.42,
+        "end": 0.62,
+        "probability": 0.99
+      },
+      {
+        "word": "pretty",
+        "start": 0.62,
+        "end": 0.82,
+        "probability": 1.0
+      },
+      {
+        "word": "confident.",
+        "start": 0.82,
+        "end": 1.24,
+        "probability": 0.99
+      },
+      {
+        "word": "What",
+        "start": 1.74,
+        "end": 1.82,
+        "probability": 0.95
+      },
+      {
+        "word": "if",
+        "start": 1.82,
+        "end": 1.92,
+        "probability": 0.95
+      },
+      {
+        "word": "he",
+        "start": 1.92,
+        "end": 2.04,
+        "probability": 0.99
+      },
+      {
+        "word": "asks",
+        "start": 2.04,
+        "end": 2.2,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 2.2,
+        "end": 2.42,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 2.42,
+        "end": 2.52,
+        "probability": 1.0
+      },
+      {
+        "word": "sign",
+        "start": 2.52,
+        "end": 2.68,
+        "probability": 1.0
+      },
+      {
+        "word": "a",
+        "start": 2.68,
+        "end": 2.88,
+        "probability": 0.98
+      },
+      {
+        "word": "pre",
+        "start": 2.88,
+        "end": 2.98,
+        "probability": 0.78
+      },
+      {
+        "word": "-nup?",
+        "start": 2.98,
+        "end": 3.24,
+        "probability": 0.74
+      },
+      {
+        "word": "Please,",
+        "start": 3.72,
+        "end": 4.12,
+        "probability": 0.84
+      },
+      {
+        "word": "that",
+        "start": 4.76,
+        "end": 4.88,
+        "probability": 0.97
+      },
+      {
+        "word": "man",
+        "start": 4.88,
+        "end": 5.1,
+        "probability": 0.95
+      },
+      {
+        "word": "trusts",
+        "start": 5.1,
+        "end": 5.34,
+        "probability": 0.79
+      },
+      {
+        "word": "me",
+        "start": 5.34,
+        "end": 5.52,
+        "probability": 1.0
+      },
+      {
+        "word": "more",
+        "start": 5.52,
+        "end": 5.68,
+        "probability": 1.0
+      },
+      {
+        "word": "than",
+        "start": 5.68,
+        "end": 5.82,
+        "probability": 1.0
+      },
+      {
+        "word": "he",
+        "start": 5.82,
+        "end": 5.9,
+        "probability": 1.0
+      },
+      {
+        "word": "trusts",
+        "start": 5.9,
+        "end": 6.06,
+        "probability": 0.99
+      },
+      {
+        "word": "himself.",
+        "start": 6.06,
+        "end": 6.4,
+        "probability": 0.99
+      },
+      {
+        "word": "I've",
+        "start": 6.6,
+        "end": 6.64,
+        "probability": 0.96
+      },
+      {
+        "word": "spent",
+        "start": 6.64,
+        "end": 6.8,
+        "probability": 0.99
+      },
+      {
+        "word": "two",
+        "start": 6.8,
+        "end": 7.02,
+        "probability": 0.89
+      },
+      {
+        "word": "years",
+        "start": 7.02,
+        "end": 7.26,
+        "probability": 1.0
+      },
+      {
+        "word": "making",
+        "start": 7.26,
+        "end": 7.5,
+        "probability": 0.99
+      },
+      {
+        "word": "sure",
+        "start": 7.5,
+        "end": 7.76,
+        "probability": 1.0
+      },
+      {
+        "word": "of",
+        "start": 7.76,
+        "end": 7.92,
+        "probability": 1.0
+      },
+      {
+        "word": "that.",
+        "start": 7.92,
+        "end": 8.0,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 3,
+    "clip_file": "03_shot.mp4",
+    "expected_speaker": "Daniel, Vanessa",
+    "expected_text": "And what happens to me once you're married? You get your share, darling. Once we take control of his assets, I'll divorce him. Then you and I disappear together.",
+    "spoken_text": "And what happens to me once you're married? You get your share darling. Once we take control of his assets, I'll divorce him. Then you and I disappear together.",
+    "words_count": 29,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "And",
+        "start": 0.0,
+        "end": 0.46,
+        "probability": 0.45
+      },
+      {
+        "word": "what",
+        "start": 0.46,
+        "end": 0.64,
+        "probability": 0.99
+      },
+      {
+        "word": "happens",
+        "start": 0.64,
+        "end": 0.88,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 0.88,
+        "end": 1.08,
+        "probability": 1.0
+      },
+      {
+        "word": "me",
+        "start": 1.08,
+        "end": 1.24,
+        "probability": 0.99
+      },
+      {
+        "word": "once",
+        "start": 1.24,
+        "end": 1.44,
+        "probability": 0.94
+      },
+      {
+        "word": "you're",
+        "start": 1.44,
+        "end": 1.62,
+        "probability": 0.97
+      },
+      {
+        "word": "married?",
+        "start": 1.62,
+        "end": 2.1,
+        "probability": 1.0
+      },
+      {
+        "word": "You",
+        "start": 3.48,
+        "end": 3.58,
+        "probability": 0.93
+      },
+      {
+        "word": "get",
+        "start": 3.58,
+        "end": 3.74,
+        "probability": 0.99
+      },
+      {
+        "word": "your",
+        "start": 3.74,
+        "end": 4.02,
+        "probability": 0.99
+      },
+      {
+        "word": "share",
+        "start": 4.02,
+        "end": 4.22,
+        "probability": 0.73
+      },
+      {
+        "word": "darling.",
+        "start": 4.22,
+        "end": 4.62,
+        "probability": 0.8
+      },
+      {
+        "word": "Once",
+        "start": 5.52,
+        "end": 5.66,
+        "probability": 0.98
+      },
+      {
+        "word": "we",
+        "start": 5.66,
+        "end": 5.82,
+        "probability": 1.0
+      },
+      {
+        "word": "take",
+        "start": 5.82,
+        "end": 6.0,
+        "probability": 1.0
+      },
+      {
+        "word": "control",
+        "start": 6.0,
+        "end": 6.28,
+        "probability": 1.0
+      },
+      {
+        "word": "of",
+        "start": 6.28,
+        "end": 6.44,
+        "probability": 1.0
+      },
+      {
+        "word": "his",
+        "start": 6.44,
+        "end": 6.64,
+        "probability": 0.99
+      },
+      {
+        "word": "assets,",
+        "start": 6.64,
+        "end": 7.02,
+        "probability": 0.99
+      },
+      {
+        "word": "I'll",
+        "start": 7.4,
+        "end": 7.54,
+        "probability": 0.98
+      },
+      {
+        "word": "divorce",
+        "start": 7.54,
+        "end": 7.78,
+        "probability": 0.96
+      },
+      {
+        "word": "him.",
+        "start": 7.78,
+        "end": 8.3,
+        "probability": 1.0
+      },
+      {
+        "word": "Then",
+        "start": 8.62,
+        "end": 8.78,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 8.78,
+        "end": 8.9,
+        "probability": 0.97
+      },
+      {
+        "word": "and",
+        "start": 8.9,
+        "end": 9.04,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 9.04,
+        "end": 9.16,
+        "probability": 1.0
+      },
+      {
+        "word": "disappear",
+        "start": 9.16,
+        "end": 9.52,
+        "probability": 0.9
+      },
+      {
+        "word": "together.",
+        "start": 9.52,
+        "end": 9.9,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 4,
+    "clip_file": "04_shot.mp4",
+    "expected_speaker": "Daniel, Vanessa",
+    "expected_text": "Do you actually love him? I love his bank account. Isn't that romantic enough?",
+    "spoken_text": "Do you actually love him? I love his bank account. Isn't that romantic enough?",
+    "words_count": 14,
+    "duration_sec": 6.02,
+    "words": [
+      {
+        "word": "Do",
+        "start": 0.0,
+        "end": 0.76,
+        "probability": 0.8
+      },
+      {
+        "word": "you",
+        "start": 0.76,
+        "end": 1.04,
+        "probability": 0.99
+      },
+      {
+        "word": "actually",
+        "start": 1.04,
+        "end": 1.24,
+        "probability": 0.98
+      },
+      {
+        "word": "love",
+        "start": 1.24,
+        "end": 1.56,
+        "probability": 0.99
+      },
+      {
+        "word": "him?",
+        "start": 1.56,
+        "end": 2.32,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 3.14,
+        "end": 3.7,
+        "probability": 0.38
+      },
+      {
+        "word": "love",
+        "start": 3.7,
+        "end": 3.86,
+        "probability": 0.97
+      },
+      {
+        "word": "his",
+        "start": 3.86,
+        "end": 4.06,
+        "probability": 1.0
+      },
+      {
+        "word": "bank",
+        "start": 4.06,
+        "end": 4.28,
+        "probability": 0.98
+      },
+      {
+        "word": "account.",
+        "start": 4.28,
+        "end": 4.62,
+        "probability": 1.0
+      },
+      {
+        "word": "Isn't",
+        "start": 4.8,
+        "end": 4.9,
+        "probability": 0.98
+      },
+      {
+        "word": "that",
+        "start": 4.9,
+        "end": 5.12,
+        "probability": 1.0
+      },
+      {
+        "word": "romantic",
+        "start": 5.12,
+        "end": 5.46,
+        "probability": 0.99
+      },
+      {
+        "word": "enough?",
+        "start": 5.46,
+        "end": 5.92,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 5,
+    "clip_file": "05_shot.mp4",
+    "expected_speaker": "Ethan",
+    "expected_text": "Sarah, bring the documents to the chapel. All of them. And don't tell anyone.",
+    "spoken_text": "Sarah bring the documents to the chapel, all of them.",
+    "words_count": 10,
+    "duration_sec": 6.02,
+    "words": [
+      {
+        "word": "Sarah",
+        "start": 3.26,
+        "end": 3.7,
+        "probability": 0.86
+      },
+      {
+        "word": "bring",
+        "start": 3.7,
+        "end": 3.92,
+        "probability": 0.54
+      },
+      {
+        "word": "the",
+        "start": 3.92,
+        "end": 4.04,
+        "probability": 0.98
+      },
+      {
+        "word": "documents",
+        "start": 4.04,
+        "end": 4.26,
+        "probability": 0.97
+      },
+      {
+        "word": "to",
+        "start": 4.26,
+        "end": 4.48,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 4.48,
+        "end": 4.56,
+        "probability": 1.0
+      },
+      {
+        "word": "chapel,",
+        "start": 4.56,
+        "end": 4.94,
+        "probability": 0.98
+      },
+      {
+        "word": "all",
+        "start": 5.6,
+        "end": 5.64,
+        "probability": 0.99
+      },
+      {
+        "word": "of",
+        "start": 5.64,
+        "end": 5.78,
+        "probability": 1.0
+      },
+      {
+        "word": "them.",
+        "start": 5.78,
+        "end": 5.98,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 6,
+    "clip_file": "06_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "Baby, you look nervous. Are you okay? I'm perfect. Actually, I have a little surprise for you.",
+    "spoken_text": "Baby, you look nervous. Are you okay? I'm perfect. Actually, I have a little surprise for you.",
+    "words_count": 17,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Baby,",
+        "start": 1.44,
+        "end": 2.08,
+        "probability": 0.63
+      },
+      {
+        "word": "you",
+        "start": 2.16,
+        "end": 2.28,
+        "probability": 0.98
+      },
+      {
+        "word": "look",
+        "start": 2.28,
+        "end": 2.48,
+        "probability": 0.92
+      },
+      {
+        "word": "nervous.",
+        "start": 2.48,
+        "end": 2.96,
+        "probability": 1.0
+      },
+      {
+        "word": "Are",
+        "start": 3.34,
+        "end": 3.38,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 3.38,
+        "end": 3.44,
+        "probability": 1.0
+      },
+      {
+        "word": "okay?",
+        "start": 3.44,
+        "end": 3.82,
+        "probability": 0.83
+      },
+      {
+        "word": "I'm",
+        "start": 5.22,
+        "end": 5.54,
+        "probability": 0.96
+      },
+      {
+        "word": "perfect.",
+        "start": 5.54,
+        "end": 5.98,
+        "probability": 0.99
+      },
+      {
+        "word": "Actually,",
+        "start": 7.44,
+        "end": 7.8,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 8.0,
+        "end": 8.04,
+        "probability": 1.0
+      },
+      {
+        "word": "have",
+        "start": 8.04,
+        "end": 8.22,
+        "probability": 1.0
+      },
+      {
+        "word": "a",
+        "start": 8.22,
+        "end": 8.3,
+        "probability": 1.0
+      },
+      {
+        "word": "little",
+        "start": 8.3,
+        "end": 8.46,
+        "probability": 1.0
+      },
+      {
+        "word": "surprise",
+        "start": 8.46,
+        "end": 8.84,
+        "probability": 1.0
+      },
+      {
+        "word": "for",
+        "start": 8.84,
+        "end": 9.06,
+        "probability": 1.0
+      },
+      {
+        "word": "you.",
+        "start": 9.06,
+        "end": 9.4,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 7,
+    "clip_file": "07_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "A surprise? Ethan, you're going to make me cry! I hope not. Sarah, would you come forward?",
+    "spoken_text": "The surprise? Ethan, you're going to make me cry. I hope not. Sarah, would you come forward?",
+    "words_count": 17,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "The",
+        "start": 0.0,
+        "end": 0.44,
+        "probability": 0.29
+      },
+      {
+        "word": "surprise?",
+        "start": 0.44,
+        "end": 1.06,
+        "probability": 0.99
+      },
+      {
+        "word": "Ethan,",
+        "start": 1.58,
+        "end": 1.9,
+        "probability": 0.86
+      },
+      {
+        "word": "you're",
+        "start": 2.08,
+        "end": 2.26,
+        "probability": 0.95
+      },
+      {
+        "word": "going",
+        "start": 2.26,
+        "end": 2.34,
+        "probability": 0.99
+      },
+      {
+        "word": "to",
+        "start": 2.34,
+        "end": 2.46,
+        "probability": 1.0
+      },
+      {
+        "word": "make",
+        "start": 2.46,
+        "end": 2.62,
+        "probability": 1.0
+      },
+      {
+        "word": "me",
+        "start": 2.62,
+        "end": 2.96,
+        "probability": 0.99
+      },
+      {
+        "word": "cry.",
+        "start": 2.96,
+        "end": 3.26,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 4.28,
+        "end": 4.84,
+        "probability": 0.91
+      },
+      {
+        "word": "hope",
+        "start": 4.84,
+        "end": 5.08,
+        "probability": 0.99
+      },
+      {
+        "word": "not.",
+        "start": 5.08,
+        "end": 5.94,
+        "probability": 1.0
+      },
+      {
+        "word": "Sarah,",
+        "start": 6.44,
+        "end": 6.62,
+        "probability": 0.78
+      },
+      {
+        "word": "would",
+        "start": 6.78,
+        "end": 6.82,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 6.82,
+        "end": 6.94,
+        "probability": 1.0
+      },
+      {
+        "word": "come",
+        "start": 6.94,
+        "end": 7.22,
+        "probability": 0.99
+      },
+      {
+        "word": "forward?",
+        "start": 7.22,
+        "end": 7.48,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 8,
+    "clip_file": "08_shot.mp4",
+    "expected_speaker": "Sarah",
+    "expected_text": "Miss Reed, before the ceremony continues, Mr. Carter would like you to review and sign this prenuptial agreement.",
+    "spoken_text": "Ms. Reed, before the ceremony continues, Mr. Carter would like you to review and sign this preneutral agreement.",
+    "words_count": 18,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Ms.",
+        "start": 0.0,
+        "end": 0.96,
+        "probability": 0.24
+      },
+      {
+        "word": "Reed,",
+        "start": 1.0,
+        "end": 1.3,
+        "probability": 0.46
+      },
+      {
+        "word": "before",
+        "start": 1.54,
+        "end": 1.7,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 1.7,
+        "end": 1.92,
+        "probability": 0.99
+      },
+      {
+        "word": "ceremony",
+        "start": 1.92,
+        "end": 2.18,
+        "probability": 0.99
+      },
+      {
+        "word": "continues,",
+        "start": 2.18,
+        "end": 2.8,
+        "probability": 1.0
+      },
+      {
+        "word": "Mr.",
+        "start": 3.04,
+        "end": 3.16,
+        "probability": 0.98
+      },
+      {
+        "word": "Carter",
+        "start": 3.3,
+        "end": 3.54,
+        "probability": 0.95
+      },
+      {
+        "word": "would",
+        "start": 3.54,
+        "end": 3.76,
+        "probability": 1.0
+      },
+      {
+        "word": "like",
+        "start": 3.76,
+        "end": 3.94,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 3.94,
+        "end": 4.1,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 4.1,
+        "end": 4.26,
+        "probability": 1.0
+      },
+      {
+        "word": "review",
+        "start": 4.26,
+        "end": 4.62,
+        "probability": 0.99
+      },
+      {
+        "word": "and",
+        "start": 4.62,
+        "end": 4.9,
+        "probability": 0.99
+      },
+      {
+        "word": "sign",
+        "start": 4.9,
+        "end": 5.18,
+        "probability": 0.99
+      },
+      {
+        "word": "this",
+        "start": 5.18,
+        "end": 5.46,
+        "probability": 0.99
+      },
+      {
+        "word": "preneutral",
+        "start": 5.46,
+        "end": 5.88,
+        "probability": 0.49
+      },
+      {
+        "word": "agreement.",
+        "start": 5.88,
+        "end": 6.36,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 9,
+    "clip_file": "09_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "A prenuptial agreement? Ethan, are you serious? On our wedding day? Why not? You told me a hundred times that money means nothing to you.",
+    "spoken_text": "A pre-nuptual agreement? Ethan, are you serious? On our wedding day? Why not? You told me a hundred times that money means nothing to you.",
+    "words_count": 26,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "A",
+        "start": 0.0,
+        "end": 0.4,
+        "probability": 0.59
+      },
+      {
+        "word": "pre",
+        "start": 0.4,
+        "end": 0.56,
+        "probability": 0.93
+      },
+      {
+        "word": "-nuptual",
+        "start": 0.56,
+        "end": 1.0,
+        "probability": 0.69
+      },
+      {
+        "word": "agreement?",
+        "start": 1.0,
+        "end": 1.42,
+        "probability": 0.99
+      },
+      {
+        "word": "Ethan,",
+        "start": 1.88,
+        "end": 2.02,
+        "probability": 0.94
+      },
+      {
+        "word": "are",
+        "start": 2.18,
+        "end": 2.2,
+        "probability": 0.98
+      },
+      {
+        "word": "you",
+        "start": 2.2,
+        "end": 2.4,
+        "probability": 1.0
+      },
+      {
+        "word": "serious?",
+        "start": 2.4,
+        "end": 2.8,
+        "probability": 0.99
+      },
+      {
+        "word": "On",
+        "start": 3.42,
+        "end": 3.54,
+        "probability": 0.92
+      },
+      {
+        "word": "our",
+        "start": 3.54,
+        "end": 3.74,
+        "probability": 0.98
+      },
+      {
+        "word": "wedding",
+        "start": 3.74,
+        "end": 3.94,
+        "probability": 0.94
+      },
+      {
+        "word": "day?",
+        "start": 3.94,
+        "end": 4.34,
+        "probability": 0.99
+      },
+      {
+        "word": "Why",
+        "start": 4.5,
+        "end": 4.66,
+        "probability": 0.93
+      },
+      {
+        "word": "not?",
+        "start": 4.66,
+        "end": 5.02,
+        "probability": 1.0
+      },
+      {
+        "word": "You",
+        "start": 5.18,
+        "end": 5.36,
+        "probability": 0.99
+      },
+      {
+        "word": "told",
+        "start": 5.36,
+        "end": 5.52,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 5.52,
+        "end": 5.72,
+        "probability": 1.0
+      },
+      {
+        "word": "a",
+        "start": 5.72,
+        "end": 5.82,
+        "probability": 0.9
+      },
+      {
+        "word": "hundred",
+        "start": 5.82,
+        "end": 6.0,
+        "probability": 0.98
+      },
+      {
+        "word": "times",
+        "start": 6.0,
+        "end": 6.4,
+        "probability": 1.0
+      },
+      {
+        "word": "that",
+        "start": 6.4,
+        "end": 6.66,
+        "probability": 0.97
+      },
+      {
+        "word": "money",
+        "start": 6.66,
+        "end": 6.88,
+        "probability": 0.96
+      },
+      {
+        "word": "means",
+        "start": 6.88,
+        "end": 7.14,
+        "probability": 0.99
+      },
+      {
+        "word": "nothing",
+        "start": 7.14,
+        "end": 7.42,
+        "probability": 0.9
+      },
+      {
+        "word": "to",
+        "start": 7.42,
+        "end": 7.72,
+        "probability": 1.0
+      },
+      {
+        "word": "you.",
+        "start": 7.72,
+        "end": 8.0,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 10,
+    "clip_file": "10_shot.mp4",
+    "expected_speaker": "Vanessa, Daniel",
+    "expected_text": "It doesn't! But this is humiliating! You're treating me like some kind of gold digger! Ethan, come on, man. Put the papers away. You're embarrassing her in front of everybody!",
+    "spoken_text": "It doesn't, but this is humiliating. You're treating me like some kind of gold digger. Ethan, come on, man. Put the papers away. You're embarrassing her in front of everybody.",
+    "words_count": 30,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "It",
+        "start": 0.0,
+        "end": 0.26,
+        "probability": 0.29
+      },
+      {
+        "word": "doesn't,",
+        "start": 0.26,
+        "end": 0.78,
+        "probability": 0.99
+      },
+      {
+        "word": "but",
+        "start": 1.0,
+        "end": 1.1,
+        "probability": 0.99
+      },
+      {
+        "word": "this",
+        "start": 1.1,
+        "end": 1.32,
+        "probability": 0.99
+      },
+      {
+        "word": "is",
+        "start": 1.32,
+        "end": 1.56,
+        "probability": 1.0
+      },
+      {
+        "word": "humiliating.",
+        "start": 1.56,
+        "end": 2.32,
+        "probability": 1.0
+      },
+      {
+        "word": "You're",
+        "start": 2.54,
+        "end": 2.7,
+        "probability": 0.95
+      },
+      {
+        "word": "treating",
+        "start": 2.7,
+        "end": 2.92,
+        "probability": 1.0
+      },
+      {
+        "word": "me",
+        "start": 2.92,
+        "end": 3.22,
+        "probability": 1.0
+      },
+      {
+        "word": "like",
+        "start": 3.22,
+        "end": 3.28,
+        "probability": 0.99
+      },
+      {
+        "word": "some",
+        "start": 3.28,
+        "end": 3.5,
+        "probability": 0.97
+      },
+      {
+        "word": "kind",
+        "start": 3.5,
+        "end": 3.68,
+        "probability": 0.98
+      },
+      {
+        "word": "of",
+        "start": 3.68,
+        "end": 3.82,
+        "probability": 1.0
+      },
+      {
+        "word": "gold",
+        "start": 3.82,
+        "end": 4.08,
+        "probability": 0.79
+      },
+      {
+        "word": "digger.",
+        "start": 4.08,
+        "end": 4.88,
+        "probability": 0.94
+      },
+      {
+        "word": "Ethan,",
+        "start": 5.2,
+        "end": 5.4,
+        "probability": 0.97
+      },
+      {
+        "word": "come",
+        "start": 5.46,
+        "end": 5.6,
+        "probability": 0.99
+      },
+      {
+        "word": "on,",
+        "start": 5.6,
+        "end": 5.86,
+        "probability": 1.0
+      },
+      {
+        "word": "man.",
+        "start": 6.28,
+        "end": 6.28,
+        "probability": 0.95
+      },
+      {
+        "word": "Put",
+        "start": 6.82,
+        "end": 6.88,
+        "probability": 0.93
+      },
+      {
+        "word": "the",
+        "start": 6.88,
+        "end": 7.02,
+        "probability": 0.99
+      },
+      {
+        "word": "papers",
+        "start": 7.02,
+        "end": 7.26,
+        "probability": 0.95
+      },
+      {
+        "word": "away.",
+        "start": 7.26,
+        "end": 7.58,
+        "probability": 1.0
+      },
+      {
+        "word": "You're",
+        "start": 7.76,
+        "end": 7.94,
+        "probability": 0.99
+      },
+      {
+        "word": "embarrassing",
+        "start": 7.94,
+        "end": 8.26,
+        "probability": 0.93
+      },
+      {
+        "word": "her",
+        "start": 8.26,
+        "end": 8.56,
+        "probability": 1.0
+      },
+      {
+        "word": "in",
+        "start": 8.56,
+        "end": 8.64,
+        "probability": 0.97
+      },
+      {
+        "word": "front",
+        "start": 8.64,
+        "end": 8.74,
+        "probability": 1.0
+      },
+      {
+        "word": "of",
+        "start": 8.74,
+        "end": 8.9,
+        "probability": 1.0
+      },
+      {
+        "word": "everybody.",
+        "start": 8.9,
+        "end": 9.18,
+        "probability": 0.98
+      }
+    ]
+  },
+  {
+    "shot_num": 11,
+    "clip_file": "11_shot.mp4",
+    "expected_speaker": "Ethan, Daniel, Ethan",
+    "expected_text": "Interesting, Daniel. I don't remember asking for your opinion about my marriage. I'm just trying to help! Then help by staying quiet.",
+    "spoken_text": "Interesting, Daniel. I don't remember asking for your opinion about my marriage. I'm just trying to help. Then help by staying quiet.",
+    "words_count": 22,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Interesting,",
+        "start": 0.6,
+        "end": 1.04,
+        "probability": 0.81
+      },
+      {
+        "word": "Daniel.",
+        "start": 1.3,
+        "end": 1.46,
+        "probability": 0.94
+      },
+      {
+        "word": "I",
+        "start": 1.9,
+        "end": 1.94,
+        "probability": 1.0
+      },
+      {
+        "word": "don't",
+        "start": 1.94,
+        "end": 2.12,
+        "probability": 0.99
+      },
+      {
+        "word": "remember",
+        "start": 2.12,
+        "end": 2.34,
+        "probability": 0.99
+      },
+      {
+        "word": "asking",
+        "start": 2.34,
+        "end": 2.6,
+        "probability": 0.99
+      },
+      {
+        "word": "for",
+        "start": 2.6,
+        "end": 2.82,
+        "probability": 0.89
+      },
+      {
+        "word": "your",
+        "start": 2.82,
+        "end": 2.96,
+        "probability": 0.98
+      },
+      {
+        "word": "opinion",
+        "start": 2.96,
+        "end": 3.18,
+        "probability": 0.99
+      },
+      {
+        "word": "about",
+        "start": 3.18,
+        "end": 3.4,
+        "probability": 0.99
+      },
+      {
+        "word": "my",
+        "start": 3.4,
+        "end": 3.56,
+        "probability": 1.0
+      },
+      {
+        "word": "marriage.",
+        "start": 3.56,
+        "end": 3.92,
+        "probability": 1.0
+      },
+      {
+        "word": "I'm",
+        "start": 4.46,
+        "end": 4.76,
+        "probability": 0.98
+      },
+      {
+        "word": "just",
+        "start": 4.76,
+        "end": 4.9,
+        "probability": 1.0
+      },
+      {
+        "word": "trying",
+        "start": 4.9,
+        "end": 5.08,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 5.08,
+        "end": 5.24,
+        "probability": 1.0
+      },
+      {
+        "word": "help.",
+        "start": 5.24,
+        "end": 5.62,
+        "probability": 0.96
+      },
+      {
+        "word": "Then",
+        "start": 6.86,
+        "end": 7.16,
+        "probability": 0.85
+      },
+      {
+        "word": "help",
+        "start": 7.16,
+        "end": 7.38,
+        "probability": 0.89
+      },
+      {
+        "word": "by",
+        "start": 7.38,
+        "end": 7.6,
+        "probability": 0.92
+      },
+      {
+        "word": "staying",
+        "start": 7.6,
+        "end": 7.82,
+        "probability": 0.98
+      },
+      {
+        "word": "quiet.",
+        "start": 7.82,
+        "end": 8.0,
+        "probability": 0.9
+      }
+    ]
+  },
+  {
+    "shot_num": 12,
+    "clip_file": "12_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "Fine! If this is what it takes to prove I love you, I'll sign it! There! Are you happy now? Can we finally get married? Almost. Sarah, would you read the final section?",
+    "spoken_text": "Fine, if this is what it takes to prove I love you, I'll sign it. There, are you happy now? Can we finally get married? Almost. Sarah, would you read the final section?",
+    "words_count": 33,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Fine,",
+        "start": 1.06,
+        "end": 1.42,
+        "probability": 0.66
+      },
+      {
+        "word": "if",
+        "start": 1.48,
+        "end": 1.56,
+        "probability": 0.98
+      },
+      {
+        "word": "this",
+        "start": 1.56,
+        "end": 1.76,
+        "probability": 1.0
+      },
+      {
+        "word": "is",
+        "start": 1.76,
+        "end": 1.88,
+        "probability": 0.99
+      },
+      {
+        "word": "what",
+        "start": 1.88,
+        "end": 1.98,
+        "probability": 0.99
+      },
+      {
+        "word": "it",
+        "start": 1.98,
+        "end": 2.1,
+        "probability": 1.0
+      },
+      {
+        "word": "takes",
+        "start": 2.1,
+        "end": 2.26,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 2.26,
+        "end": 2.42,
+        "probability": 1.0
+      },
+      {
+        "word": "prove",
+        "start": 2.42,
+        "end": 2.6,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 2.6,
+        "end": 2.76,
+        "probability": 0.85
+      },
+      {
+        "word": "love",
+        "start": 2.76,
+        "end": 2.92,
+        "probability": 0.98
+      },
+      {
+        "word": "you,",
+        "start": 2.92,
+        "end": 3.16,
+        "probability": 1.0
+      },
+      {
+        "word": "I'll",
+        "start": 3.26,
+        "end": 3.42,
+        "probability": 0.99
+      },
+      {
+        "word": "sign",
+        "start": 3.42,
+        "end": 3.58,
+        "probability": 0.99
+      },
+      {
+        "word": "it.",
+        "start": 3.58,
+        "end": 4.04,
+        "probability": 1.0
+      },
+      {
+        "word": "There,",
+        "start": 4.28,
+        "end": 4.5,
+        "probability": 0.98
+      },
+      {
+        "word": "are",
+        "start": 4.8,
+        "end": 4.9,
+        "probability": 0.98
+      },
+      {
+        "word": "you",
+        "start": 4.9,
+        "end": 5.04,
+        "probability": 1.0
+      },
+      {
+        "word": "happy",
+        "start": 5.04,
+        "end": 5.26,
+        "probability": 1.0
+      },
+      {
+        "word": "now?",
+        "start": 5.26,
+        "end": 5.58,
+        "probability": 0.99
+      },
+      {
+        "word": "Can",
+        "start": 5.72,
+        "end": 5.82,
+        "probability": 0.97
+      },
+      {
+        "word": "we",
+        "start": 5.82,
+        "end": 6.04,
+        "probability": 1.0
+      },
+      {
+        "word": "finally",
+        "start": 6.04,
+        "end": 6.24,
+        "probability": 0.99
+      },
+      {
+        "word": "get",
+        "start": 6.24,
+        "end": 6.52,
+        "probability": 1.0
+      },
+      {
+        "word": "married?",
+        "start": 6.52,
+        "end": 6.82,
+        "probability": 1.0
+      },
+      {
+        "word": "Almost.",
+        "start": 7.24,
+        "end": 7.6,
+        "probability": 0.95
+      },
+      {
+        "word": "Sarah,",
+        "start": 8.24,
+        "end": 8.42,
+        "probability": 0.74
+      },
+      {
+        "word": "would",
+        "start": 8.52,
+        "end": 8.56,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 8.56,
+        "end": 8.66,
+        "probability": 1.0
+      },
+      {
+        "word": "read",
+        "start": 8.66,
+        "end": 8.84,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 8.84,
+        "end": 9.02,
+        "probability": 0.99
+      },
+      {
+        "word": "final",
+        "start": 9.02,
+        "end": 9.24,
+        "probability": 0.99
+      },
+      {
+        "word": "section?",
+        "start": 9.24,
+        "end": 9.62,
+        "probability": 0.99
+      }
+    ]
+  },
+  {
+    "shot_num": 13,
+    "clip_file": "13_shot.mp4",
+    "expected_speaker": "Sarah",
+    "expected_text": "By signing, Miss Reed confirms that she has disclosed all financial arrangements and personal relationships involving any director or shareholder of Carter Enterprises.",
+    "spoken_text": "By signing, Ms. Reed confirms that she has disclosed all financial arrangements and personal relationships involving any director or shareholder of Carter Enterprises.",
+    "words_count": 23,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "By",
+        "start": 0.0,
+        "end": 0.62,
+        "probability": 0.79
+      },
+      {
+        "word": "signing,",
+        "start": 0.62,
+        "end": 0.92,
+        "probability": 0.97
+      },
+      {
+        "word": "Ms.",
+        "start": 1.12,
+        "end": 1.18,
+        "probability": 0.42
+      },
+      {
+        "word": "Reed",
+        "start": 1.24,
+        "end": 1.38,
+        "probability": 0.47
+      },
+      {
+        "word": "confirms",
+        "start": 1.38,
+        "end": 1.8,
+        "probability": 0.97
+      },
+      {
+        "word": "that",
+        "start": 1.8,
+        "end": 1.98,
+        "probability": 0.95
+      },
+      {
+        "word": "she",
+        "start": 1.98,
+        "end": 2.1,
+        "probability": 1.0
+      },
+      {
+        "word": "has",
+        "start": 2.1,
+        "end": 2.24,
+        "probability": 1.0
+      },
+      {
+        "word": "disclosed",
+        "start": 2.24,
+        "end": 2.64,
+        "probability": 0.99
+      },
+      {
+        "word": "all",
+        "start": 2.64,
+        "end": 3.0,
+        "probability": 1.0
+      },
+      {
+        "word": "financial",
+        "start": 3.0,
+        "end": 3.4,
+        "probability": 0.99
+      },
+      {
+        "word": "arrangements",
+        "start": 3.4,
+        "end": 3.76,
+        "probability": 1.0
+      },
+      {
+        "word": "and",
+        "start": 3.76,
+        "end": 4.16,
+        "probability": 0.97
+      },
+      {
+        "word": "personal",
+        "start": 4.16,
+        "end": 4.52,
+        "probability": 1.0
+      },
+      {
+        "word": "relationships",
+        "start": 4.52,
+        "end": 5.04,
+        "probability": 0.98
+      },
+      {
+        "word": "involving",
+        "start": 5.04,
+        "end": 5.48,
+        "probability": 0.99
+      },
+      {
+        "word": "any",
+        "start": 5.48,
+        "end": 5.82,
+        "probability": 1.0
+      },
+      {
+        "word": "director",
+        "start": 5.82,
+        "end": 6.18,
+        "probability": 0.91
+      },
+      {
+        "word": "or",
+        "start": 6.18,
+        "end": 6.48,
+        "probability": 0.99
+      },
+      {
+        "word": "shareholder",
+        "start": 6.48,
+        "end": 6.88,
+        "probability": 0.97
+      },
+      {
+        "word": "of",
+        "start": 6.88,
+        "end": 7.1,
+        "probability": 1.0
+      },
+      {
+        "word": "Carter",
+        "start": 7.1,
+        "end": 7.34,
+        "probability": 0.49
+      },
+      {
+        "word": "Enterprises.",
+        "start": 7.34,
+        "end": 7.88,
+        "probability": 0.83
+      }
+    ]
+  },
+  {
+    "shot_num": 14,
+    "clip_file": "14_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "What does that have to do with our wedding? Everything. Tell me, Vanessa, how long have you and Daniel been planning to steal my company?",
+    "spoken_text": "What does that have to do with our wedding? Everything. Tell me, Vanessa, how long have you and Daniel been planning to steal my company?",
+    "words_count": 25,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "What",
+        "start": 0.0,
+        "end": 0.42,
+        "probability": 0.91
+      },
+      {
+        "word": "does",
+        "start": 0.42,
+        "end": 0.52,
+        "probability": 1.0
+      },
+      {
+        "word": "that",
+        "start": 0.52,
+        "end": 0.72,
+        "probability": 1.0
+      },
+      {
+        "word": "have",
+        "start": 0.72,
+        "end": 0.88,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 0.88,
+        "end": 1.0,
+        "probability": 1.0
+      },
+      {
+        "word": "do",
+        "start": 1.0,
+        "end": 1.14,
+        "probability": 1.0
+      },
+      {
+        "word": "with",
+        "start": 1.14,
+        "end": 1.28,
+        "probability": 1.0
+      },
+      {
+        "word": "our",
+        "start": 1.28,
+        "end": 1.42,
+        "probability": 1.0
+      },
+      {
+        "word": "wedding?",
+        "start": 1.42,
+        "end": 1.82,
+        "probability": 0.99
+      },
+      {
+        "word": "Everything.",
+        "start": 4.52,
+        "end": 4.9,
+        "probability": 0.92
+      },
+      {
+        "word": "Tell",
+        "start": 5.74,
+        "end": 5.88,
+        "probability": 0.98
+      },
+      {
+        "word": "me,",
+        "start": 5.88,
+        "end": 6.04,
+        "probability": 0.97
+      },
+      {
+        "word": "Vanessa,",
+        "start": 6.14,
+        "end": 6.32,
+        "probability": 0.98
+      },
+      {
+        "word": "how",
+        "start": 6.62,
+        "end": 6.68,
+        "probability": 0.99
+      },
+      {
+        "word": "long",
+        "start": 6.68,
+        "end": 6.86,
+        "probability": 1.0
+      },
+      {
+        "word": "have",
+        "start": 6.86,
+        "end": 7.04,
+        "probability": 0.98
+      },
+      {
+        "word": "you",
+        "start": 7.04,
+        "end": 7.2,
+        "probability": 1.0
+      },
+      {
+        "word": "and",
+        "start": 7.2,
+        "end": 7.3,
+        "probability": 0.98
+      },
+      {
+        "word": "Daniel",
+        "start": 7.3,
+        "end": 7.54,
+        "probability": 0.86
+      },
+      {
+        "word": "been",
+        "start": 7.54,
+        "end": 7.78,
+        "probability": 0.99
+      },
+      {
+        "word": "planning",
+        "start": 7.78,
+        "end": 8.0,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 8.0,
+        "end": 8.32,
+        "probability": 1.0
+      },
+      {
+        "word": "steal",
+        "start": 8.32,
+        "end": 8.54,
+        "probability": 0.98
+      },
+      {
+        "word": "my",
+        "start": 8.54,
+        "end": 8.78,
+        "probability": 1.0
+      },
+      {
+        "word": "company?",
+        "start": 8.78,
+        "end": 9.16,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 15,
+    "clip_file": "15_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "What? Ethan, that's insane! Who put that ridiculous idea in your head? You did. This morning, when you were talking on the phone.",
+    "spoken_text": "What? Even that's insane! Who put that ridiculous idea in your head? You did. This morning when you were talking on the phone.",
+    "words_count": 23,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "What?",
+        "start": 0.0,
+        "end": 0.5,
+        "probability": 0.83
+      },
+      {
+        "word": "Even",
+        "start": 0.82,
+        "end": 1.08,
+        "probability": 0.46
+      },
+      {
+        "word": "that's",
+        "start": 1.08,
+        "end": 1.6,
+        "probability": 0.67
+      },
+      {
+        "word": "insane!",
+        "start": 1.6,
+        "end": 2.02,
+        "probability": 0.96
+      },
+      {
+        "word": "Who",
+        "start": 2.4,
+        "end": 2.4,
+        "probability": 0.96
+      },
+      {
+        "word": "put",
+        "start": 2.4,
+        "end": 2.58,
+        "probability": 1.0
+      },
+      {
+        "word": "that",
+        "start": 2.58,
+        "end": 2.8,
+        "probability": 0.99
+      },
+      {
+        "word": "ridiculous",
+        "start": 2.8,
+        "end": 3.26,
+        "probability": 0.99
+      },
+      {
+        "word": "idea",
+        "start": 3.26,
+        "end": 3.68,
+        "probability": 1.0
+      },
+      {
+        "word": "in",
+        "start": 3.68,
+        "end": 3.86,
+        "probability": 0.98
+      },
+      {
+        "word": "your",
+        "start": 3.86,
+        "end": 4.06,
+        "probability": 1.0
+      },
+      {
+        "word": "head?",
+        "start": 4.06,
+        "end": 4.42,
+        "probability": 1.0
+      },
+      {
+        "word": "You",
+        "start": 5.2,
+        "end": 5.34,
+        "probability": 0.96
+      },
+      {
+        "word": "did.",
+        "start": 5.34,
+        "end": 5.7,
+        "probability": 1.0
+      },
+      {
+        "word": "This",
+        "start": 6.4,
+        "end": 6.58,
+        "probability": 0.98
+      },
+      {
+        "word": "morning",
+        "start": 6.58,
+        "end": 6.84,
+        "probability": 0.99
+      },
+      {
+        "word": "when",
+        "start": 6.84,
+        "end": 7.14,
+        "probability": 0.52
+      },
+      {
+        "word": "you",
+        "start": 7.14,
+        "end": 7.16,
+        "probability": 0.99
+      },
+      {
+        "word": "were",
+        "start": 7.16,
+        "end": 7.28,
+        "probability": 1.0
+      },
+      {
+        "word": "talking",
+        "start": 7.28,
+        "end": 7.5,
+        "probability": 1.0
+      },
+      {
+        "word": "on",
+        "start": 7.5,
+        "end": 7.68,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 7.68,
+        "end": 7.8,
+        "probability": 1.0
+      },
+      {
+        "word": "phone.",
+        "start": 7.8,
+        "end": 8.0,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 16,
+    "clip_file": "16_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "You were spying on me? I came to give you my grandmother's necklace. Instead, I heard you explain exactly how you were going to ruin my life.",
+    "spoken_text": "You were spying on me? I came to give you my grandmother's necklace. Instead, I heard you explain exactly how you were going to ruin my life.",
+    "words_count": 27,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.0,
+        "end": 0.28,
+        "probability": 0.68
+      },
+      {
+        "word": "were",
+        "start": 0.28,
+        "end": 0.58,
+        "probability": 0.85
+      },
+      {
+        "word": "spying",
+        "start": 0.58,
+        "end": 0.96,
+        "probability": 0.98
+      },
+      {
+        "word": "on",
+        "start": 0.96,
+        "end": 1.24,
+        "probability": 1.0
+      },
+      {
+        "word": "me?",
+        "start": 1.24,
+        "end": 1.68,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 3.06,
+        "end": 3.22,
+        "probability": 0.96
+      },
+      {
+        "word": "came",
+        "start": 3.22,
+        "end": 3.4,
+        "probability": 0.99
+      },
+      {
+        "word": "to",
+        "start": 3.4,
+        "end": 3.5,
+        "probability": 1.0
+      },
+      {
+        "word": "give",
+        "start": 3.5,
+        "end": 3.68,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 3.68,
+        "end": 3.8,
+        "probability": 1.0
+      },
+      {
+        "word": "my",
+        "start": 3.8,
+        "end": 3.88,
+        "probability": 0.99
+      },
+      {
+        "word": "grandmother's",
+        "start": 3.88,
+        "end": 4.4,
+        "probability": 0.96
+      },
+      {
+        "word": "necklace.",
+        "start": 4.4,
+        "end": 4.82,
+        "probability": 0.96
+      },
+      {
+        "word": "Instead,",
+        "start": 6.18,
+        "end": 6.44,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 6.62,
+        "end": 6.66,
+        "probability": 1.0
+      },
+      {
+        "word": "heard",
+        "start": 6.66,
+        "end": 6.84,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 6.84,
+        "end": 7.06,
+        "probability": 1.0
+      },
+      {
+        "word": "explain",
+        "start": 7.06,
+        "end": 7.34,
+        "probability": 0.98
+      },
+      {
+        "word": "exactly",
+        "start": 7.34,
+        "end": 7.8,
+        "probability": 0.99
+      },
+      {
+        "word": "how",
+        "start": 7.8,
+        "end": 7.96,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 7.96,
+        "end": 8.1,
+        "probability": 1.0
+      },
+      {
+        "word": "were",
+        "start": 8.1,
+        "end": 8.22,
+        "probability": 0.98
+      },
+      {
+        "word": "going",
+        "start": 8.22,
+        "end": 8.38,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 8.38,
+        "end": 8.5,
+        "probability": 1.0
+      },
+      {
+        "word": "ruin",
+        "start": 8.5,
+        "end": 8.66,
+        "probability": 0.99
+      },
+      {
+        "word": "my",
+        "start": 8.66,
+        "end": 8.88,
+        "probability": 1.0
+      },
+      {
+        "word": "life.",
+        "start": 8.88,
+        "end": 9.24,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 17,
+    "clip_file": "17_shot.mp4",
+    "expected_speaker": "Daniel, Ethan",
+    "expected_text": "Ethan, listen. Whatever you think you heard, you're misunderstanding\u2014 Really? Then explain the secret account you opened to receive the company's money.",
+    "spoken_text": "Ethan, listen, whatever you think you heard, you're misunderstanding really. Then explain the secret account you open to receive the company's money.",
+    "words_count": 22,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Ethan,",
+        "start": 0.0,
+        "end": 0.4,
+        "probability": 0.45
+      },
+      {
+        "word": "listen,",
+        "start": 0.78,
+        "end": 0.78,
+        "probability": 0.99
+      },
+      {
+        "word": "whatever",
+        "start": 1.48,
+        "end": 1.64,
+        "probability": 0.97
+      },
+      {
+        "word": "you",
+        "start": 1.64,
+        "end": 1.92,
+        "probability": 1.0
+      },
+      {
+        "word": "think",
+        "start": 1.92,
+        "end": 2.02,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 2.02,
+        "end": 2.22,
+        "probability": 1.0
+      },
+      {
+        "word": "heard,",
+        "start": 2.22,
+        "end": 2.4,
+        "probability": 0.98
+      },
+      {
+        "word": "you're",
+        "start": 2.56,
+        "end": 2.62,
+        "probability": 0.72
+      },
+      {
+        "word": "misunderstanding",
+        "start": 2.62,
+        "end": 3.14,
+        "probability": 0.95
+      },
+      {
+        "word": "really.",
+        "start": 3.14,
+        "end": 3.96,
+        "probability": 0.8
+      },
+      {
+        "word": "Then",
+        "start": 4.86,
+        "end": 5.0,
+        "probability": 0.92
+      },
+      {
+        "word": "explain",
+        "start": 5.0,
+        "end": 5.32,
+        "probability": 0.97
+      },
+      {
+        "word": "the",
+        "start": 5.32,
+        "end": 5.64,
+        "probability": 0.99
+      },
+      {
+        "word": "secret",
+        "start": 5.64,
+        "end": 5.84,
+        "probability": 0.99
+      },
+      {
+        "word": "account",
+        "start": 5.84,
+        "end": 6.22,
+        "probability": 0.98
+      },
+      {
+        "word": "you",
+        "start": 6.22,
+        "end": 6.44,
+        "probability": 0.96
+      },
+      {
+        "word": "open",
+        "start": 6.44,
+        "end": 6.68,
+        "probability": 0.45
+      },
+      {
+        "word": "to",
+        "start": 6.68,
+        "end": 6.84,
+        "probability": 0.99
+      },
+      {
+        "word": "receive",
+        "start": 6.84,
+        "end": 7.1,
+        "probability": 0.63
+      },
+      {
+        "word": "the",
+        "start": 7.1,
+        "end": 7.3,
+        "probability": 0.99
+      },
+      {
+        "word": "company's",
+        "start": 7.3,
+        "end": 7.68,
+        "probability": 0.99
+      },
+      {
+        "word": "money.",
+        "start": 7.68,
+        "end": 7.88,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 18,
+    "clip_file": "18_shot.mp4",
+    "expected_speaker": "Daniel, Sarah",
+    "expected_text": "What account? The account registered under Brooks Consulting. We have the transfer records and your authorization requests. The transactions are under investigation.",
+    "spoken_text": "What account? The account registered under Brooks consulting. We have the transfer records and your authorization requests. The transaction.",
+    "words_count": 19,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "What",
+        "start": 0.0,
+        "end": 0.92,
+        "probability": 0.81
+      },
+      {
+        "word": "account?",
+        "start": 0.92,
+        "end": 1.24,
+        "probability": 0.85
+      },
+      {
+        "word": "The",
+        "start": 1.82,
+        "end": 2.0,
+        "probability": 0.94
+      },
+      {
+        "word": "account",
+        "start": 2.0,
+        "end": 2.32,
+        "probability": 0.99
+      },
+      {
+        "word": "registered",
+        "start": 2.32,
+        "end": 2.76,
+        "probability": 0.99
+      },
+      {
+        "word": "under",
+        "start": 2.76,
+        "end": 3.12,
+        "probability": 1.0
+      },
+      {
+        "word": "Brooks",
+        "start": 3.12,
+        "end": 3.38,
+        "probability": 0.51
+      },
+      {
+        "word": "consulting.",
+        "start": 3.38,
+        "end": 3.92,
+        "probability": 0.49
+      },
+      {
+        "word": "We",
+        "start": 4.64,
+        "end": 4.68,
+        "probability": 0.99
+      },
+      {
+        "word": "have",
+        "start": 4.68,
+        "end": 4.84,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 4.84,
+        "end": 4.96,
+        "probability": 0.98
+      },
+      {
+        "word": "transfer",
+        "start": 4.96,
+        "end": 5.32,
+        "probability": 0.94
+      },
+      {
+        "word": "records",
+        "start": 5.32,
+        "end": 5.68,
+        "probability": 0.99
+      },
+      {
+        "word": "and",
+        "start": 5.68,
+        "end": 5.9,
+        "probability": 0.72
+      },
+      {
+        "word": "your",
+        "start": 5.9,
+        "end": 6.0,
+        "probability": 0.97
+      },
+      {
+        "word": "authorization",
+        "start": 6.0,
+        "end": 6.44,
+        "probability": 0.98
+      },
+      {
+        "word": "requests.",
+        "start": 6.44,
+        "end": 7.04,
+        "probability": 0.97
+      },
+      {
+        "word": "The",
+        "start": 7.46,
+        "end": 7.62,
+        "probability": 0.95
+      },
+      {
+        "word": "transaction.",
+        "start": 7.62,
+        "end": 7.92,
+        "probability": 0.95
+      }
+    ]
+  },
+  {
+    "shot_num": 19,
+    "clip_file": "19_shot.mp4",
+    "expected_speaker": "Daniel, Vanessa, Ethan",
+    "expected_text": "Vanessa told me Ethan would approve them! Daniel! Shut your mouth! So it's true.",
+    "spoken_text": "Vanessa told me Ethan would approve them. Daniel, shut your mouth! So it's true.",
+    "words_count": 14,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Vanessa",
+        "start": 0.0,
+        "end": 0.84,
+        "probability": 0.9
+      },
+      {
+        "word": "told",
+        "start": 0.84,
+        "end": 1.16,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 1.16,
+        "end": 1.36,
+        "probability": 1.0
+      },
+      {
+        "word": "Ethan",
+        "start": 1.36,
+        "end": 1.58,
+        "probability": 0.94
+      },
+      {
+        "word": "would",
+        "start": 1.58,
+        "end": 1.82,
+        "probability": 0.98
+      },
+      {
+        "word": "approve",
+        "start": 1.82,
+        "end": 2.14,
+        "probability": 0.99
+      },
+      {
+        "word": "them.",
+        "start": 2.14,
+        "end": 2.8,
+        "probability": 0.97
+      },
+      {
+        "word": "Daniel,",
+        "start": 3.08,
+        "end": 3.36,
+        "probability": 0.82
+      },
+      {
+        "word": "shut",
+        "start": 4.08,
+        "end": 4.42,
+        "probability": 0.98
+      },
+      {
+        "word": "your",
+        "start": 4.42,
+        "end": 4.84,
+        "probability": 0.98
+      },
+      {
+        "word": "mouth!",
+        "start": 4.84,
+        "end": 5.38,
+        "probability": 1.0
+      },
+      {
+        "word": "So",
+        "start": 6.42,
+        "end": 7.08,
+        "probability": 0.91
+      },
+      {
+        "word": "it's",
+        "start": 7.08,
+        "end": 7.34,
+        "probability": 0.96
+      },
+      {
+        "word": "true.",
+        "start": 7.34,
+        "end": 7.62,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 20,
+    "clip_file": "20_shot.mp4",
+    "expected_speaker": "Vanessa, Daniel",
+    "expected_text": "Ethan, please! He manipulated me! He told me you were going to leave me with nothing! Are you kidding me? You were the one who wanted his money!",
+    "spoken_text": "Ethan, please! He manipulated me. He told me you were going to leave me with nothing! Are you kidding me? You were the one who wanted his money!",
+    "words_count": 28,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Ethan,",
+        "start": 0.0,
+        "end": 0.52,
+        "probability": 0.97
+      },
+      {
+        "word": "please!",
+        "start": 0.64,
+        "end": 1.1,
+        "probability": 1.0
+      },
+      {
+        "word": "He",
+        "start": 1.54,
+        "end": 1.64,
+        "probability": 0.96
+      },
+      {
+        "word": "manipulated",
+        "start": 1.64,
+        "end": 2.08,
+        "probability": 0.99
+      },
+      {
+        "word": "me.",
+        "start": 2.08,
+        "end": 2.66,
+        "probability": 0.99
+      },
+      {
+        "word": "He",
+        "start": 2.94,
+        "end": 3.04,
+        "probability": 0.99
+      },
+      {
+        "word": "told",
+        "start": 3.04,
+        "end": 3.28,
+        "probability": 1.0
+      },
+      {
+        "word": "me",
+        "start": 3.28,
+        "end": 3.42,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 3.42,
+        "end": 3.54,
+        "probability": 0.95
+      },
+      {
+        "word": "were",
+        "start": 3.54,
+        "end": 3.7,
+        "probability": 0.96
+      },
+      {
+        "word": "going",
+        "start": 3.7,
+        "end": 3.84,
+        "probability": 0.98
+      },
+      {
+        "word": "to",
+        "start": 3.84,
+        "end": 3.9,
+        "probability": 1.0
+      },
+      {
+        "word": "leave",
+        "start": 3.9,
+        "end": 4.06,
+        "probability": 0.98
+      },
+      {
+        "word": "me",
+        "start": 4.06,
+        "end": 4.22,
+        "probability": 0.99
+      },
+      {
+        "word": "with",
+        "start": 4.22,
+        "end": 4.4,
+        "probability": 0.99
+      },
+      {
+        "word": "nothing!",
+        "start": 4.4,
+        "end": 4.84,
+        "probability": 1.0
+      },
+      {
+        "word": "Are",
+        "start": 6.14,
+        "end": 6.34,
+        "probability": 0.96
+      },
+      {
+        "word": "you",
+        "start": 6.34,
+        "end": 6.48,
+        "probability": 1.0
+      },
+      {
+        "word": "kidding",
+        "start": 6.48,
+        "end": 6.72,
+        "probability": 0.99
+      },
+      {
+        "word": "me?",
+        "start": 6.72,
+        "end": 7.32,
+        "probability": 0.99
+      },
+      {
+        "word": "You",
+        "start": 7.72,
+        "end": 7.86,
+        "probability": 0.99
+      },
+      {
+        "word": "were",
+        "start": 7.86,
+        "end": 7.96,
+        "probability": 0.94
+      },
+      {
+        "word": "the",
+        "start": 7.96,
+        "end": 8.06,
+        "probability": 1.0
+      },
+      {
+        "word": "one",
+        "start": 8.06,
+        "end": 8.18,
+        "probability": 1.0
+      },
+      {
+        "word": "who",
+        "start": 8.18,
+        "end": 8.4,
+        "probability": 0.99
+      },
+      {
+        "word": "wanted",
+        "start": 8.4,
+        "end": 8.58,
+        "probability": 0.99
+      },
+      {
+        "word": "his",
+        "start": 8.58,
+        "end": 8.92,
+        "probability": 0.99
+      },
+      {
+        "word": "money!",
+        "start": 8.92,
+        "end": 9.22,
+        "probability": 0.99
+      }
+    ]
+  },
+  {
+    "shot_num": 21,
+    "clip_file": "21_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "Because you promised me we would be together! Thank you, both of you. I think everyone understands now.",
+    "spoken_text": "Because you promised me we would be together! Thank you both of you. I think everyone understands now.",
+    "words_count": 18,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Because",
+        "start": 0.0,
+        "end": 0.3,
+        "probability": 0.5
+      },
+      {
+        "word": "you",
+        "start": 0.3,
+        "end": 0.58,
+        "probability": 0.98
+      },
+      {
+        "word": "promised",
+        "start": 0.58,
+        "end": 0.88,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 0.88,
+        "end": 1.12,
+        "probability": 1.0
+      },
+      {
+        "word": "we",
+        "start": 1.12,
+        "end": 1.22,
+        "probability": 0.96
+      },
+      {
+        "word": "would",
+        "start": 1.22,
+        "end": 1.44,
+        "probability": 0.98
+      },
+      {
+        "word": "be",
+        "start": 1.44,
+        "end": 1.64,
+        "probability": 0.99
+      },
+      {
+        "word": "together!",
+        "start": 1.64,
+        "end": 2.12,
+        "probability": 1.0
+      },
+      {
+        "word": "Thank",
+        "start": 5.78,
+        "end": 6.34,
+        "probability": 0.54
+      },
+      {
+        "word": "you",
+        "start": 6.34,
+        "end": 6.5,
+        "probability": 1.0
+      },
+      {
+        "word": "both",
+        "start": 6.5,
+        "end": 6.68,
+        "probability": 0.85
+      },
+      {
+        "word": "of",
+        "start": 6.68,
+        "end": 6.88,
+        "probability": 0.96
+      },
+      {
+        "word": "you.",
+        "start": 6.88,
+        "end": 7.5,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 7.62,
+        "end": 7.68,
+        "probability": 0.99
+      },
+      {
+        "word": "think",
+        "start": 7.68,
+        "end": 7.84,
+        "probability": 0.99
+      },
+      {
+        "word": "everyone",
+        "start": 7.84,
+        "end": 8.16,
+        "probability": 0.99
+      },
+      {
+        "word": "understands",
+        "start": 8.16,
+        "end": 8.54,
+        "probability": 1.0
+      },
+      {
+        "word": "now.",
+        "start": 8.54,
+        "end": 9.12,
+        "probability": 0.92
+      }
+    ]
+  },
+  {
+    "shot_num": 22,
+    "clip_file": "22_shot.mp4",
+    "expected_speaker": "Vanessa",
+    "expected_text": "Ethan, please. Look at me. I know I made a terrible mistake. But the last two years weren't all fake. There were moments when I truly loved you.",
+    "spoken_text": "Ethan, please. Look at me. I know I made a terrible mistake, but the last two years weren't all fake. There were moments when I truly loved you.",
+    "words_count": 28,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Ethan,",
+        "start": 0.58,
+        "end": 1.1,
+        "probability": 0.94
+      },
+      {
+        "word": "please.",
+        "start": 1.3,
+        "end": 1.68,
+        "probability": 1.0
+      },
+      {
+        "word": "Look",
+        "start": 2.74,
+        "end": 2.86,
+        "probability": 0.98
+      },
+      {
+        "word": "at",
+        "start": 2.86,
+        "end": 2.98,
+        "probability": 1.0
+      },
+      {
+        "word": "me.",
+        "start": 2.98,
+        "end": 3.36,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 3.58,
+        "end": 3.68,
+        "probability": 1.0
+      },
+      {
+        "word": "know",
+        "start": 3.68,
+        "end": 3.8,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 3.8,
+        "end": 3.94,
+        "probability": 0.99
+      },
+      {
+        "word": "made",
+        "start": 3.94,
+        "end": 4.12,
+        "probability": 1.0
+      },
+      {
+        "word": "a",
+        "start": 4.12,
+        "end": 4.28,
+        "probability": 1.0
+      },
+      {
+        "word": "terrible",
+        "start": 4.28,
+        "end": 4.56,
+        "probability": 1.0
+      },
+      {
+        "word": "mistake,",
+        "start": 4.56,
+        "end": 5.16,
+        "probability": 0.99
+      },
+      {
+        "word": "but",
+        "start": 6.02,
+        "end": 6.1,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 6.1,
+        "end": 6.26,
+        "probability": 0.98
+      },
+      {
+        "word": "last",
+        "start": 6.26,
+        "end": 6.52,
+        "probability": 1.0
+      },
+      {
+        "word": "two",
+        "start": 6.52,
+        "end": 6.72,
+        "probability": 0.97
+      },
+      {
+        "word": "years",
+        "start": 6.72,
+        "end": 7.0,
+        "probability": 0.99
+      },
+      {
+        "word": "weren't",
+        "start": 7.0,
+        "end": 7.28,
+        "probability": 0.99
+      },
+      {
+        "word": "all",
+        "start": 7.28,
+        "end": 7.54,
+        "probability": 0.99
+      },
+      {
+        "word": "fake.",
+        "start": 7.54,
+        "end": 7.86,
+        "probability": 0.99
+      },
+      {
+        "word": "There",
+        "start": 8.16,
+        "end": 8.22,
+        "probability": 0.97
+      },
+      {
+        "word": "were",
+        "start": 8.22,
+        "end": 8.34,
+        "probability": 1.0
+      },
+      {
+        "word": "moments",
+        "start": 8.34,
+        "end": 8.66,
+        "probability": 1.0
+      },
+      {
+        "word": "when",
+        "start": 8.66,
+        "end": 8.94,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 8.94,
+        "end": 9.04,
+        "probability": 1.0
+      },
+      {
+        "word": "truly",
+        "start": 9.04,
+        "end": 9.28,
+        "probability": 1.0
+      },
+      {
+        "word": "loved",
+        "start": 9.28,
+        "end": 9.64,
+        "probability": 0.96
+      },
+      {
+        "word": "you.",
+        "start": 9.64,
+        "end": 10.0,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 23,
+    "clip_file": "23_shot.mp4",
+    "expected_speaker": "Ethan",
+    "expected_text": "Which moments, Vanessa? When I bought you the car? When I paid off your debts? Or when I proposed with a ring worth more than most people earn in a year?",
+    "spoken_text": "Which moments for Nessa, when I bought you the car, when I paid off your debts or when I proposed with a ring worth more than most will earn in a year?",
+    "words_count": 32,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Which",
+        "start": 0.0,
+        "end": 0.64,
+        "probability": 0.66
+      },
+      {
+        "word": "moments",
+        "start": 0.64,
+        "end": 1.02,
+        "probability": 0.97
+      },
+      {
+        "word": "for",
+        "start": 1.02,
+        "end": 1.18,
+        "probability": 0.49
+      },
+      {
+        "word": "Nessa,",
+        "start": 1.18,
+        "end": 1.62,
+        "probability": 0.53
+      },
+      {
+        "word": "when",
+        "start": 2.04,
+        "end": 2.16,
+        "probability": 0.97
+      },
+      {
+        "word": "I",
+        "start": 2.16,
+        "end": 2.32,
+        "probability": 0.99
+      },
+      {
+        "word": "bought",
+        "start": 2.32,
+        "end": 2.42,
+        "probability": 0.75
+      },
+      {
+        "word": "you",
+        "start": 2.42,
+        "end": 2.58,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 2.58,
+        "end": 2.76,
+        "probability": 0.99
+      },
+      {
+        "word": "car,",
+        "start": 2.76,
+        "end": 3.16,
+        "probability": 1.0
+      },
+      {
+        "word": "when",
+        "start": 3.38,
+        "end": 3.48,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 3.48,
+        "end": 3.6,
+        "probability": 1.0
+      },
+      {
+        "word": "paid",
+        "start": 3.6,
+        "end": 3.74,
+        "probability": 0.99
+      },
+      {
+        "word": "off",
+        "start": 3.74,
+        "end": 3.92,
+        "probability": 1.0
+      },
+      {
+        "word": "your",
+        "start": 3.92,
+        "end": 4.1,
+        "probability": 0.99
+      },
+      {
+        "word": "debts",
+        "start": 4.1,
+        "end": 4.58,
+        "probability": 0.96
+      },
+      {
+        "word": "or",
+        "start": 4.58,
+        "end": 5.14,
+        "probability": 0.09
+      },
+      {
+        "word": "when",
+        "start": 5.14,
+        "end": 5.28,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 5.28,
+        "end": 5.46,
+        "probability": 1.0
+      },
+      {
+        "word": "proposed",
+        "start": 5.46,
+        "end": 5.74,
+        "probability": 0.98
+      },
+      {
+        "word": "with",
+        "start": 5.74,
+        "end": 5.96,
+        "probability": 0.98
+      },
+      {
+        "word": "a",
+        "start": 5.96,
+        "end": 6.04,
+        "probability": 0.95
+      },
+      {
+        "word": "ring",
+        "start": 6.04,
+        "end": 6.2,
+        "probability": 0.95
+      },
+      {
+        "word": "worth",
+        "start": 6.2,
+        "end": 6.4,
+        "probability": 0.94
+      },
+      {
+        "word": "more",
+        "start": 6.4,
+        "end": 6.56,
+        "probability": 1.0
+      },
+      {
+        "word": "than",
+        "start": 6.56,
+        "end": 6.68,
+        "probability": 1.0
+      },
+      {
+        "word": "most",
+        "start": 6.68,
+        "end": 6.86,
+        "probability": 0.94
+      },
+      {
+        "word": "will",
+        "start": 6.86,
+        "end": 7.0,
+        "probability": 0.26
+      },
+      {
+        "word": "earn",
+        "start": 7.0,
+        "end": 7.14,
+        "probability": 0.71
+      },
+      {
+        "word": "in",
+        "start": 7.14,
+        "end": 7.24,
+        "probability": 0.98
+      },
+      {
+        "word": "a",
+        "start": 7.24,
+        "end": 7.38,
+        "probability": 1.0
+      },
+      {
+        "word": "year?",
+        "start": 7.38,
+        "end": 7.7,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 24,
+    "clip_file": "24_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "That's not fair! You can't just erase everything we had! I didn't erase it. You did, the moment you chose my money over my heart.",
+    "spoken_text": "That's not fair. You can't just erase everything we had. I didn't erase it. You did. The moment you chose my money over my heart.",
+    "words_count": 25,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "That's",
+        "start": 0.0,
+        "end": 0.52,
+        "probability": 0.9
+      },
+      {
+        "word": "not",
+        "start": 0.52,
+        "end": 0.74,
+        "probability": 1.0
+      },
+      {
+        "word": "fair.",
+        "start": 0.74,
+        "end": 1.14,
+        "probability": 1.0
+      },
+      {
+        "word": "You",
+        "start": 1.32,
+        "end": 1.44,
+        "probability": 0.99
+      },
+      {
+        "word": "can't",
+        "start": 1.44,
+        "end": 1.68,
+        "probability": 1.0
+      },
+      {
+        "word": "just",
+        "start": 1.68,
+        "end": 1.92,
+        "probability": 1.0
+      },
+      {
+        "word": "erase",
+        "start": 1.92,
+        "end": 2.2,
+        "probability": 0.98
+      },
+      {
+        "word": "everything",
+        "start": 2.2,
+        "end": 2.7,
+        "probability": 1.0
+      },
+      {
+        "word": "we",
+        "start": 2.7,
+        "end": 2.98,
+        "probability": 0.99
+      },
+      {
+        "word": "had.",
+        "start": 2.98,
+        "end": 3.36,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 3.9,
+        "end": 4.06,
+        "probability": 0.94
+      },
+      {
+        "word": "didn't",
+        "start": 4.06,
+        "end": 4.32,
+        "probability": 0.99
+      },
+      {
+        "word": "erase",
+        "start": 4.32,
+        "end": 4.58,
+        "probability": 0.99
+      },
+      {
+        "word": "it.",
+        "start": 4.58,
+        "end": 4.96,
+        "probability": 1.0
+      },
+      {
+        "word": "You",
+        "start": 5.44,
+        "end": 5.64,
+        "probability": 0.96
+      },
+      {
+        "word": "did.",
+        "start": 5.64,
+        "end": 5.88,
+        "probability": 1.0
+      },
+      {
+        "word": "The",
+        "start": 5.98,
+        "end": 6.06,
+        "probability": 0.98
+      },
+      {
+        "word": "moment",
+        "start": 6.06,
+        "end": 6.2,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 6.2,
+        "end": 6.44,
+        "probability": 1.0
+      },
+      {
+        "word": "chose",
+        "start": 6.44,
+        "end": 6.64,
+        "probability": 0.99
+      },
+      {
+        "word": "my",
+        "start": 6.64,
+        "end": 6.86,
+        "probability": 0.99
+      },
+      {
+        "word": "money",
+        "start": 6.86,
+        "end": 7.12,
+        "probability": 1.0
+      },
+      {
+        "word": "over",
+        "start": 7.12,
+        "end": 7.36,
+        "probability": 0.98
+      },
+      {
+        "word": "my",
+        "start": 7.36,
+        "end": 7.54,
+        "probability": 1.0
+      },
+      {
+        "word": "heart.",
+        "start": 7.54,
+        "end": 7.88,
+        "probability": 0.99
+      }
+    ]
+  },
+  {
+    "shot_num": 25,
+    "clip_file": "25_shot.mp4",
+    "expected_speaker": "Vanessa, Ethan",
+    "expected_text": "Please don't do this. We can work things out. We can still get married! No, Vanessa. You wanted a wedding because you thought it would make you rich. I wanted a marriage because I thought it would make us happy.",
+    "spoken_text": "Please don't do this. We can work things out. We can still get married. No, Vanessa. You wanted a wedding, because you thought it would make you rich. I want...",
+    "words_count": 30,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "Please",
+        "start": 0.0,
+        "end": 0.42,
+        "probability": 0.7
+      },
+      {
+        "word": "don't",
+        "start": 0.42,
+        "end": 0.68,
+        "probability": 0.96
+      },
+      {
+        "word": "do",
+        "start": 0.68,
+        "end": 0.9,
+        "probability": 1.0
+      },
+      {
+        "word": "this.",
+        "start": 0.9,
+        "end": 1.08,
+        "probability": 1.0
+      },
+      {
+        "word": "We",
+        "start": 1.18,
+        "end": 1.2,
+        "probability": 0.99
+      },
+      {
+        "word": "can",
+        "start": 1.2,
+        "end": 1.36,
+        "probability": 1.0
+      },
+      {
+        "word": "work",
+        "start": 1.36,
+        "end": 1.58,
+        "probability": 1.0
+      },
+      {
+        "word": "things",
+        "start": 1.58,
+        "end": 1.92,
+        "probability": 0.96
+      },
+      {
+        "word": "out.",
+        "start": 1.92,
+        "end": 2.1,
+        "probability": 1.0
+      },
+      {
+        "word": "We",
+        "start": 2.14,
+        "end": 2.16,
+        "probability": 0.99
+      },
+      {
+        "word": "can",
+        "start": 2.16,
+        "end": 2.4,
+        "probability": 0.99
+      },
+      {
+        "word": "still",
+        "start": 2.4,
+        "end": 2.6,
+        "probability": 1.0
+      },
+      {
+        "word": "get",
+        "start": 2.6,
+        "end": 2.86,
+        "probability": 1.0
+      },
+      {
+        "word": "married.",
+        "start": 2.86,
+        "end": 3.24,
+        "probability": 1.0
+      },
+      {
+        "word": "No,",
+        "start": 3.4,
+        "end": 3.62,
+        "probability": 0.83
+      },
+      {
+        "word": "Vanessa.",
+        "start": 3.7,
+        "end": 3.98,
+        "probability": 0.98
+      },
+      {
+        "word": "You",
+        "start": 4.9,
+        "end": 5.06,
+        "probability": 0.99
+      },
+      {
+        "word": "wanted",
+        "start": 5.06,
+        "end": 5.26,
+        "probability": 0.99
+      },
+      {
+        "word": "a",
+        "start": 5.26,
+        "end": 5.46,
+        "probability": 0.98
+      },
+      {
+        "word": "wedding,",
+        "start": 5.46,
+        "end": 5.62,
+        "probability": 1.0
+      },
+      {
+        "word": "because",
+        "start": 5.86,
+        "end": 5.86,
+        "probability": 0.98
+      },
+      {
+        "word": "you",
+        "start": 5.86,
+        "end": 6.04,
+        "probability": 0.99
+      },
+      {
+        "word": "thought",
+        "start": 6.04,
+        "end": 6.18,
+        "probability": 0.99
+      },
+      {
+        "word": "it",
+        "start": 6.18,
+        "end": 6.28,
+        "probability": 0.99
+      },
+      {
+        "word": "would",
+        "start": 6.28,
+        "end": 6.4,
+        "probability": 0.99
+      },
+      {
+        "word": "make",
+        "start": 6.4,
+        "end": 6.56,
+        "probability": 1.0
+      },
+      {
+        "word": "you",
+        "start": 6.56,
+        "end": 6.74,
+        "probability": 1.0
+      },
+      {
+        "word": "rich.",
+        "start": 6.74,
+        "end": 7.08,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 7.82,
+        "end": 7.9,
+        "probability": 0.94
+      },
+      {
+        "word": "want...",
+        "start": 7.9,
+        "end": 8.0,
+        "probability": 0.61
+      }
+    ]
+  },
+  {
+    "shot_num": 26,
+    "clip_file": "26_shot.mp4",
+    "expected_speaker": "Ethan, Vanessa, Ethan",
+    "expected_text": "The ring, please. You're going to regret this. Maybe. But not nearly as much as I would've regretted marrying you.",
+    "spoken_text": "The ring, please. You're going to regret this. Maybe, but not nearly as much as I would have regretted marrying you.",
+    "words_count": 21,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "The",
+        "start": 0.0,
+        "end": 0.26,
+        "probability": 0.69
+      },
+      {
+        "word": "ring,",
+        "start": 0.26,
+        "end": 0.44,
+        "probability": 0.97
+      },
+      {
+        "word": "please.",
+        "start": 0.5,
+        "end": 0.78,
+        "probability": 1.0
+      },
+      {
+        "word": "You're",
+        "start": 3.58,
+        "end": 4.0,
+        "probability": 0.89
+      },
+      {
+        "word": "going",
+        "start": 4.0,
+        "end": 4.08,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 4.08,
+        "end": 4.22,
+        "probability": 1.0
+      },
+      {
+        "word": "regret",
+        "start": 4.22,
+        "end": 4.46,
+        "probability": 1.0
+      },
+      {
+        "word": "this.",
+        "start": 4.46,
+        "end": 5.22,
+        "probability": 1.0
+      },
+      {
+        "word": "Maybe,",
+        "start": 5.68,
+        "end": 6.1,
+        "probability": 0.97
+      },
+      {
+        "word": "but",
+        "start": 7.28,
+        "end": 7.44,
+        "probability": 0.99
+      },
+      {
+        "word": "not",
+        "start": 7.44,
+        "end": 7.62,
+        "probability": 0.99
+      },
+      {
+        "word": "nearly",
+        "start": 7.62,
+        "end": 7.86,
+        "probability": 1.0
+      },
+      {
+        "word": "as",
+        "start": 7.86,
+        "end": 8.02,
+        "probability": 1.0
+      },
+      {
+        "word": "much",
+        "start": 8.02,
+        "end": 8.2,
+        "probability": 1.0
+      },
+      {
+        "word": "as",
+        "start": 8.2,
+        "end": 8.36,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 8.36,
+        "end": 8.44,
+        "probability": 1.0
+      },
+      {
+        "word": "would",
+        "start": 8.44,
+        "end": 8.56,
+        "probability": 1.0
+      },
+      {
+        "word": "have",
+        "start": 8.56,
+        "end": 8.72,
+        "probability": 0.9
+      },
+      {
+        "word": "regretted",
+        "start": 8.72,
+        "end": 9.16,
+        "probability": 0.97
+      },
+      {
+        "word": "marrying",
+        "start": 9.16,
+        "end": 9.46,
+        "probability": 1.0
+      },
+      {
+        "word": "you.",
+        "start": 9.46,
+        "end": 9.9,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 27,
+    "clip_file": "27_shot.mp4",
+    "expected_speaker": "Ethan",
+    "expected_text": "Mom, could you come here for a moment? Grandma gave me this necklace and told me to save it for the woman who would always love me, no matter what.",
+    "spoken_text": "Mom, could you come here for a moment? Grandma gave me this necklace and told me to save it for the woman who would always love me, no matter what.",
+    "words_count": 30,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "Mom,",
+        "start": 1.1,
+        "end": 1.5,
+        "probability": 0.61
+      },
+      {
+        "word": "could",
+        "start": 1.9,
+        "end": 1.96,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 1.96,
+        "end": 2.1,
+        "probability": 1.0
+      },
+      {
+        "word": "come",
+        "start": 2.1,
+        "end": 2.32,
+        "probability": 1.0
+      },
+      {
+        "word": "here",
+        "start": 2.32,
+        "end": 2.52,
+        "probability": 0.99
+      },
+      {
+        "word": "for",
+        "start": 2.52,
+        "end": 2.72,
+        "probability": 0.99
+      },
+      {
+        "word": "a",
+        "start": 2.72,
+        "end": 2.82,
+        "probability": 1.0
+      },
+      {
+        "word": "moment?",
+        "start": 2.82,
+        "end": 3.16,
+        "probability": 1.0
+      },
+      {
+        "word": "Grandma",
+        "start": 4.0,
+        "end": 4.18,
+        "probability": 0.81
+      },
+      {
+        "word": "gave",
+        "start": 4.18,
+        "end": 4.42,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 4.42,
+        "end": 4.6,
+        "probability": 1.0
+      },
+      {
+        "word": "this",
+        "start": 4.6,
+        "end": 4.76,
+        "probability": 1.0
+      },
+      {
+        "word": "necklace",
+        "start": 4.76,
+        "end": 5.12,
+        "probability": 0.98
+      },
+      {
+        "word": "and",
+        "start": 5.12,
+        "end": 5.48,
+        "probability": 0.92
+      },
+      {
+        "word": "told",
+        "start": 5.48,
+        "end": 5.64,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 5.64,
+        "end": 5.8,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 5.8,
+        "end": 5.94,
+        "probability": 1.0
+      },
+      {
+        "word": "save",
+        "start": 5.94,
+        "end": 6.08,
+        "probability": 1.0
+      },
+      {
+        "word": "it",
+        "start": 6.08,
+        "end": 6.3,
+        "probability": 1.0
+      },
+      {
+        "word": "for",
+        "start": 6.3,
+        "end": 6.44,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 6.44,
+        "end": 6.56,
+        "probability": 1.0
+      },
+      {
+        "word": "woman",
+        "start": 6.56,
+        "end": 6.8,
+        "probability": 0.96
+      },
+      {
+        "word": "who",
+        "start": 6.8,
+        "end": 7.0,
+        "probability": 0.99
+      },
+      {
+        "word": "would",
+        "start": 7.0,
+        "end": 7.24,
+        "probability": 0.9
+      },
+      {
+        "word": "always",
+        "start": 7.24,
+        "end": 7.44,
+        "probability": 1.0
+      },
+      {
+        "word": "love",
+        "start": 7.44,
+        "end": 7.7,
+        "probability": 0.99
+      },
+      {
+        "word": "me,",
+        "start": 7.7,
+        "end": 8.08,
+        "probability": 1.0
+      },
+      {
+        "word": "no",
+        "start": 8.14,
+        "end": 8.24,
+        "probability": 0.99
+      },
+      {
+        "word": "matter",
+        "start": 8.24,
+        "end": 8.5,
+        "probability": 1.0
+      },
+      {
+        "word": "what.",
+        "start": 8.5,
+        "end": 8.86,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 28,
+    "clip_file": "28_shot.mp4",
+    "expected_speaker": "Ethan, Margaret",
+    "expected_text": "I thought I'd found that woman. Turns out, she was standing beside me my whole life. Oh, Ethan. You never needed to give me anything. I only wanted you to be happy.",
+    "spoken_text": "I thought I'd found that woman. Turns out she was standing beside me my whole life. Oh, Ethan. You never needed to give me anything. I only wanted you to be happy.",
+    "words_count": 32,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "I",
+        "start": 0.0,
+        "end": 0.48,
+        "probability": 0.89
+      },
+      {
+        "word": "thought",
+        "start": 0.48,
+        "end": 0.64,
+        "probability": 0.99
+      },
+      {
+        "word": "I'd",
+        "start": 0.64,
+        "end": 0.86,
+        "probability": 0.97
+      },
+      {
+        "word": "found",
+        "start": 0.86,
+        "end": 1.08,
+        "probability": 0.99
+      },
+      {
+        "word": "that",
+        "start": 1.08,
+        "end": 1.36,
+        "probability": 1.0
+      },
+      {
+        "word": "woman.",
+        "start": 1.36,
+        "end": 1.9,
+        "probability": 1.0
+      },
+      {
+        "word": "Turns",
+        "start": 2.74,
+        "end": 2.86,
+        "probability": 0.96
+      },
+      {
+        "word": "out",
+        "start": 2.86,
+        "end": 3.12,
+        "probability": 1.0
+      },
+      {
+        "word": "she",
+        "start": 3.12,
+        "end": 3.26,
+        "probability": 0.98
+      },
+      {
+        "word": "was",
+        "start": 3.26,
+        "end": 3.4,
+        "probability": 1.0
+      },
+      {
+        "word": "standing",
+        "start": 3.4,
+        "end": 3.62,
+        "probability": 0.99
+      },
+      {
+        "word": "beside",
+        "start": 3.62,
+        "end": 3.92,
+        "probability": 1.0
+      },
+      {
+        "word": "me",
+        "start": 3.92,
+        "end": 4.14,
+        "probability": 1.0
+      },
+      {
+        "word": "my",
+        "start": 4.14,
+        "end": 4.3,
+        "probability": 0.88
+      },
+      {
+        "word": "whole",
+        "start": 4.3,
+        "end": 4.5,
+        "probability": 1.0
+      },
+      {
+        "word": "life.",
+        "start": 4.5,
+        "end": 5.0,
+        "probability": 1.0
+      },
+      {
+        "word": "Oh,",
+        "start": 5.28,
+        "end": 5.58,
+        "probability": 0.8
+      },
+      {
+        "word": "Ethan.",
+        "start": 5.72,
+        "end": 5.94,
+        "probability": 0.99
+      },
+      {
+        "word": "You",
+        "start": 7.12,
+        "end": 7.22,
+        "probability": 0.98
+      },
+      {
+        "word": "never",
+        "start": 7.22,
+        "end": 7.44,
+        "probability": 0.98
+      },
+      {
+        "word": "needed",
+        "start": 7.44,
+        "end": 7.74,
+        "probability": 0.97
+      },
+      {
+        "word": "to",
+        "start": 7.74,
+        "end": 7.88,
+        "probability": 1.0
+      },
+      {
+        "word": "give",
+        "start": 7.88,
+        "end": 8.08,
+        "probability": 0.99
+      },
+      {
+        "word": "me",
+        "start": 8.08,
+        "end": 8.28,
+        "probability": 0.99
+      },
+      {
+        "word": "anything.",
+        "start": 8.28,
+        "end": 8.54,
+        "probability": 1.0
+      },
+      {
+        "word": "I",
+        "start": 8.68,
+        "end": 8.76,
+        "probability": 1.0
+      },
+      {
+        "word": "only",
+        "start": 8.76,
+        "end": 8.9,
+        "probability": 1.0
+      },
+      {
+        "word": "wanted",
+        "start": 8.9,
+        "end": 9.14,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 9.14,
+        "end": 9.32,
+        "probability": 1.0
+      },
+      {
+        "word": "to",
+        "start": 9.32,
+        "end": 9.44,
+        "probability": 1.0
+      },
+      {
+        "word": "be",
+        "start": 9.44,
+        "end": 9.66,
+        "probability": 1.0
+      },
+      {
+        "word": "happy.",
+        "start": 9.66,
+        "end": 9.86,
+        "probability": 1.0
+      }
+    ]
+  },
+  {
+    "shot_num": 29,
+    "clip_file": "29_shot.mp4",
+    "expected_speaker": "Ethan, Ethan",
+    "expected_text": "And I am, Mom. Because today I didn't lose a wife. I found out who my real family is. Ladies and gentlemen, I'm sorry the wedding is canceled.",
+    "spoken_text": "And I am, mom, because today I didn't lose a wife. I found out who my real family is. Ladies and gentlemen, I'm sorry the wedding is cancelled.",
+    "words_count": 28,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "And",
+        "start": 0.0,
+        "end": 0.72,
+        "probability": 0.46
+      },
+      {
+        "word": "I",
+        "start": 0.72,
+        "end": 0.92,
+        "probability": 0.94
+      },
+      {
+        "word": "am,",
+        "start": 0.92,
+        "end": 1.4,
+        "probability": 0.98
+      },
+      {
+        "word": "mom,",
+        "start": 1.46,
+        "end": 1.86,
+        "probability": 0.33
+      },
+      {
+        "word": "because",
+        "start": 3.08,
+        "end": 3.26,
+        "probability": 0.97
+      },
+      {
+        "word": "today",
+        "start": 3.26,
+        "end": 3.6,
+        "probability": 0.98
+      },
+      {
+        "word": "I",
+        "start": 3.6,
+        "end": 3.78,
+        "probability": 0.93
+      },
+      {
+        "word": "didn't",
+        "start": 3.78,
+        "end": 3.94,
+        "probability": 0.99
+      },
+      {
+        "word": "lose",
+        "start": 3.94,
+        "end": 4.12,
+        "probability": 1.0
+      },
+      {
+        "word": "a",
+        "start": 4.12,
+        "end": 4.3,
+        "probability": 0.99
+      },
+      {
+        "word": "wife.",
+        "start": 4.3,
+        "end": 4.72,
+        "probability": 0.99
+      },
+      {
+        "word": "I",
+        "start": 5.36,
+        "end": 5.36,
+        "probability": 1.0
+      },
+      {
+        "word": "found",
+        "start": 5.36,
+        "end": 5.56,
+        "probability": 0.97
+      },
+      {
+        "word": "out",
+        "start": 5.56,
+        "end": 5.8,
+        "probability": 1.0
+      },
+      {
+        "word": "who",
+        "start": 5.8,
+        "end": 5.92,
+        "probability": 0.66
+      },
+      {
+        "word": "my",
+        "start": 5.92,
+        "end": 6.06,
+        "probability": 1.0
+      },
+      {
+        "word": "real",
+        "start": 6.06,
+        "end": 6.32,
+        "probability": 1.0
+      },
+      {
+        "word": "family",
+        "start": 6.32,
+        "end": 6.58,
+        "probability": 0.99
+      },
+      {
+        "word": "is.",
+        "start": 6.58,
+        "end": 7.24,
+        "probability": 1.0
+      },
+      {
+        "word": "Ladies",
+        "start": 7.8,
+        "end": 7.92,
+        "probability": 0.96
+      },
+      {
+        "word": "and",
+        "start": 7.92,
+        "end": 8.08,
+        "probability": 0.99
+      },
+      {
+        "word": "gentlemen,",
+        "start": 8.08,
+        "end": 8.38,
+        "probability": 0.96
+      },
+      {
+        "word": "I'm",
+        "start": 8.54,
+        "end": 8.74,
+        "probability": 0.99
+      },
+      {
+        "word": "sorry",
+        "start": 8.74,
+        "end": 8.92,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 8.92,
+        "end": 9.1,
+        "probability": 0.99
+      },
+      {
+        "word": "wedding",
+        "start": 9.1,
+        "end": 9.24,
+        "probability": 0.98
+      },
+      {
+        "word": "is",
+        "start": 9.24,
+        "end": 9.52,
+        "probability": 0.97
+      },
+      {
+        "word": "cancelled.",
+        "start": 9.52,
+        "end": 9.76,
+        "probability": 0.71
+      }
+    ]
+  },
+  {
+    "shot_num": 30,
+    "clip_file": "30_shot.mp4",
+    "expected_speaker": "Ethan, Margaret",
+    "expected_text": "But the food is paid for, the champagne is waiting, and the band is ready. And there's one woman in this room who deserves a beautiful dance. Mom, may I? I'd love to, sweetheart.",
+    "spoken_text": "But the food is paid for, the champagne is waiting, and the band is ready. And there's one woman in this room who deserves a beautiful dance. Mom, may I? I'd love to sweetheart.",
+    "words_count": 34,
+    "duration_sec": 10.03,
+    "words": [
+      {
+        "word": "But",
+        "start": 0.0,
+        "end": 0.26,
+        "probability": 0.52
+      },
+      {
+        "word": "the",
+        "start": 0.26,
+        "end": 0.4,
+        "probability": 0.97
+      },
+      {
+        "word": "food",
+        "start": 0.4,
+        "end": 0.62,
+        "probability": 1.0
+      },
+      {
+        "word": "is",
+        "start": 0.62,
+        "end": 0.84,
+        "probability": 1.0
+      },
+      {
+        "word": "paid",
+        "start": 0.84,
+        "end": 1.06,
+        "probability": 0.99
+      },
+      {
+        "word": "for,",
+        "start": 1.06,
+        "end": 1.44,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 1.44,
+        "end": 1.66,
+        "probability": 0.99
+      },
+      {
+        "word": "champagne",
+        "start": 1.66,
+        "end": 2.0,
+        "probability": 0.96
+      },
+      {
+        "word": "is",
+        "start": 2.0,
+        "end": 2.28,
+        "probability": 1.0
+      },
+      {
+        "word": "waiting,",
+        "start": 2.28,
+        "end": 2.58,
+        "probability": 0.98
+      },
+      {
+        "word": "and",
+        "start": 2.78,
+        "end": 2.88,
+        "probability": 0.99
+      },
+      {
+        "word": "the",
+        "start": 2.88,
+        "end": 2.98,
+        "probability": 1.0
+      },
+      {
+        "word": "band",
+        "start": 2.98,
+        "end": 3.22,
+        "probability": 0.97
+      },
+      {
+        "word": "is",
+        "start": 3.22,
+        "end": 3.46,
+        "probability": 1.0
+      },
+      {
+        "word": "ready.",
+        "start": 3.46,
+        "end": 3.86,
+        "probability": 1.0
+      },
+      {
+        "word": "And",
+        "start": 4.46,
+        "end": 4.54,
+        "probability": 0.98
+      },
+      {
+        "word": "there's",
+        "start": 4.54,
+        "end": 4.76,
+        "probability": 0.97
+      },
+      {
+        "word": "one",
+        "start": 4.76,
+        "end": 4.9,
+        "probability": 1.0
+      },
+      {
+        "word": "woman",
+        "start": 4.9,
+        "end": 5.14,
+        "probability": 0.99
+      },
+      {
+        "word": "in",
+        "start": 5.14,
+        "end": 5.3,
+        "probability": 1.0
+      },
+      {
+        "word": "this",
+        "start": 5.3,
+        "end": 5.52,
+        "probability": 1.0
+      },
+      {
+        "word": "room",
+        "start": 5.52,
+        "end": 5.74,
+        "probability": 1.0
+      },
+      {
+        "word": "who",
+        "start": 5.74,
+        "end": 5.98,
+        "probability": 0.96
+      },
+      {
+        "word": "deserves",
+        "start": 5.98,
+        "end": 6.24,
+        "probability": 0.98
+      },
+      {
+        "word": "a",
+        "start": 6.24,
+        "end": 6.54,
+        "probability": 0.95
+      },
+      {
+        "word": "beautiful",
+        "start": 6.54,
+        "end": 6.78,
+        "probability": 1.0
+      },
+      {
+        "word": "dance.",
+        "start": 6.78,
+        "end": 7.3,
+        "probability": 0.99
+      },
+      {
+        "word": "Mom,",
+        "start": 7.68,
+        "end": 7.9,
+        "probability": 0.38
+      },
+      {
+        "word": "may",
+        "start": 8.14,
+        "end": 8.14,
+        "probability": 0.82
+      },
+      {
+        "word": "I?",
+        "start": 8.14,
+        "end": 8.28,
+        "probability": 1.0
+      },
+      {
+        "word": "I'd",
+        "start": 8.4,
+        "end": 8.78,
+        "probability": 0.97
+      },
+      {
+        "word": "love",
+        "start": 8.78,
+        "end": 8.92,
+        "probability": 0.99
+      },
+      {
+        "word": "to",
+        "start": 8.92,
+        "end": 9.2,
+        "probability": 1.0
+      },
+      {
+        "word": "sweetheart.",
+        "start": 9.2,
+        "end": 9.78,
+        "probability": 0.58
+      }
+    ]
+  },
+  {
+    "shot_num": 31,
+    "clip_file": "31_shot.mp4",
+    "expected_speaker": "Ethan",
+    "expected_text": "The greatest mistake isn't trusting the wrong person. It's refusing to walk away once you know the truth.",
+    "spoken_text": "The greatest mistake isn't trusting the wrong person. It's refusing to walk away once you know the truth.",
+    "words_count": 18,
+    "duration_sec": 8.02,
+    "words": [
+      {
+        "word": "The",
+        "start": 1.62,
+        "end": 2.2,
+        "probability": 0.9
+      },
+      {
+        "word": "greatest",
+        "start": 2.2,
+        "end": 2.5,
+        "probability": 0.97
+      },
+      {
+        "word": "mistake",
+        "start": 2.5,
+        "end": 2.94,
+        "probability": 0.99
+      },
+      {
+        "word": "isn't",
+        "start": 2.94,
+        "end": 3.26,
+        "probability": 0.96
+      },
+      {
+        "word": "trusting",
+        "start": 3.26,
+        "end": 3.52,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 3.52,
+        "end": 3.78,
+        "probability": 1.0
+      },
+      {
+        "word": "wrong",
+        "start": 3.78,
+        "end": 3.94,
+        "probability": 1.0
+      },
+      {
+        "word": "person.",
+        "start": 3.94,
+        "end": 4.48,
+        "probability": 1.0
+      },
+      {
+        "word": "It's",
+        "start": 4.96,
+        "end": 5.24,
+        "probability": 0.98
+      },
+      {
+        "word": "refusing",
+        "start": 5.24,
+        "end": 5.6,
+        "probability": 0.99
+      },
+      {
+        "word": "to",
+        "start": 5.6,
+        "end": 5.92,
+        "probability": 1.0
+      },
+      {
+        "word": "walk",
+        "start": 5.92,
+        "end": 6.14,
+        "probability": 1.0
+      },
+      {
+        "word": "away",
+        "start": 6.14,
+        "end": 6.44,
+        "probability": 1.0
+      },
+      {
+        "word": "once",
+        "start": 6.44,
+        "end": 6.68,
+        "probability": 0.99
+      },
+      {
+        "word": "you",
+        "start": 6.68,
+        "end": 6.84,
+        "probability": 1.0
+      },
+      {
+        "word": "know",
+        "start": 6.84,
+        "end": 7.02,
+        "probability": 1.0
+      },
+      {
+        "word": "the",
+        "start": 7.02,
+        "end": 7.26,
+        "probability": 1.0
+      },
+      {
+        "word": "truth.",
+        "start": 7.26,
+        "end": 7.54,
+        "probability": 1.0
+      }
+    ]
+  }
+]

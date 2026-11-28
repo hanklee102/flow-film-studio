@@ -20,6 +20,38 @@ from .postprod import _inspect_media, _popen_kwargs, find_ffmpeg
 
 DEFAULT_MIN_MOTION_DELTA = 10.0
 DEFAULT_MIN_STEP_DELTA = 5.0
+PLANNED_STATIC_MIN_MOTION_DELTA = 0.35
+PLANNED_STATIC_MIN_MAX_STEP = 0.15
+
+_PLANNED_STATIC_MOVEMENTS: frozenset[str] = frozenset(
+    {
+        "locked_off_static",
+        "locked-off static",
+        "locked_off",
+        "locked-off",
+        "static",
+        "static locked-off",
+        "locked-off static tripod",
+        "locked_timelapse",
+        "rack_focus",
+        "reveal_from_blur",
+        "depth_reveal",
+    }
+)
+
+
+def is_planned_static_movement(movement_or_camera: str | None) -> bool:
+    """Return True when a shot's planned camera movement is intentionally tripod-locked/static."""
+    raw = str(movement_or_camera or "").strip().lower()
+    if not raw:
+        return False
+    norm_us = raw.replace("-", "_").replace(" ", "_")
+    if raw in _PLANNED_STATIC_MOVEMENTS or norm_us in _PLANNED_STATIC_MOVEMENTS:
+        return True
+    return any(
+        tok in raw
+        for tok in ("locked_off_static", "locked-off static", "static tripod", "rack focus", "rack_focus", "reveal from blur", "reveal_from_blur")
+    )
 
 
 def evaluate_clip_motion_qc(
@@ -30,6 +62,9 @@ def evaluate_clip_motion_qc(
     expected_duration_sec: float | None = None,
     num_samples: int = 5,
     ffmpeg_bin: str | None = None,
+    movement_id: str | None = None,
+    planned_static: bool = False,
+    mobile_staging: bool = False,
 ) -> dict[str, Any]:
     """Evaluate real visual motion in a generated video clip.
 
@@ -131,21 +166,42 @@ def evaluate_clip_motion_qc(
     median_step = round(float(np.median(consecutive)), 2) if consecutive else 0.0
     effective_delta = round(max(total_delta, max_step), 2)
 
-    passed = (
-        effective_delta >= float(min_motion_delta)
-        and min_step >= float(min_step_delta)
-        and median_step >= 7.5
-    )
-    status = "ok" if passed else "static_risk"
-    reason_parts = [
-        f"motion_delta={effective_delta:.2f} (min={min_motion_delta:.1f})",
-        f"min_step={min_step:.2f} (min={min_step_delta:.1f})",
-        f"median_step={median_step:.2f}",
-    ]
-    if expected_duration_sec and dur + 1.5 < float(expected_duration_sec):
-        reason_parts.append(f"short_clip={dur:.1f}s/{expected_duration_sec:.1f}s")
-    if not passed:
-        reason_parts.append("clip quá tĩnh / có đoạn đông cứng giống Ken Burns giả lập")
+    is_static_plan = bool(planned_static or mobile_staging or is_planned_static_movement(movement_id))
+    if is_static_plan:
+        # P5.5 F-C5: Exempt valid locked_off_static / mobile_staging clips from false static_risk
+        # while STILL catching truly dead / bit-identical corrupted frozen clips!
+        static_delta_floor = 0.60 if mobile_staging else PLANNED_STATIC_MIN_MOTION_DELTA
+        passed = (
+            effective_delta >= static_delta_floor
+            and max_step >= PLANNED_STATIC_MIN_MAX_STEP
+        )
+        status = "ok" if passed else "static_risk"
+        reason_parts = [
+            f"planned_static=True (movement={movement_id or 'locked_off_static'}, mobile_staging={mobile_staging})",
+            f"motion_delta={effective_delta:.2f} (static_floor={static_delta_floor:.2f})",
+            f"max_step={max_step:.2f} (min={PLANNED_STATIC_MIN_MAX_STEP:.2f})",
+            f"min_step={min_step:.2f}",
+        ]
+        if expected_duration_sec and dur + 1.5 < float(expected_duration_sec):
+            reason_parts.append(f"short_clip={dur:.1f}s/{expected_duration_sec:.1f}s")
+        if not passed:
+            reason_parts.append("clip đông cứng hoàn toàn (bit-identical frozen frame, không có micro-motion)")
+    else:
+        passed = (
+            effective_delta >= float(min_motion_delta)
+            and min_step >= float(min_step_delta)
+            and median_step >= 7.5
+        )
+        status = "ok" if passed else "static_risk"
+        reason_parts = [
+            f"motion_delta={effective_delta:.2f} (min={min_motion_delta:.1f})",
+            f"min_step={min_step:.2f} (min={min_step_delta:.1f})",
+            f"median_step={median_step:.2f}",
+        ]
+        if expected_duration_sec and dur + 1.5 < float(expected_duration_sec):
+            reason_parts.append(f"short_clip={dur:.1f}s/{expected_duration_sec:.1f}s")
+        if not passed:
+            reason_parts.append("clip quá tĩnh / có đoạn đông cứng giống Ken Burns giả lập")
 
     return {
         "passed": passed,
@@ -156,5 +212,6 @@ def evaluate_clip_motion_qc(
         "duration_sec": round(float(dur), 3),
         "has_audio": bool(has_audio),
         "status": status,
+        "planned_static_exempt": is_static_plan and passed,
         "reason": "; ".join(reason_parts),
     }

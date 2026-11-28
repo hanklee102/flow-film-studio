@@ -6,6 +6,7 @@ import asyncio
 import copy
 import inspect
 import io
+import json
 from pathlib import Path
 import re
 import shutil
@@ -49,6 +50,7 @@ from .dramaturgy import (
 )
 from .dependency_graph import compute_file_sha256, register_artifact
 from .events import EventHub
+from .film_v4_mixin import FilmV4CinematographyMixin
 from .generation_engine import MODEL_CAPABILITIES, GenerationJobRunner, validate_clip_metadata, validate_model_capability
 from .google_flow import GoogleFlowController
 from .master_validator import STAGE10_CHECK_NAMES, validate_final_master
@@ -161,17 +163,150 @@ def _parse_dialogue_text(raw_text: str, default_chars: list[str] | None = None) 
     return lines
 
 
-class FilmStudioService:
+class FilmStudioService(FilmV4CinematographyMixin):
     """Orchestrates Single Film (and Individual Episode) 5-stage AI production."""
 
-    def __init__(self, db: DB, flow: GoogleFlowController, hub: EventHub) -> None:
+    def __init__(
+        self,
+        db: DB,
+        flow: Any = None,
+        hub: EventHub | None = None,
+        muse: Any = None,
+    ) -> None:
         self.db = db
         self.flow = flow
-        self.hub = hub
+        self.muse = muse
+        self.hub = hub or (getattr(flow, "hub", None) if flow else None)
         self._lock = threading.RLock()
         self._tasks: dict[int, asyncio.Task[Any]] = {}
         self._threads: dict[int, threading.Thread] = {}
         self._stop_flags: dict[int, threading.Event] = {}
+
+    async def _open_muse(self, account_id: int | None = None) -> Any:
+        """Acquire active MusePage from muse controller or account browser."""
+        if self.muse is not None:
+            if hasattr(self.muse, "open_page"):
+                return await self.muse.open_page(account_id)
+            if hasattr(self.muse, "get_page"):
+                return await self.muse.get_page(account_id)
+            return self.muse
+        if hasattr(self.flow, "open_muse"):
+            return await self.flow.open_muse(account_id)
+        try:
+            from .muse import MusePage
+            from .browser import AccountBrowser
+            cfg = self.db.get_settings() if hasattr(self.db, "get_settings") else {}
+            mode = cfg.get("mode", "mock")
+            if mode == "mock":
+                return MusePage(mock_mode=True, hub=self.hub)
+            browser = AccountBrowser(account_id=account_id or 1)
+            await browser.start()
+            page = await browser.get_or_create_page()
+            muse_page = MusePage(browser=browser, page=page, hub=self.hub, mock_mode=False)
+            await muse_page.open()
+            return muse_page
+        except Exception:
+            try:
+                from .muse import MusePage
+                return MusePage(mock_mode=True, hub=self.hub)
+            except Exception:
+                return None
+
+    async def _ask(self, prompt: str, system: str = "") -> str:
+        """Query Meta Muse via Playwright or fallback LLM, returning raw text reply."""
+        page = await self._open_muse()
+        if page is not None:
+            if hasattr(page, "ask"):
+                return await page.ask(prompt)
+            if hasattr(page, "send") and hasattr(page, "wait_text_reply"):
+                await page.send(prompt)
+                return await page.wait_text_reply()
+        if hasattr(self.flow, "ask"):
+            return await self.flow.ask(prompt)
+        if hasattr(self.flow, "generate_json"):
+            import json
+            res = await self.flow.generate_json(prompt)
+            return json.dumps(res, ensure_ascii=False) if isinstance(res, (dict, list)) else str(res)
+        return ""
+
+    async def _ask_json(self, prompt: str, schema_hint: str = "") -> dict[str, Any]:
+        """Query Meta Muse via Playwright or fallback LLM, returning parsed JSON."""
+        page = await self._open_muse()
+        if page is not None and hasattr(page, "ask_json"):
+            return await page.ask_json(prompt, schema_hint=schema_hint)
+        if hasattr(self.flow, "generate_json"):
+            return await self.flow.generate_json(prompt, schema_hint=schema_hint)
+        raw = await self._ask(prompt)
+        import json, re
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except Exception:
+                pass
+        return {}
+
+    async def _generate_image(
+        self,
+        prompt: str,
+        out_path: Path,
+        aspect_ratio: str = "16:9",
+        ref_images: list[Path] | None = None,
+    ) -> Path:
+        """Generate static reference frame / concept image via Muse or Flow."""
+        page = await self._open_muse()
+        if page is not None and hasattr(page, "generate_image"):
+            return await page.generate_image(prompt, out_path, aspect_ratio=aspect_ratio, ref_images=ref_images)
+        if hasattr(self.flow, "generate_image"):
+            return await self.flow.generate_image(prompt, out_path, aspect_ratio=aspect_ratio, ref_images=ref_images)
+        out_path = Path(out_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (1280, 720), color=(20, 24, 30))
+        draw = ImageDraw.Draw(img)
+        draw.text((40, 40), f"Muse Reference: {prompt[:80]}", fill=(200, 220, 240))
+        img.save(out_path)
+        return out_path
+
+    async def _generate_clip(
+        self,
+        prompt: str,
+        out_path: Path,
+        aspect_ratio: str = "16:9",
+        first_frame: Path | None = None,
+        ref_images: list[Path] | None = None,
+        duration_sec: int = 5,
+    ) -> Path:
+        """Generate video clip with spoken dialogue / lip-sync via Muse or Flow."""
+        page = await self._open_muse()
+        if page is not None and hasattr(page, "generate_clip"):
+            return await page.generate_clip(
+                prompt,
+                out_path,
+                aspect_ratio=aspect_ratio,
+                first_frame=first_frame,
+                ref_images=ref_images,
+                duration_sec=duration_sec,
+            )
+        if hasattr(self.flow, "generate_clip"):
+            return await self.flow.generate_clip(
+                prompt=prompt,
+                out_path=out_path,
+                aspect_ratio=aspect_ratio,
+                first_frame=first_frame,
+                ref_images=ref_images,
+                duration_sec=duration_sec,
+            )
+        out_path = Path(out_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        from .postprod import find_ffmpeg
+        ffmpeg = find_ffmpeg()
+        import subprocess
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "lavfi", "-i", f"color=c=0x1a2b3c:s=1280x720:d={duration_sec}:r=24", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-c:v", "libx264", "-c:a", "aac", "-shortest", str(out_path)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
+        )
+        return out_path
 
     # ------------------------------------------------------------------
     # State & CRUD Helpers
@@ -273,6 +408,20 @@ class FilmStudioService:
         if raw_lufs in (None, ""):
             raw_lufs = global_cfg.get("loudness_target_lufs")
         loudness_target_lufs = float(raw_lufs) if raw_lufs not in (None, "") else None
+        raw_cine_style = str(
+            src.get("cinematography_style") or global_cfg.get("cinematography_style") or "prestige_drama"
+        ).strip().lower()
+        if raw_cine_style not in ("prestige_drama", "thriller_tension", "intimate_indie", "epic_cinematic"):
+            raw_cine_style = "prestige_drama"
+        cine_provider = str(
+            src.get("cinematography_provider") or global_cfg.get("cinematography_provider") or "muse_video_default"
+        ).strip()
+        allow_exp_cam = self._parse_bool(
+            src.get("allow_experimental_camera")
+            if "allow_experimental_camera" in src
+            else global_cfg.get("allow_experimental_camera", False),
+            False,
+        )
 
         out = dict(src)
         out.update(
@@ -305,6 +454,9 @@ class FilmStudioService:
                 "include_narrative_cards": include_narrative_cards,
                 "loudness_platform": loudness_platform,
                 "loudness_target_lufs": loudness_target_lufs,
+                "cinematography_style": raw_cine_style,
+                "cinematography_provider": cine_provider,
+                "allow_experimental_camera": allow_exp_cam,
             }
         )
         return out
@@ -351,6 +503,22 @@ class FilmStudioService:
         spath = str(out.get("srt_path") or "")
         out["has_video"] = bool(vpath and Path(vpath).is_file())
         out["has_srt"] = bool(spath and Path(spath).is_file())
+        dec_path = self._film_dir(film) / "release_decision.json"
+        if dec_path.is_file():
+            try:
+                rel_dec = json.loads(dec_path.read_text(encoding="utf-8"))
+                out["release_status"] = rel_dec.get("release_status") or "UNVALIDATED"
+                out["release_approved"] = bool(rel_dec.get("approved"))
+                out["release_blocking_reasons"] = list(rel_dec.get("blocking_reasons") or [])
+            except Exception:
+                out["release_status"] = "UNVALIDATED"
+                out["release_approved"] = False
+                out["release_blocking_reasons"] = []
+        else:
+            st_low = str(out.get("status") or "idle").lower()
+            out["release_status"] = "BLOCKED" if st_low in ("error", "failed", "blocked") else "UNVALIDATED"
+            out["release_approved"] = False
+            out["release_blocking_reasons"] = [str(out.get("error"))] if out.get("error") else []
         return out
 
     def create(
@@ -1143,6 +1311,53 @@ class FilmStudioService:
             seen_ids.add(dedup_key)
             target.append(slot)
 
+        # P5.5 F-C3: Respect visible_characters_v4 & katz_staging (NEVER attach offscreen speaker face ref on Katz Indirection!)
+        ks = sh.get("katz_staging") if isinstance(sh.get("katz_staging"), dict) else {}
+        has_vis_v4 = "visible_characters_v4" in sh and isinstance(sh.get("visible_characters_v4"), list)
+        vis_v4 = [str(c).strip() for c in (sh.get("visible_characters_v4") or []) if str(c).strip()]
+        is_indirection = (
+            str(ks.get("mode") or "").strip().lower() == "indirection"
+            or str(ks.get("indirection_mode") or "").strip().lower() not in {"", "none"}
+        )
+        offscreen_spk = str(ks.get("active_speaker_id") or "").strip() if is_indirection else ""
+
+        def _char_ref_keys(val: Any) -> set[str]:
+            raw = str(val or "").strip()
+            if not raw:
+                return set()
+            keys = {raw.lower(), slugify_vi(raw, "")}
+            for c_obj in (bible or {}).get("characters") or []:
+                if not isinstance(c_obj, dict):
+                    continue
+                cid = str(c_obj.get("id") or "").strip()
+                cnm = str(c_obj.get("name") or "").strip()
+                c_keys = {k for k in (cid.lower(), cnm.lower(), slugify_vi(cid, ""), slugify_vi(cnm, "")) if k}
+                if keys & c_keys:
+                    keys.update(c_keys)
+            return {k for k in keys if k}
+
+        allowed_char_keys: set[str] | None = None
+        if has_vis_v4:
+            allowed_char_keys = set()
+            for vc in vis_v4:
+                allowed_char_keys.update(_char_ref_keys(vc))
+        elif is_indirection and isinstance(ks.get("visible_characters"), list):
+            allowed_char_keys = set()
+            for vc in ks.get("visible_characters") or []:
+                allowed_char_keys.update(_char_ref_keys(vc))
+        excluded_offscreen_keys = _char_ref_keys(offscreen_spk) if offscreen_spk else set()
+
+        def _char_slot_allowed(slot_or_name: Any) -> bool:
+            if isinstance(slot_or_name, dict):
+                cand_keys = _char_ref_keys(slot_or_name.get("id")) | _char_ref_keys(slot_or_name.get("name"))
+            else:
+                cand_keys = _char_ref_keys(slot_or_name)
+            if excluded_offscreen_keys and (cand_keys & excluded_offscreen_keys):
+                return False
+            if allowed_char_keys is not None:
+                return bool(cand_keys & allowed_char_keys)
+            return True
+
         for pid in sh.get("prop_ids") or []:
             _append_unique(prop_slots, _make_slot("prop", pid))
 
@@ -1153,10 +1368,17 @@ class FilmStudioService:
                     _append_unique(prop_slots, slot)
                 elif slot["kind"] == "scene":
                     _append_unique(scene_slots, slot)
-                else:
+                elif _char_slot_allowed(slot):
                     _append_unique(char_slots, slot)
 
-        for cname in sh.get("characters") or []:
+        char_candidates = (
+            vis_v4
+            if has_vis_v4
+            else (list(ks.get("visible_characters") or []) if (is_indirection and isinstance(ks.get("visible_characters"), list)) else (sh.get("characters") or []))
+        )
+        for cname in char_candidates:
+            if not _char_slot_allowed(cname):
+                continue
             _append_unique(char_slots, _make_slot("character", cname))
 
         loc_id = (scene or {}).get("location_id") or sh.get("location_id")
@@ -1198,6 +1420,33 @@ class FilmStudioService:
                 return None
             return ref_map.get(ks) or ref_map.get(ks.lower()) or ref_map.get(slugify_vi(ks, ""))
 
+        ks = sh.get("katz_staging") if isinstance(sh.get("katz_staging"), dict) else {}
+        has_vis_v4 = "visible_characters_v4" in sh and isinstance(sh.get("visible_characters_v4"), list)
+        vis_v4 = [str(c).strip() for c in (sh.get("visible_characters_v4") or []) if str(c).strip()]
+        is_indirection = (
+            str(ks.get("mode") or "").strip().lower() == "indirection"
+            or str(ks.get("indirection_mode") or "").strip().lower() not in {"", "none"}
+        )
+        offscreen_spk = str(ks.get("active_speaker_id") or "").strip() if is_indirection else ""
+        allowed_raw = (
+            vis_v4
+            if has_vis_v4
+            else (list(ks.get("visible_characters") or []) if (is_indirection and isinstance(ks.get("visible_characters"), list)) else None)
+        )
+        allowed_keys = (
+            {k for c in allowed_raw for k in (str(c).strip().lower(), slugify_vi(str(c), "")) if k}
+            if allowed_raw is not None
+            else None
+        )
+        excluded_offscreen_paths = {
+            rp for rp in (_lookup(offscreen_spk),) if rp is not None
+        }
+        allowed_paths = (
+            {rp for c in (allowed_raw or []) for rp in (_lookup(c),) if rp is not None}
+            if allowed_raw is not None
+            else None
+        )
+
         for pid in sh.get("prop_ids") or []:
             rp = _lookup(pid)
             if rp and rp not in seen:
@@ -1207,12 +1456,21 @@ class FilmStudioService:
         for rid in sh.get("refs") or []:
             rp = _lookup(rid)
             if rp and rp not in seen:
+                if rp in excluded_offscreen_paths:
+                    continue
+                if allowed_paths is not None and allowed_keys is not None:
+                    r_keys = {str(rid).strip().lower(), slugify_vi(str(rid), "")}
+                    if rp not in allowed_paths and not (r_keys & allowed_keys):
+                        # Only skip if it resolves to an excluded character ref (keep scene/prop refs if any)
+                        if any(_lookup(c) == rp for c in (sh.get("characters") or [])):
+                            continue
                 char_paths.append(rp)
                 seen.add(rp)
 
-        for cname in sh.get("characters") or []:
+        char_src = allowed_raw if allowed_raw is not None else (sh.get("characters") or [])
+        for cname in char_src:
             rp = _lookup(cname)
-            if rp and rp not in seen:
+            if rp and rp not in seen and rp not in excluded_offscreen_paths:
                 char_paths.append(rp)
                 seen.add(rp)
 
@@ -1242,7 +1500,7 @@ class FilmStudioService:
         self.hub.publish("film_progress", {"film_id": film_id, "step": "script", "progress": 6.0})
 
         plan_prompt = build_film_plan_prompt(idea, settings, series_ctx=series_ctx)
-        raw_bible = await self.flow.generate_json(plan_prompt, schema_hint="film_bible")
+        raw_bible = await self._ask_json(plan_prompt, schema_hint="film_bible")
         bible = normalize_film_bible(raw_bible, idea=idea, settings=settings, series_ctx=series_ctx)
 
         all_shots: list[dict[str, Any]] = []
@@ -1266,7 +1524,7 @@ class FilmStudioService:
                 recent_lines=recent_lines[-25:],
                 active_props=active_props_desc,
             )
-            raw_sc_shots = await self.flow.generate_json(sc_prompt, schema_hint="scene_shots")
+            raw_sc_shots = await self._ask_json(sc_prompt, schema_hint="scene_shots")
             got_items = list(raw_sc_shots.get("shots") or []) if isinstance(raw_sc_shots, dict) else (list(raw_sc_shots) if isinstance(raw_sc_shots, list) else [])
 
             if len(got_items) < target_n:
@@ -1278,7 +1536,7 @@ class FilmStudioService:
                     start_shot_num=len(all_shots) + len(got_items) + 1,
                 )
                 try:
-                    raw_missing = await self.flow.generate_json(missing_prompt, schema_hint="scene_shots")
+                    raw_missing = await self._ask_json(missing_prompt, schema_hint="scene_shots")
                     extra_items = list(raw_missing.get("shots") or []) if isinstance(raw_missing, dict) else (list(raw_missing) if isinstance(raw_missing, list) else [])
                     if extra_items:
                         got_items.extend(extra_items[: target_n - len(got_items)])
@@ -1317,7 +1575,7 @@ class FilmStudioService:
 
         lint_report = story_lint(bible, all_shots, bible.get("characters"))
         review_prompt = build_director_review_prompt(bible, all_shots, lint_report)
-        review_json = await self.flow.generate_json(review_prompt, schema_hint="director_review")
+        review_json = await self._ask_json(review_prompt, schema_hint="director_review")
         reviewed_hook_num = None
         if isinstance(review_json, dict):
             raw_hook = review_json.get("hook_shot_num")
@@ -1437,6 +1695,47 @@ class FilmStudioService:
             )
 
         address_lint(all_shots, bible.get("address_table"), bible.get("characters"), auto_fix=True)
+
+        fdir = self._film_dir(film)
+        cine_style = str(
+            settings.get("cinematography_style") or bible.get("cinematography_style") or "prestige_drama"
+        ).strip().lower()
+        cine_provider = str(
+            settings.get("cinematography_provider") or settings.get("provider") or "muse_video_default"
+        ).strip()
+        cine_allow_exp = bool(settings.get("allow_experimental_camera", False))
+        try:
+            all_shots, cine_result = self.apply_cinematography_plan_to_shots_v4(
+                all_shots,
+                bible,
+                scenes_map,
+                provider=cine_provider,
+                cinematography_style=cine_style,
+                allow_experimental=cine_allow_exp,
+                production_id=f"film_{film_id}",
+            )
+            plan_payload = cine_result.get("plan")
+            if isinstance(plan_payload, dict):
+                self._write_cinematography_plan_files(film, plan_payload)
+            bible["cinematography_style"] = str(cine_result.get("cinematography_style") or cine_style)
+            bible["cinematography_summary"] = {
+                "cinematography_style": str(cine_result.get("cinematography_style") or cine_style),
+                "provider": str(cine_result.get("provider") or cine_provider),
+                "total_shots": int(cine_result.get("total_shots") or len(all_shots)),
+                "distinct_movements": list(cine_result.get("distinct_movements") or []),
+                "distinct_movement_count": int(cine_result.get("distinct_movement_count") or 0),
+                "camera_fit_counts": dict(cine_result.get("camera_fit_counts") or {}),
+                "auto_downgraded_shots": list(cine_result.get("auto_downgraded_shots") or []),
+                "continuity_status": str(cine_result.get("continuity_status") or "PASS"),
+                "continuity_error_count": int(cine_result.get("continuity_error_count") or 0),
+            }
+        except Exception as cine_exc:
+            self.hub.log(
+                f"[Bước 1/5] Bỏ qua V4 Cinematography enrichment (fallback an toàn): {cine_exc}",
+                level="warn",
+                film_id=film_id,
+            )
+
         for sh in all_shots:
             sc_obj = scenes_map.get(int(sh.get("scene_num") or 1))
             ordinal_slots = self._plan_shot_ref_slots(sh, bible, sc_obj, ref_records, max_refs=4)
@@ -1465,7 +1764,6 @@ class FilmStudioService:
         for sh in all_shots:
             sh["is_hook"] = int(sh["shot_num"]) == int(hook_num)
 
-        fdir = self._film_dir(film)
         (fdir / "story_bible.json").write_text(
             __import__("json").dumps(bible, ensure_ascii=False, indent=2),
             encoding="utf-8",
@@ -1519,7 +1817,7 @@ class FilmStudioService:
                 ref["image_path"] = str(target_png)
             else:
                 out_png = refs_dir / f"{prefix}_{rid}.png"
-                saved = await self.flow.generate_image(
+                saved = await self._generate_image(
                     str(ref.get("prompt") or ref.get("name") or rid),
                     out_png,
                     aspect_ratio=ratio,
@@ -1615,7 +1913,7 @@ class FilmStudioService:
                 )
             elif not frame_prompt:
                 frame_prompt = str(sh.get("action") or f"Shot {shot_num}")
-            saved_fp = await self.flow.generate_image(
+            saved_fp = await self._generate_image(
                 frame_prompt,
                 out_fp,
                 aspect_ratio=ratio,
@@ -1828,8 +2126,9 @@ class FilmStudioService:
                     attempt_prompt = base_prompt
                 elif last_motion_failed:
                     attempt_prompt = (
-                        f"{base_prompt} [TAKE {take_idx} DYNAMIC MOTION LOCK]: "
-                        f"Add clear physical action (head turn, hand movement, breathing, camera push-in); NEVER freeze like a still photo."
+                        f"{base_prompt} [TAKE {take_idx} LIVING PERFORMANCE LOCK]: "
+                        f"Preserve planned camera geometry (NEVER inject unscripted zoom or push-in); "
+                        f"emphasize clear natural living actor performance (breathing, eye blinks, head turn, hand movement, posture shift); NEVER freeze like a still photo."
                     )
                 else:
                     gender_hint = f"{spk_gender} " if spk_gender else ""
@@ -1839,7 +2138,7 @@ class FilmStudioService:
                     )
 
                 saved_cp = Path(
-                    await self.flow.generate_clip(
+                    await self._generate_clip(
                         attempt_prompt,
                         cand_cp,
                         aspect_ratio=ratio,
@@ -1863,10 +2162,14 @@ class FilmStudioService:
                         is_mock=is_mock,
                     )
                     if not is_mock and evaluate_clip_motion_qc is not None:
+                        ks_sh = sh.get("katz_staging") if isinstance(sh.get("katz_staging"), dict) else {}
+                        sh_move_hint = str(sh.get("movement_id") or sh.get("camera") or sh.get("camera_movement") or "").strip() or None
                         vqc = await asyncio.to_thread(
                             evaluate_clip_motion_qc,
                             saved_cp,
                             expected_duration_sec=float(dur_sec),
+                            movement_id=sh_move_hint,
+                            mobile_staging=bool(ks_sh.get("mobile_staging", False)),
                         )
                         qc["motion_delta"] = vqc.get("motion_delta", 0.0)
                         qc["visual_status"] = vqc.get("status", "ok")
@@ -1978,7 +2281,7 @@ class FilmStudioService:
                     rewritten: dict[str, Any] | None = None
                     try:
                         rw_prompt = build_policy_safe_rewrite_prompt(sh, bible, str(sh.get("error") or ""))
-                        cand = await self.flow.generate_json(rw_prompt, schema_hint="shot_rewrite")
+                        cand = await self._ask_json(rw_prompt, schema_hint="shot_rewrite")
                         if isinstance(cand, dict) and str(cand.get("action") or "").strip():
                             merged = {**sh, **cand}
                             if not isinstance(cand.get("lines"), list):
@@ -2331,6 +2634,7 @@ class FilmStudioService:
                 "render_jobs": render_jobs,
                 "artifact_manifests": self.db.list_artifact_manifests(film_id=fid),
                 "master_validation": latest_validation,
+                "release_status": self.get_release_status_v4(fid),
                 "loudness_presets": dict(LOUDNESS_PRESETS),
                 "models": {k: vars(v) for k, v in MODEL_CAPABILITIES.items()},
             }
@@ -2799,13 +3103,40 @@ class FilmStudioService:
             loudness_target_lufs=loudness_target_lufs if loudness_target_lufs is not None else settings.get("loudness_target_lufs"),
         )
         shots = self.db.get_shots(fid)
+        shots_sum = sum(float(s.get("duration_sec") or 8.0) for s in shots) if shots else 0.0
+        expected_dur_sec: float | None = shots_sum if shots else None
+        if shots and resolved_manifest.is_file():
+            try:
+                m_data = json.loads(resolved_manifest.read_text(encoding="utf-8"))
+                pacing = m_data.get("narrative_pacing") if isinstance(m_data, dict) else None
+                if isinstance(pacing, dict):
+                    recap = float(pacing.get("recap_duration_sec") or 0.0)
+                    hook = float(pacing.get("hook_duration_sec") or 0.0)
+                    title_card = float(pacing.get("title_card_duration_sec") or 0.0)
+                    next_ep = float(pacing.get("next_episode_card_duration_sec") or 0.0)
+                    raw_cards = pacing.get("narrative_cards_injected") or []
+                    narrative_cards = (
+                        sum(
+                            float(c.get("duration_sec") or 0.0)
+                            for c in raw_cards
+                            if isinstance(c, dict)
+                        )
+                        if isinstance(raw_cards, list)
+                        else 0.0
+                    )
+                    playback_speed = float(pacing.get("playback_speed") or 1.0)
+                    expected_dur_sec = (
+                        shots_sum + recap + hook + title_card + next_ep + narrative_cards
+                    ) / max(0.5, playback_speed)
+            except Exception:
+                pass
         expected_plan = {
             "shot_count": len(shots),
             "shots": [
                 {"shot_num": int(s.get("shot_num") or (i + 1)), "duration_sec": float(s.get("duration_sec") or 8.0)}
                 for i, s in enumerate(shots)
             ],
-            "expected_duration_sec": sum(float(s.get("duration_sec") or 8.0) for s in shots) if shots else None,
+            "expected_duration_sec": expected_dur_sec,
         }
 
         report = await asyncio.to_thread(
@@ -3950,4 +4281,3 @@ class FilmStudioService:
                 manifest_path=opts.get("manifest_path"),
             )
         )
-

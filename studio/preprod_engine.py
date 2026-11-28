@@ -163,6 +163,7 @@ _VALID_CAMERA_ANGLE_TOKENS: tuple[str, ...] = (
     "eye-level",
     "eye level",
     "straight-on",
+    "straight on",
     "low-angle",
     "low angle",
     "high-angle",
@@ -178,12 +179,23 @@ _VALID_CAMERA_ANGLE_TOKENS: tuple[str, ...] = (
     "aerial",
     "profile",
     "three-quarter",
+    "three quarter",
     "3/4",
     "front",
     "rear",
     "pov",
     "point-of-view",
+    "point of view",
+    "subjective-pov",
+    "subjective pov",
     "top-down",
+    "top down",
+    "triangular-depth",
+    "triangular depth",
+    "triangular_depth",
+    "dynamic-three-quarter",
+    "dynamic three-quarter",
+    "dynamic three quarter",
 )
 
 
@@ -196,7 +208,7 @@ class ImageHealthError(PreprodError):
 
 
 def _canon(value: Any) -> str:
-    return re.sub(r"\s+", " ", str(value or "").strip().lower())
+    return re.sub(r"\s+", " ", str(value or "").strip().lower().replace("_", "-"))
 
 
 def _canonical_json(value: Any) -> str:
@@ -1810,8 +1822,11 @@ def _evaluate_single_storyboard_shot(
     shot_type = str(sb.get("shot_type") or "").strip()
     if not cam_angle:
         angle_issues.append("camera_angle is empty")
-    elif not any(tok in _canon(cam_angle) for tok in _VALID_CAMERA_ANGLE_TOKENS):
-        angle_issues.append(f"camera_angle '{cam_angle}' is not a recognized cinematic camera angle")
+    else:
+        angle_canon = _canon(cam_angle)
+        angle_spaced = angle_canon.replace("-", " ")
+        if not any(tok in angle_canon or tok in angle_spaced for tok in _VALID_CAMERA_ANGLE_TOKENS):
+            angle_issues.append(f"camera_angle '{cam_angle}' is not a recognized cinematic camera angle")
     if not cam_level:
         angle_issues.append("camera_level is empty")
     if not shot_type:
@@ -2266,7 +2281,7 @@ class StoryboardPlanner:
             or ("low-level" if "low" in _canon(camera_angle) else ("high-level" if "high" in _canon(camera_angle) else "eye-level"))
         ).strip()
         camera_movement = str(
-            shot.get("camera_movement") or shot.get("camera") or "slow push-in"
+            shot.get("camera_movement") or shot.get("camera") or "locked-off static"
         ).strip()
         lens = str(shot.get("lens") or "35mm").strip()
 

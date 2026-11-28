@@ -3542,3 +3542,2422 @@ def assemble_film_mp4(
             _atomic_write_json(manifest_out_path, manifest_payload)
 
     return final_mp4
+
+
+# ---------------------------------------------------------------------------
+# SPRINT 2: Documentary & Travel Post-Production Helpers
+# ---------------------------------------------------------------------------
+
+
+def render_large_destination_title_png(
+    destination: str,
+    width: int = 1920,
+    height: int = 1080,
+    out_path: Path | str | None = None,
+    subtitle: str = "",
+    country: str = "",
+    **kwargs: Any,
+) -> Path:
+    """Render a bold, elegant centered destination title card for Travel & Documentary videos."""
+    if out_path:
+        target_path = Path(out_path)
+    else:
+        target_path = Path(tempfile.gettempdir()) / f"dest_title_{int(datetime.now(timezone.utc).timestamp()*1000)}.png"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    img = _create_cinema_card_base(width, height)
+    draw = ImageDraw.Draw(img)
+
+    cx = width // 2
+    top_badge = f"{country.upper()} // DISCOVERY ARCHIVE" if country else "TRAVEL DIMENSION // EXPEDITION"
+    font_badge = load_vi_font(max(18, int(height * 0.024)), bold=True)
+    font_dest = load_vi_font(max(48, int(height * 0.075)), bold=True)
+    font_sub = load_vi_font(max(24, int(height * 0.03)), bold=False)
+
+    # Top Pill Badge
+    bb = draw.textbbox((0, 0), top_badge, font=font_badge)
+    bw = bb[2] - bb[0]
+    bh = bb[3] - bb[1]
+    y_badge = int(height * 0.30)
+    draw.rounded_rectangle(
+        [cx - bw // 2 - 22, y_badge - 8, cx + bw // 2 + 22, y_badge + bh + 10],
+        radius=14,
+        fill=(16, 185, 129, 45),
+        outline=COL_GOLD,
+        width=1,
+    )
+    draw.text((cx - bw // 2, y_badge), top_badge, font=font_badge, fill=COL_GOLD_SOFT)
+
+    # Big Bold Destination Title
+    dest_str = str(destination or "HÀNH TRÌNH BẢN ĐỊA").strip().upper()
+    y_dest = y_badge + bh + 36
+    y_after_dest = _draw_centered_wrapped(
+        draw,
+        dest_str,
+        font_dest,
+        cx,
+        y_dest,
+        max_chars=22,
+        fill=COL_TEXT_MAIN,
+        line_gap=16,
+    )
+
+    # Decorative Line with Jade & Gold
+    line_w = min(420, width // 3)
+    draw.line([(cx - line_w // 2, y_after_dest + 16), (cx + line_w // 2, y_after_dest + 16)], fill=COL_JADE, width=3)
+    draw.ellipse([cx - 6, y_after_dest + 10, cx + 6, y_after_dest + 22], fill=COL_GOLD)
+
+    # Subtitle
+    sub_str = str(subtitle or "Khám Phá Chiều Không Gian Bản Nguyên & Kỳ Quan Thế Giới").strip()
+    _draw_centered_wrapped(
+        draw,
+        sub_str,
+        font_sub,
+        cx,
+        y_after_dest + 40,
+        max_chars=54,
+        fill=COL_TEXT_MUTED,
+        line_gap=10,
+    )
+
+    img.save(target_path, format="PNG")
+    return target_path
+
+
+def render_chapter_header_png(
+    chapter_title: str,
+    width: int = 1920,
+    height: int = 1080,
+    out_path: Path | str | None = None,
+    chapter_num: int | None = None,
+    **kwargs: Any,
+) -> Path:
+    """Render a clean documentary chapter title card (transparent RGBA overlay in top-left)."""
+    if out_path:
+        target_path = Path(out_path)
+    else:
+        target_path = Path(tempfile.gettempdir()) / f"chapter_{int(datetime.now(timezone.utc).timestamp()*1000)}.png"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    badge_txt = f"CHƯƠNG {chapter_num:02d}" if chapter_num is not None else "CHƯƠNG MỤC"
+    title_txt = str(chapter_title or "").strip()
+
+    font_badge = load_vi_font(max(16, int(height * 0.02)), bold=True)
+    font_title = load_vi_font(max(26, int(height * 0.035)), bold=True)
+
+    bb = draw.textbbox((0, 0), badge_txt, font=font_badge)
+    tb = draw.textbbox((0, 0), title_txt, font=font_title)
+
+    panel_w = max(bb[2] - bb[0], tb[2] - tb[0]) + 64
+    panel_h = 92
+    x0, y0 = 48, 48
+
+    # Frosted glass panel with gold/emerald left border
+    draw.rounded_rectangle([x0, y0, x0 + panel_w, y0 + panel_h], radius=12, fill=COL_BG_PANEL, outline=(20, 184, 166, 180), width=1)
+    draw.rectangle([x0, y0 + 10, x0 + 6, y0 + panel_h - 10], fill=COL_GOLD)
+
+    draw.text((x0 + 24, y0 + 14), badge_txt, font=font_badge, fill=COL_GOLD_SOFT)
+    draw.text((x0 + 24, y0 + 44), title_txt, font=font_title, fill=COL_TEXT_MAIN)
+
+    img.save(target_path, format="PNG")
+    return target_path
+
+
+def render_subscribe_callout_png(
+    out_path: Path | str | None = None,
+    channel_name: str = "Hành Trình Studio",
+    callout_text: str = "Đăng ký kênh để đón xem tập mới",
+    width: int = 1920,
+    height: int = 1080,
+    **kwargs: Any,
+) -> Path:
+    """Render a subtle, professional bottom-center YouTube subscribe badge overlay."""
+    if out_path:
+        target_path = Path(out_path)
+    else:
+        target_path = Path(tempfile.gettempdir()) / f"subscribe_{int(datetime.now(timezone.utc).timestamp()*1000)}.png"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    font_channel = load_vi_font(max(18, int(height * 0.024)), bold=True)
+    font_sub = load_vi_font(max(15, int(height * 0.018)), bold=False)
+    font_btn = load_vi_font(max(16, int(height * 0.02)), bold=True)
+
+    ch_txt = str(channel_name).strip()
+    co_txt = str(callout_text).strip()
+    btn_txt = "ĐĂNG KÝ"
+
+    cb = draw.textbbox((0, 0), ch_txt, font=font_channel)
+    sb = draw.textbbox((0, 0), co_txt, font=font_sub)
+    bb = draw.textbbox((0, 0), btn_txt, font=font_btn)
+
+    left_w = max(cb[2] - cb[0], sb[2] - sb[0])
+    btn_w = (bb[2] - bb[0]) + 36
+    panel_w = left_w + btn_w + 110
+    panel_h = 76
+
+    cx = width // 2
+    x0 = cx - panel_w // 2
+    y0 = height - panel_h - int(height * 0.06)
+
+    # Sleek pill container
+    draw.rounded_rectangle([x0, y0, x0 + panel_w, y0 + panel_h], radius=panel_h // 2, fill=COL_BG_LOWER, outline=COL_EMERALD, width=2)
+
+    # Bell / Video emblem
+    emblem_x = x0 + 20
+    emblem_y = y0 + 16
+    draw.ellipse([emblem_x, emblem_y, emblem_x + 44, emblem_y + 44], fill=(16, 185, 129, 60), outline=COL_JADE, width=1)
+    draw.polygon([(emblem_x + 18, emblem_y + 14), (emblem_x + 18, emblem_y + 30), (emblem_x + 32, emblem_y + 22)], fill=COL_GOLD)
+
+    # Text block
+    text_x = emblem_x + 56
+    draw.text((text_x, y0 + 14), ch_txt, font=font_channel, fill=COL_TEXT_MAIN)
+    draw.text((text_x, y0 + 42), co_txt, font=font_sub, fill=COL_TEXT_MUTED)
+
+    # Red/Gold Subscribe Pill Button
+    btn_x0 = x0 + panel_w - btn_w - 18
+    btn_y0 = y0 + 16
+    btn_y1 = y0 + panel_h - 16
+    draw.rounded_rectangle([btn_x0, btn_y0, btn_x0 + btn_w, btn_y1], radius=18, fill=(239, 68, 68, 230), outline=COL_GOLD, width=1)
+    draw.text((btn_x0 + 18, btn_y0 + 8), btn_txt, font=font_btn, fill=(255, 255, 255, 255))
+
+    img.save(target_path, format="PNG")
+    return target_path
+
+
+def render_globe_spin_mp4(
+    destination: str,
+    lat: float,
+    lon: float,
+    duration_sec: float = 4.0,
+    fps: int = 24,
+    resolution: str | tuple[int, int] = "720p",
+    out_path: Path | str | None = None,
+    **kwargs: Any,
+) -> Path:
+    """Pure-Pillow + FFmpeg procedural 3D wireframe / latitude-longitude globe rotation with glowing pinpoint & coordinate HUD."""
+    ff = find_ffmpeg()
+    if out_path:
+        target_path = Path(out_path)
+    else:
+        target_path = Path(tempfile.gettempdir()) / f"globe_{int(datetime.now(timezone.utc).timestamp()*1000)}.mp4"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if isinstance(resolution, (tuple, list)) and len(resolution) == 2:
+        w, h = int(resolution[0]), int(resolution[1])
+    elif str(resolution).lower() in ("1080p", "1080", "fhd"):
+        w, h = 1920, 1080
+    elif str(resolution).lower() in ("4k", "2160", "uhd"):
+        w, h = 3840, 2160
+    else:
+        w, h = 1280, 720
+
+    try:
+        from .globe import render_globe
+        return render_globe(
+            dst=target_path,
+            lat=lat,
+            lon=lon,
+            countries=kwargs.get("countries") or [destination],
+            label=destination,
+            W=w,
+            H=h,
+            fps=fps,
+            duration=duration_sec,
+        )
+    except Exception:
+        pass
+
+    num_frames = max(12, int(duration_sec * fps))
+    R = int(h * 0.35)
+    cx, cy = int(w * 0.40), int(h * 0.50)
+    alpha = math.radians(23.5)
+    cos_a, sin_a = math.cos(alpha), math.sin(alpha)
+
+    font_hud = load_vi_font(max(14, int(h * 0.024)), bold=True)
+    font_dest = load_vi_font(max(24, int(h * 0.04)), bold=True)
+    font_sub = load_vi_font(max(13, int(h * 0.02)), bold=False)
+
+    with tempfile.TemporaryDirectory(prefix="flow_globe_") as tmp_dir_str:
+        tmp_dir = Path(tmp_dir_str)
+        frames_dir = tmp_dir / "frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
+
+        for f_idx in range(num_frames):
+            t = f_idx / max(1, num_frames - 1)
+            # Smooth ease-in-out rotation settling on destination
+            rot_deg = (lon - 70.0) + 85.0 * (1.0 - (1.0 - t) ** 2)
+            rot_rad = math.radians(rot_deg)
+
+            img = Image.new("RGBA", (w, h), COL_BG_DEEP)
+            draw = ImageDraw.Draw(img)
+
+            # Subtle tactical grid background
+            grid_step = max(60, int(h * 0.12))
+            for gx in range(0, w, grid_step):
+                draw.line([(gx, 0), (gx, h)], fill=(8, 22, 18, 90), width=1)
+            for gy in range(0, h, grid_step):
+                draw.line([(0, gy), (w, gy)], fill=(8, 22, 18, 90), width=1)
+
+            # Atmosphere rim glow
+            draw.ellipse([cx - R - 8, cy - R - 8, cx + R + 8, cy + R + 8], outline=(16, 185, 129, 50), width=4)
+            draw.ellipse([cx - R - 2, cy - R - 2, cx + R + 2, cy + R + 2], outline=(20, 184, 166, 120), width=2)
+            draw.ellipse([cx - R, cy - R, cx + R, cy + R], outline=(20, 184, 166, 220), width=2)
+
+            # Latitude circles (-60, -40, -20, 0, 20, 40, 60)
+            for p_deg in (-60, -40, -20, 0, 20, 40, 60):
+                p_rad = math.radians(p_deg)
+                is_eq = (p_deg == 0)
+                col = (245, 158, 11, 160) if is_eq else (16, 185, 129, 85)
+                lw = 2 if is_eq else 1
+                pts = []
+                for l_deg in range(0, 361, 8):
+                    l_rad = math.radians(l_deg)
+                    x0 = math.cos(p_rad) * math.sin(l_rad - rot_rad)
+                    y0 = math.sin(p_rad)
+                    z0 = math.cos(p_rad) * math.cos(l_rad - rot_rad)
+                    x1 = x0
+                    y1 = y0 * cos_a - z0 * sin_a
+                    z1 = y0 * sin_a + z0 * cos_a
+                    if z1 >= -0.06:
+                        pts.append((cx + x1 * R, cy - y1 * R))
+                    else:
+                        if len(pts) > 1:
+                            draw.line(pts, fill=col, width=lw)
+                        pts = []
+                if len(pts) > 1:
+                    draw.line(pts, fill=col, width=lw)
+
+            # Longitude meridians (every 30 degrees)
+            for l_deg in range(0, 360, 30):
+                l_rad = math.radians(l_deg)
+                pts = []
+                for p_deg in range(-90, 91, 8):
+                    p_rad = math.radians(p_deg)
+                    x0 = math.cos(p_rad) * math.sin(l_rad - rot_rad)
+                    y0 = math.sin(p_rad)
+                    z0 = math.cos(p_rad) * math.cos(l_rad - rot_rad)
+                    x1 = x0
+                    y1 = y0 * cos_a - z0 * sin_a
+                    z1 = y0 * sin_a + z0 * cos_a
+                    if z1 >= -0.06:
+                        pts.append((cx + x1 * R, cy - y1 * R))
+                    else:
+                        if len(pts) > 1:
+                            draw.line(pts, fill=(16, 185, 129, 65), width=1)
+                        pts = []
+                if len(pts) > 1:
+                    draw.line(pts, fill=(16, 185, 129, 65), width=1)
+
+            # Destination pinpoint & telemetry HUD
+            t_lat_rad = math.radians(lat)
+            t_lon_rad = math.radians(lon)
+            tx0 = math.cos(t_lat_rad) * math.sin(t_lon_rad - rot_rad)
+            ty0 = math.sin(t_lat_rad)
+            tz0 = math.cos(t_lat_rad) * math.cos(t_lon_rad - rot_rad)
+            tx1 = tx0
+            ty1 = ty0 * cos_a - tz0 * sin_a
+            tz1 = ty0 * sin_a + tz0 * cos_a
+
+            if tz1 > -0.05:
+                pin_x = cx + tx1 * R
+                pin_y = cy - ty1 * R
+                draw.ellipse([pin_x - 5, pin_y - 5, pin_x + 5, pin_y + 5], fill=COL_GOLD)
+                pulse_r = 10 + 6 * math.sin(f_idx * 0.45)
+                draw.ellipse([pin_x - pulse_r, pin_y - pulse_r, pin_x + pulse_r, pin_y + pulse_r], outline=(0, 245, 212, 230), width=2)
+                draw.ellipse([pin_x - pulse_r * 1.5, pin_y - pulse_r * 1.5, pin_x + pulse_r * 1.5, pin_y + pulse_r * 1.5], outline=(16, 185, 129, 120), width=1)
+
+                # Tactical HUD callout box
+                hud_x = min(w - int(w * 0.38), int(w * 0.62))
+                hud_y = max(40, cy - int(h * 0.16))
+                hud_w = min(460, int(w * 0.35))
+                hud_h = int(h * 0.28)
+
+                draw.line([(pin_x, pin_y), (pin_x + 35, pin_y - 25), (hud_x - 10, pin_y - 25), (hud_x, hud_y + 35)], fill=(0, 245, 212, 190), width=2)
+                draw.rounded_rectangle([hud_x, hud_y, hud_x + hud_w, hud_y + hud_h], radius=10, fill=COL_BG_PANEL, outline=COL_EMERALD, width=1)
+                draw.rectangle([hud_x, hud_y + 8, hud_x + 5, hud_y + hud_h - 8], fill=COL_GOLD)
+
+                draw.text((hud_x + 18, hud_y + 12), "GPS SATELLITE LOCK // DESTINATION", font=font_hud, fill=COL_GOLD_SOFT)
+                draw.text((hud_x + 18, hud_y + 40), str(destination).upper()[:24], font=font_dest, fill=COL_TEXT_MAIN)
+                lat_card = "N" if lat >= 0 else "S"
+                lon_card = "E" if lon >= 0 else "W"
+                coord_txt = f"LAT: {abs(lat):.4f}° {lat_card}  |  LON: {abs(lon):.4f}° {lon_card}"
+                draw.text((hud_x + 18, hud_y + 88), coord_txt, font=font_sub, fill=COL_JADE)
+                draw.text((hud_x + 18, hud_y + 118), "TELEMETRY: TRAVEL DIMENSION EXPEDITION", font=font_sub, fill=COL_TEXT_MUTED)
+
+            img.save(frames_dir / f"frame_{f_idx:04d}.png")
+
+        # Synthesize ambient high-tech telemetry audio
+        sr = 44100
+        n_samples = int(duration_sec * sr)
+        t_arr = np.linspace(0, duration_sec, n_samples, endpoint=False)
+        drone = 0.22 * np.sin(2 * np.pi * 65.4 * t_arr) + 0.12 * np.sin(2 * np.pi * 130.8 * t_arr)
+
+        # Sonar telemetry sweep
+        ping = np.zeros(n_samples)
+        p_start = int(0.4 * sr)
+        p_len = min(n_samples - p_start, int(0.7 * sr))
+        t_ping = np.linspace(0, 0.7, p_len, endpoint=False)
+        ping[p_start : p_start + p_len] = 0.28 * np.sin(2 * np.pi * 932.0 * t_ping) * np.exp(-t_ping * 7.5)
+
+        audio = np.clip(drone + ping, -0.92, 0.92)
+        audio_pcm = (audio * 32767).astype(np.int16)
+
+        audio_wav = tmp_dir / "audio.wav"
+        with wave.open(str(audio_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(audio_pcm.tobytes())
+
+        encoder = probe_video_encoder(ff)
+        cmd = [
+            ff,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-framerate",
+            str(fps),
+            "-i",
+            str(frames_dir / "frame_%04d.png"),
+            "-i",
+            str(audio_wav),
+            "-c:v",
+            "libx264" if encoder == "libx264" else "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(target_path),
+        ]
+        _run_ffmpeg(cmd)
+
+    return target_path
+
+
+FORBIDDEN_MASTER_AUDIO_FILTERS: tuple[str, ...] = ("dynaudnorm",)
+
+
+def assert_clean_master_audio_filtergraph(filtergraph: str) -> None:
+    """Block destructive dynamic-gain filters (e.g., `dynaudnorm`) on full-program masters.
+
+    `dynaudnorm` pumps silent/room-tone spans by up to +10 dB and slams dialogue drops,
+    causing audible noise pumping across cuts. Use single-stage sidechain BGM ducking,
+    cut-edge fades, and measured two-pass EBU R128 / ITU-R BS.1770-4 mastering instead.
+    """
+    fg = str(filtergraph or "")
+    for bad in FORBIDDEN_MASTER_AUDIO_FILTERS:
+        if re.search(rf"(?:^|[,;\[\]\s=]){re.escape(bad)}(?:$|[=,:;\[\]\s])", fg, flags=re.IGNORECASE):
+            raise QCGateError(
+                f"Forbidden audio mastering filter '{bad}' detected in filtergraph. "
+                "Use cut-edge fades + continuous room-tone bed + two-pass EBU R128 / pedalboard mastering instead."
+            )
+
+
+def _generate_continuous_room_tone_wav(
+    out_wav: Path,
+    duration_sec: float,
+    *,
+    sample_rate: int = 48000,
+    channels: int = 2,
+    level_dbfs: float = -48.0,
+) -> Path:
+    """Synthesize a gentle, continuous low-pass warm room-tone bed (zero silence dropouts)."""
+    n_samples = max(1, int(round(max(0.1, duration_sec) * sample_rate)))
+    rng = np.random.default_rng(365001)
+    white = rng.normal(0.0, 1.0, size=(n_samples, channels)).astype(np.float64)
+    buf = np.empty_like(white)
+    for ch_i in range(channels):
+        col = white[:, ch_i]
+        # Vectorized exponential moving average approximation via FFT low-pass
+        freqs = np.fft.rfftfreq(n_samples, d=1.0 / float(sample_rate))
+        spec = np.fft.rfft(col)
+        tilt = 1.0 / np.sqrt(1.0 + (freqs / 420.0) ** 2)
+        tilt *= np.clip(freqs / 65.0, 0.0, 1.0)
+        buf[:, ch_i] = np.fft.irfft(spec * tilt, n=n_samples)
+    rms = float(np.sqrt(np.mean(buf * buf))) if buf.size else 1.0
+    target_rms = 10.0 ** (float(level_dbfs) / 20.0)
+    scaled = np.clip(buf * (target_rms / max(rms, 1e-12)), -0.95, 0.95)
+    pcm = (scaled * 32767.0).astype("<i2")
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm.tobytes())
+    return out_wav
+
+
+def _media_has_audio_stream(src_path: Path, ff: str | None = None) -> bool:
+    """Return True if `src_path` contains at least one decodable audio stream."""
+    p = Path(src_path)
+    if not p.is_file():
+        return False
+    if p.suffix.lower() in {".wav", ".flac", ".mp3", ".aac", ".m4a", ".ogg", ".opus"}:
+        return True
+    try:
+        ffp = find_ffprobe()
+        res = subprocess.run(
+            [
+                ffp,
+                "-v",
+                "error",
+                "-select_streams",
+                "a:0",
+                "-show_entries",
+                "stream=codec_type",
+                "-of",
+                "csv=p=0",
+                str(p),
+            ],
+            text=True,
+            timeout=15,
+            check=False,
+            **_popen_kwargs(),
+        )
+        if res.returncode == 0:
+            out_s = res.stdout.decode("utf-8", errors="ignore") if isinstance(res.stdout, bytes) else str(res.stdout or "")
+            return "audio" in out_s.lower()
+    except Exception:
+        pass
+    try:
+        from .artifact_registry import inspect_media_file
+
+        info = inspect_media_file(p, ffmpeg_bin=ff or find_ffmpeg())
+        return bool(info.get("has_audio"))
+    except Exception:
+        return True
+
+
+def _probe_audio_duration_sec(src_path: Path) -> float:
+    """Return duration in seconds for an audio file (fast soundfile header probe, ffprobe fallback)."""
+    p = Path(src_path)
+    if not p.is_file():
+        return 0.0
+    try:
+        import soundfile as sf
+
+        info = sf.info(str(p))
+        if info.samplerate > 0:
+            return float(info.frames) / float(info.samplerate)
+    except Exception:
+        pass
+    try:
+        ffp = find_ffprobe()
+        res = subprocess.run(
+            [
+                ffp,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "csv=p=0",
+                str(p),
+            ],
+            text=True,
+            timeout=15,
+            check=False,
+            **_popen_kwargs(),
+        )
+        out_s = res.stdout.decode("utf-8", errors="ignore") if isinstance(res.stdout, bytes) else str(res.stdout or "")
+        if res.returncode == 0 and out_s.strip():
+            return float(out_s.strip().splitlines()[0])
+    except Exception:
+        pass
+    return 0.0
+
+
+def _resolve_repaired_clip_override(
+    shot_id: str,
+    raw_src: Path,
+    *,
+    repaired_clips_dir: Path | str | None,
+    out_mp4: Path,
+) -> Path | None:
+    """Locate a valid `03_repaired_clips/<shot_id>.mp4` override taking precedence over raw clips."""
+    candidates: list[Path] = []
+    if repaired_clips_dir:
+        candidates.append(Path(repaired_clips_dir))
+    # Infer project root from out_mp4 (`<proj>/05_master/master.mp4`) and from raw_src (`<proj>/03_raw_clips/...`)
+    for parent in (out_mp4.parent.parent, raw_src.parent.parent, raw_src.parent.parent.parent):
+        cand_dir = parent / "03_repaired_clips"
+        if cand_dir not in candidates:
+            candidates.append(cand_dir)
+
+    raw_resolved = raw_src.resolve() if raw_src.exists() else raw_src
+    for rdir in candidates:
+        if not rdir.is_dir():
+            continue
+        direct = rdir / f"{shot_id}.mp4"
+        if direct.is_file() and direct.stat().st_size > 0 and direct.resolve() != raw_resolved:
+            return direct.resolve()
+        # Also match `<shot_id>_repaired.mp4` or scene subfolder `<shot_id>.mp4`
+        for pat in (f"{shot_id}_repaired.mp4", f"*/{shot_id}.mp4"):
+            hits = sorted(rdir.glob(pat))
+            for h_p in hits:
+                if h_p.is_file() and h_p.stat().st_size > 0 and h_p.resolve() != raw_resolved:
+                    return h_p.resolve()
+    return None
+
+
+def _decode_audio_to_float_array(
+    ff: str,
+    src_path: Path,
+    *,
+    start_sec: float,
+    dur_sec: float,
+    sample_rate: int,
+    channels: int,
+    tmp_wav: Path,
+) -> Any:
+    """Decode an exact audio slice from any media file into a 2D float32 numpy array `(N, channels)`.
+
+    Gracefully returns clean digital silence when `src_path` carries no audio stream (e.g. silent AI clip
+    or programmatic graphic insert) instead of crashing master assembly.
+    """
+    import numpy as np
+    import soundfile as sf
+
+    if not _media_has_audio_stream(src_path, ff):
+        n_silent = max(1, int(round(max(0.005, float(dur_sec)) * int(sample_rate))))
+        return np.zeros((n_silent, int(channels)), dtype=np.float32)
+
+    end_sec = max(start_sec + 0.005, start_sec + dur_sec)
+    ch_layout = "stereo" if channels == 2 else "mono"
+    try:
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src_path),
+                "-vn",
+                "-af",
+                (
+                    f"atrim=start={max(0.0, start_sec):.6f}:end={end_sec:.6f},"
+                    f"asetpts=PTS-STARTPTS,aresample={sample_rate},"
+                    f"aformat=sample_rates={sample_rate}:channel_layouts={ch_layout}"
+                ),
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sample_rate),
+                "-ac",
+                str(channels),
+                str(tmp_wav),
+            ]
+        )
+    except Exception:
+        n_silent = max(1, int(round(max(0.005, float(dur_sec)) * int(sample_rate))))
+        return np.zeros((n_silent, int(channels)), dtype=np.float32)
+    arr, _ = sf.read(str(tmp_wav), dtype="float32", always_2d=True)
+    if arr.shape[1] != channels:
+        if channels == 2 and arr.shape[1] == 1:
+            arr = np.repeat(arr, 2, axis=1)
+        else:
+            arr = arr[:, :channels]
+    return arr
+
+
+def _synthesize_forward_room_tail(
+    src_audio: Any,
+    need_samples: int,
+    sample_rate: int,
+    *,
+    cutoff_hz: float = 550.0,
+) -> Any:
+    """Synthesize a clean, forward-only warm acoustic room-resonance decay tail (ZERO reversed audio).
+
+    Extracts the trailing forward window of `src_audio`, applies a steep 4th-order Butterworth
+    low-pass filter (`<= 550 Hz`) to strip intelligible speech consonants/sibilants while
+    retaining natural room/chest resonance, tiles strictly forward with raised-cosine crossfades
+    if needed, and applies smooth exponential room decay.
+    """
+    import numpy as np
+
+    channels = int(src_audio.shape[1]) if getattr(src_audio, "ndim", 1) == 2 else 1
+    if need_samples <= 0:
+        return np.zeros((0, channels), dtype=np.float32)
+    if len(src_audio) == 0:
+        return np.zeros((need_samples, channels), dtype=np.float32)
+
+    take_src = min(len(src_audio), max(need_samples, int(0.24 * sample_rate)))
+    # Strictly forward time slice — NEVER time-reversed!
+    fwd_seed = np.asarray(src_audio[-take_src:], dtype=np.float64).copy()
+    if fwd_seed.ndim == 1:
+        fwd_seed = fwd_seed[:, None]
+
+    # Steep 4th-order Butterworth low-pass (causal SOS when scipy present, exact FFT Butterworth fallback)
+    lp_seed = np.empty_like(fwd_seed)
+    nyq = 0.5 * float(sample_rate)
+    eff_fc = max(80.0, min(float(cutoff_hz), nyq * 0.90))
+    try:
+        from scipy.signal import butter, sosfilt  # type: ignore
+
+        sos = butter(4, eff_fc / nyq, btype="low", output="sos")
+        for ch_i in range(channels):
+            lp_seed[:, ch_i] = sosfilt(sos, fwd_seed[:, ch_i])
+    except Exception:
+        n_fft = len(fwd_seed)
+        freqs = np.fft.rfftfreq(n_fft, d=1.0 / float(sample_rate))
+        mag = 1.0 / np.sqrt(1.0 + (freqs / eff_fc) ** 8)
+        for ch_i in range(channels):
+            spec = np.fft.rfft(fwd_seed[:, ch_i])
+            lp_seed[:, ch_i] = np.fft.irfft(spec * mag, n=n_fft)
+
+    # Build forward-only buffer of length `need_samples` using raised-cosine overlap-add if tiling needed
+    seed_len = len(lp_seed)
+    if seed_len >= need_samples:
+        tail_buf = lp_seed[:need_samples].copy()
+    else:
+        xfade_n = min(seed_len // 3, max(16, int(0.020 * sample_rate)))
+        step = max(1, seed_len - xfade_n)
+        out_len = need_samples + seed_len
+        acc = np.zeros((out_len, channels), dtype=np.float64)
+        win = np.ones(seed_len, dtype=np.float64)
+        if xfade_n > 1:
+            fade_in = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, xfade_n)))
+            fade_out = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, xfade_n)))
+            win[:xfade_n] = fade_in
+            win[-xfade_n:] = fade_out
+        pos = 0
+        first_tile = True
+        while pos < need_samples:
+            tile = lp_seed.copy()
+            if first_tile:
+                w = np.ones(seed_len, dtype=np.float64)
+                if xfade_n > 1:
+                    w[-xfade_n:] = fade_out
+                first_tile = False
+            else:
+                w = win
+            acc[pos : pos + seed_len] += tile * w[:, None]
+            pos += step
+        tail_buf = acc[:need_samples]
+
+    t_norm = np.linspace(0.0, 1.0, need_samples, dtype=np.float64)
+    decay = (0.84 * np.exp(-0.88 * t_norm))[:, None]
+    out_tail = tail_buf * decay
+
+    # Smooth micro-seam blend at sample 0 from final source sample to prevent any step click
+    seam_n = min(need_samples, max(8, int(0.006 * sample_rate)))
+    if seam_n > 1:
+        end_val = np.asarray(src_audio[-1], dtype=np.float64)
+        alpha = np.linspace(0.0, 1.0, seam_n, dtype=np.float64)[:, None]
+        out_tail[:seam_n] = end_val[None, :] * (1.0 - alpha) + out_tail[:seam_n] * alpha
+
+    return out_tail.astype(np.float32)
+
+
+def _is_oncamera_lipsync_timeline_item(item: Any) -> bool:
+    """Return True if `item` represents on-camera lip-synced dialogue (not offscreen/VO/silent)."""
+    meta = getattr(item, "metadata", None) or {}
+    if meta.get("is_voiceover") is True or meta.get("offscreen") is True:
+        return False
+    own = meta.get("speaker_ownership")
+    if isinstance(own, dict):
+        if own.get("speaker_lip_sync_required") is False:
+            return False
+        st = str(own.get("shot_type") or "").upper()
+        if st in {"OFFSCREEN_DIALOGUE", "VOICEOVER", "VO", "SILENT_REACTION", "ESTABLISHING_SILENT"}:
+            return False
+        if str(own.get("active_speaker_id") or "").upper().endswith("_VO"):
+            return False
+    if str(meta.get("active_speaker_id") or "").upper().endswith("_VO"):
+        return False
+    return bool(getattr(item, "dialogue_line_ids", None) or meta.get("lip_sync_locked"))
+
+
+def _build_jl_cut_dialogue_bus(
+    pic_items: list[Any],
+    seg_records: list[tuple[Path, Path, Path | None]],
+    out_wav: Path,
+    *,
+    fps_num: int,
+    fps_den: int,
+    sample_rate: int,
+    channels: int,
+    total_frames: int,
+    cut_fade_ms: float,
+    ffmpeg_bin: str,
+    tmp_root: Path,
+    strict_lipsync_jcut: bool = False,
+) -> dict[str, Any]:
+    """Wave 5 Lever 2 & Wave 6A — Sample-accurate stereo overlap-add dialogue bus honoring J-cut & L-cut offsets.
+
+    - Picture track stays 100% frame-exact (`total_frames` unchanged).
+    - J-cut (`transition_in.kind == 'j_cut'`, `audio_offset_frames < 0`): pre-laps incoming audio before
+      the picture cut using real source head handle when available. When `strict_lipsync_jcut=True` (or
+      `item.metadata['lip_sync_locked']`), on-camera lip-synced shots clamp pre-lap strictly to available
+      real head handle (`lip_sync_drift_ms == 0.0`), while off-screen/VO shots pre-lap freely.
+    - L-cut (`transition_out.kind == 'l_cut'`, `audio_offset_frames > 0`): extends outgoing audio past
+      the picture cut using real source tail handle when available, or a forward-only low-passed warm
+      acoustic room-resonance tail (NEVER reversed speech!).
+    """
+    import numpy as np
+    import soundfile as sf
+    from .production_contract import frames_to_seconds
+
+    total_sec = frames_to_seconds(total_frames, fps_num, fps_den)
+    total_n = max(1, int(round(total_sec * sample_rate)))
+    bus = np.zeros((total_n, channels), dtype=np.float64)
+
+    edge_n = max(16, int(round((max(5.0, float(cut_fade_ms)) / 1000.0) * sample_rate)))
+    j_applied = 0
+    l_applied = 0
+    clamped_j_count = 0
+    max_oncamera_drift_ms = 0.0
+    bridges_detail: list[dict[str, Any]] = []
+
+    for idx, (item, (seg_path, raw_src, ext_audio)) in enumerate(zip(pic_items, seg_records)):
+        tl_start_n = int(round(frames_to_seconds(item.timeline_start_frame, fps_num, fps_den) * sample_rate))
+        tl_dur_s = frames_to_seconds(item.timeline_duration_frames, fps_num, fps_den)
+        tl_dur_n = max(1, int(round(tl_dur_s * sample_rate)))
+        in_sec = frames_to_seconds(item.source_in_frame, fps_num, fps_den)
+
+        req_j_pre_f = (
+            abs(int(item.transition_in.audio_offset_frames))
+            if (item.transition_in.kind == "j_cut" and int(item.transition_in.audio_offset_frames) < 0)
+            else 0
+        )
+        l_post_f = (
+            abs(int(item.transition_out.audio_offset_frames))
+            if (item.transition_out.kind == "l_cut" and int(item.transition_out.audio_offset_frames) > 0)
+            else 0
+        )
+
+        oncam_lipsync = _is_oncamera_lipsync_timeline_item(item)
+        enforce_guard = bool(
+            strict_lipsync_jcut
+            or item.metadata.get("lip_sync_locked")
+            or item.metadata.get("strict_lipsync_jcut")
+        )
+        # External audio from 04_audio/ (Demucs / Seed-VC) spans the full raw clip -> honors source_in_frame head handle!
+        ext_aligned_to_raw = False
+        if ext_audio is not None and int(item.source_in_frame) > 0:
+            ext_dur = _probe_audio_duration_sec(ext_audio)
+            if ext_dur >= (in_sec + tl_dur_s - 0.12):
+                ext_aligned_to_raw = True
+        avail_head_f = max(0, int(item.source_in_frame)) if (ext_audio is None or ext_aligned_to_raw) else 0
+        clamped_to_handle = bool(item.metadata.get("j_cut_clamped_to_handle", False))
+
+        j_pre_f = req_j_pre_f
+        if req_j_pre_f > 0 and enforce_guard and oncam_lipsync:
+            if avail_head_f < req_j_pre_f:
+                j_pre_f = avail_head_f
+                clamped_to_handle = True
+                clamped_j_count += 1
+        elif clamped_to_handle:
+            clamped_j_count += 1
+
+        pre_n = min(int(round(frames_to_seconds(j_pre_f, fps_num, fps_den) * sample_rate)), tl_start_n) if j_pre_f > 0 else 0
+        post_n = (
+            min(
+                int(round(frames_to_seconds(l_post_f, fps_num, fps_den) * sample_rate)),
+                max(0, total_n - (tl_start_n + tl_dur_n)),
+            )
+            if l_post_f > 0
+            else 0
+        )
+
+        tmp_clip_wav = tmp_root / f"jl_bus_seg_{idx:03d}.wav"
+        used_head_handle = False
+        used_tail_handle = False
+        item_drift_ms = 0.0
+
+        if pre_n > 0 or post_n > 0:
+            src_media = ext_audio if ext_audio is not None else raw_src
+            has_raw_alignment = (ext_audio is None) or ext_aligned_to_raw
+            if has_raw_alignment and pre_n > 0 and int(item.source_in_frame) >= j_pre_f:
+                # Real head handle exists in source media -> exact zero lip-sync drift!
+                read_start_s = frames_to_seconds(int(item.source_in_frame) - j_pre_f, fps_num, fps_den)
+                read_dur_s = frames_to_seconds(item.timeline_duration_frames + j_pre_f + l_post_f, fps_num, fps_den)
+                arr = _decode_audio_to_float_array(
+                    ffmpeg_bin,
+                    src_media,
+                    start_sec=read_start_s,
+                    dur_sec=read_dur_s,
+                    sample_rate=sample_rate,
+                    channels=channels,
+                    tmp_wav=tmp_clip_wav,
+                )
+                place_start = tl_start_n - pre_n
+                used_head_handle = True
+                item_drift_ms = 0.0
+                if post_n > 0 and len(arr) >= (pre_n + tl_dur_n + max(64, post_n // 2)):
+                    used_tail_handle = True
+            else:
+                # Use any partial head handle available when reading from raw_src or raw-aligned ext_audio
+                partial_head_f = min(j_pre_f, avail_head_f) if (has_raw_alignment and pre_n > 0) else 0
+                base_start_s = (
+                    0.0
+                    if not has_raw_alignment
+                    else frames_to_seconds(max(0, int(item.source_in_frame) - partial_head_f), fps_num, fps_den)
+                )
+                extra_head_s = frames_to_seconds(partial_head_f, fps_num, fps_den)
+                extra_s = frames_to_seconds(l_post_f, fps_num, fps_den) if post_n > 0 else 0.0
+                arr = _decode_audio_to_float_array(
+                    ffmpeg_bin,
+                    src_media,
+                    start_sec=base_start_s,
+                    dur_sec=tl_dur_s + extra_head_s + extra_s,
+                    sample_rate=sample_rate,
+                    channels=channels,
+                    tmp_wav=tmp_clip_wav,
+                )
+                partial_head_n = int(round(extra_head_s * sample_rate))
+                if post_n > 0 and len(arr) >= (partial_head_n + tl_dur_n + max(64, post_n // 2)):
+                    used_tail_handle = True
+                place_start = tl_start_n - pre_n
+                if oncam_lipsync and pre_n > partial_head_n:
+                    item_drift_ms = ((pre_n - partial_head_n) / float(sample_rate)) * 1000.0
+                    max_oncamera_drift_ms = max(max_oncamera_drift_ms, item_drift_ms)
+
+            # Ensure clip has at least its core timeline duration
+            if len(arr) == 0:
+                arr = np.zeros((tl_dur_n, channels), dtype=np.float32)
+
+            # If L-cut requested and audio doesn't yet reach (tl_start_n + tl_dur_n + post_n),
+            # synthesize forward-only warm room-resonance decay (ZERO reversed speech!)
+            desired_end = tl_start_n + tl_dur_n + post_n
+            target_len = max(tl_dur_n, desired_end - place_start)
+            if post_n > 0 and len(arr) < target_len:
+                need = target_len - len(arr)
+                fwd_tail = _synthesize_forward_room_tail(arr, need, sample_rate, cutoff_hz=550.0)
+                arr = np.vstack([arr, fwd_tail])
+
+            # Raised-cosine fade-in / fade-out across overlap edges
+            fade_in_n = min(len(arr) // 3, max(edge_n, min(pre_n, int(0.18 * sample_rate)) if pre_n > 0 else edge_n))
+            fade_out_n = min(len(arr) // 3, max(edge_n, post_n if post_n > 0 else edge_n))
+            arr64 = arr.astype(np.float64, copy=True)
+            if fade_in_n > 1:
+                ramp_in = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, fade_in_n)))
+                arr64[:fade_in_n] *= ramp_in[:, None]
+            if fade_out_n > 1:
+                ramp_out = 0.5 * (1.0 + np.cos(np.pi * np.linspace(0.0, 1.0, fade_out_n)))
+                arr64[-fade_out_n:] *= ramp_out[:, None]
+
+            if pre_n > 0:
+                j_applied += 1
+                bridges_detail.append(
+                    {
+                        "shot_id": item.shot_id,
+                        "kind": "j_cut",
+                        "requested_overlap_frames": req_j_pre_f,
+                        "overlap_frames": j_pre_f,
+                        "used_head_handle": used_head_handle,
+                        "j_cut_clamped_to_handle": clamped_to_handle,
+                        "lip_sync_drift_ms": round(item_drift_ms, 3),
+                    }
+                )
+            elif req_j_pre_f > 0 and clamped_to_handle:
+                bridges_detail.append(
+                    {
+                        "shot_id": item.shot_id,
+                        "kind": "j_cut_clamped",
+                        "requested_overlap_frames": req_j_pre_f,
+                        "overlap_frames": 0,
+                        "used_head_handle": False,
+                        "j_cut_clamped_to_handle": True,
+                        "lip_sync_drift_ms": 0.0,
+                    }
+                )
+            if post_n > 0:
+                l_applied += 1
+                bridges_detail.append(
+                    {
+                        "shot_id": item.shot_id,
+                        "kind": "l_cut",
+                        "overlap_frames": l_post_f,
+                        "used_tail_handle": used_tail_handle,
+                        "forward_room_tail": not used_tail_handle,
+                    }
+                )
+        else:
+            if req_j_pre_f > 0 and clamped_to_handle:
+                bridges_detail.append(
+                    {
+                        "shot_id": item.shot_id,
+                        "kind": "j_cut_clamped",
+                        "requested_overlap_frames": req_j_pre_f,
+                        "overlap_frames": 0,
+                        "used_head_handle": False,
+                        "j_cut_clamped_to_handle": True,
+                        "lip_sync_drift_ms": 0.0,
+                    }
+                )
+            # No active J/L overlap on this item: decode already-faded segment audio cleanly
+            arr = _decode_audio_to_float_array(
+                ffmpeg_bin,
+                seg_path,
+                start_sec=0.0,
+                dur_sec=tl_dur_s,
+                sample_rate=sample_rate,
+                channels=channels,
+                tmp_wav=tmp_clip_wav,
+            )
+            arr64 = arr.astype(np.float64, copy=False)
+            place_start = tl_start_n
+
+        place_start = max(0, min(place_start, total_n))
+        take = min(len(arr64), total_n - place_start)
+        if take > 0:
+            bus[place_start : place_start + take] += arr64[:take]
+
+    peak = float(np.max(np.abs(bus))) if bus.size else 0.0
+    if peak > 0.98:
+        bus *= 0.98 / peak
+
+    sf.write(str(out_wav), bus.astype(np.float32), sample_rate, subtype="PCM_16")
+    return {
+        "j_cut_bridges": j_applied,
+        "l_cut_bridges": l_applied,
+        "total_jl_bridges": j_applied + l_applied,
+        "total_samples": total_n,
+        "strict_lipsync_jcut": bool(strict_lipsync_jcut),
+        "j_cut_clamped_to_handle": clamped_j_count > 0,
+        "clamped_j_cut_count": clamped_j_count,
+        "lip_sync_drift_ms": round(max_oncamera_drift_ms, 3),
+        "reversed_audio_used": False,
+        "bridges": bridges_detail,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Wave 5.5 — 35mm Cinema Look Finishing Engine (Optical Halation, Kodak 2383 Curves,
+# Split-Tone Shadow/Highlight Depth, Organic 35mm Grain, Vignette & 2.39:1 Scope Matte)
+# ---------------------------------------------------------------------------
+
+CINEMA_LOOK_PROFILES: dict[str, dict[str, Any]] = {
+    "none": {
+        "description": "Bypass 35mm film finishing (stream-copy raw picture).",
+        "enabled": False,
+    },
+    "kodak_2383_prestige": {
+        "description": "Kodak 2383 theatrical print look: deep teal-emerald shadow roll-off, warm tungsten-gold highlights, subtle red-orange optical halation, fine 35mm grain, lens vignette.",
+        "enabled": True,
+        "halation_threshold": 212,
+        "halation_sigma": 12.0,
+        "halation_opacity": 0.20,
+        "curves": "master='0/0.02 0.22/0.18 0.50/0.50 0.78/0.82 1/0.97'",
+        "colorbalance": "rs=-0.03:gs=0.01:bs=0.04:rm=0.02:gm=0.00:bm=-0.02:rh=0.05:gh=0.02:bh=-0.05",
+        "eq": "contrast=1.06:saturation=1.05:gamma=0.98",
+        "grain_strength": 4,
+        "vignette_angle": "PI/7",
+    },
+    "fincher_amber_slate": {
+        "description": "Prestige thriller look: cool obsidian-slate shadows, disciplined amber practical highlights, crisp micro-contrast, fine 35mm grain, deeper optical vignette.",
+        "enabled": True,
+        "halation_threshold": 216,
+        "halation_sigma": 10.0,
+        "halation_opacity": 0.15,
+        "curves": "master='0/0.01 0.20/0.15 0.50/0.49 0.80/0.83 1/0.96'",
+        "colorbalance": "rs=-0.05:gs=0.01:bs=0.06:rm=0.01:gm=0.01:bm=-0.03:rh=0.06:gh=0.03:bh=-0.06",
+        "eq": "contrast=1.10:saturation=0.94:gamma=0.96",
+        "grain_strength": 4,
+        "vignette_angle": "PI/6.5",
+    },
+    "a24_natural_35mm": {
+        "description": "Organic A24 celluloid look: gently lifted warm film blacks, creamy natural skin highlights, soft halation, authentic 35mm organic grain.",
+        "enabled": True,
+        "halation_threshold": 208,
+        "halation_sigma": 14.0,
+        "halation_opacity": 0.18,
+        "curves": "master='0/0.04 0.25/0.23 0.52/0.53 0.80/0.82 1/0.96'",
+        "colorbalance": "rs=0.01:gs=0.00:bs=0.02:rm=0.03:gm=0.01:bm=-0.02:rh=0.04:gh=0.02:bh=-0.03",
+        "eq": "contrast=1.03:saturation=1.04:gamma=1.00",
+        "grain_strength": 5,
+        "vignette_angle": "PI/8",
+    },
+    "noir_cool_gold": {
+        "description": "Nocturnal high-contrast prestige drama: ink-navy shadows, burnished gold practical highlights, pronounced optical halation, theatrical vignette.",
+        "enabled": True,
+        "halation_threshold": 205,
+        "halation_sigma": 14.0,
+        "halation_opacity": 0.24,
+        "curves": "master='0/0.01 0.22/0.16 0.50/0.48 0.78/0.83 1/0.97'",
+        "colorbalance": "rs=-0.06:gs=-0.01:bs=0.07:rm=0.00:gm=-0.01:bm=-0.01:rh=0.07:gh=0.03:bh=-0.07",
+        "eq": "contrast=1.12:saturation=1.02:gamma=0.95",
+        "grain_strength": 4,
+        "vignette_angle": "PI/6",
+    },
+}
+
+
+def build_cinema_look_filtercomplex(
+    profile_name: str,
+    *,
+    input_label: str = "0:v:0",
+    output_label: str = "vlook",
+    width: int = 1920,
+    height: int = 1080,
+    anamorphic_scope_bars: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    """Wave 5.5 — Build a deterministic FFmpeg filter_complex graph for 35mm cinema finishing.
+
+    Produces:
+    1. Optical Halation pass (bright highlight isolation -> warm red-orange celluloid scatter -> soft Gaussian blur -> screen blend)
+    2. Filmic S-curve + shadow/highlight split-tone (`curves` + `colorbalance` + `eq`)
+    3. Subtle micro-acutance (`unsharp`), fine organic 35mm grain (`noise`), optical lens vignette (`vignette`)
+    4. Optional razor-sharp `2.39:1` anamorphic scope letterbox matting (preserves container `width x height` 100%)
+    """
+    key = str(profile_name or "none").strip().lower()
+    if key not in CINEMA_LOOK_PROFILES:
+        raise ValueError(f"Unknown cinema_look_profile '{profile_name}'. Allowed: {sorted(CINEMA_LOOK_PROFILES)}")
+    spec = CINEMA_LOOK_PROFILES[key]
+    if not spec.get("enabled") and not anamorphic_scope_bars:
+        return "", {"profile": key, "enabled": False, "anamorphic_scope_bars": False, "scope_bar_px": 0}
+
+    scope_bar_px = 0
+    if anamorphic_scope_bars and width > 0 and height > 0:
+        active_h = float(width) / 2.39
+        if active_h < float(height) - 8.0:
+            scope_bar_px = max(2, int(round((float(height) - active_h) / 2.0)))
+
+    if not spec.get("enabled"):
+        # Scope bars only without color grade
+        fc = (
+            f"[{input_label}]"
+            f"drawbox=x=0:y=0:w=iw:h={scope_bar_px}:color=black:t=fill,"
+            f"drawbox=x=0:y=ih-{scope_bar_px}:w=iw:h={scope_bar_px}:color=black:t=fill,"
+            f"format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[{output_label}]"
+        )
+        return fc, {"profile": key, "enabled": False, "anamorphic_scope_bars": True, "scope_bar_px": scope_bar_px}
+
+    thr = int(spec["halation_threshold"])
+    sigma = float(spec["halation_sigma"])
+    opac = float(spec["halation_opacity"])
+    gain = round(255.0 / max(10.0, float(255 - thr)), 2)
+
+    grade_chain = [
+        f"curves={spec['curves']}",
+        f"colorbalance={spec['colorbalance']}",
+        f"eq={spec['eq']}",
+        "unsharp=3:3:0.35:3:3:0.0",
+        f"noise=alls={int(spec['grain_strength'])}:allf=t+u",
+        f"vignette=angle={spec['vignette_angle']}",
+    ]
+    if scope_bar_px > 0:
+        grade_chain.append(f"drawbox=x=0:y=0:w=iw:h={scope_bar_px}:color=black:t=fill")
+        grade_chain.append(f"drawbox=x=0:y=ih-{scope_bar_px}:w=iw:h={scope_bar_px}:color=black:t=fill")
+    grade_chain.append("format=yuv420p")
+    grade_chain.append("setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709")
+
+    # True RGB-space optical halation (highlight isolation -> red-orange celluloid scatter -> Gaussian blur -> RGB screen blend)
+    # + 35mm filmic print curve, split-tone, micro-acutance, organic grain, lens vignette, and optional 2.39:1 matte
+    fc = (
+        f"[{input_label}]format=gbrp,split=2[_cl_base][_cl_hi];"
+        f"[_cl_hi]lutrgb=r='if(gt(val,{thr}),min(255,(val-{thr})*{gain}),0)':"
+        f"g='if(gt(val,{thr}),min(255,(val-{thr})*{gain}*0.38),0)':"
+        f"b='if(gt(val,{thr}),min(255,(val-{thr})*{gain}*0.08),0)',"
+        f"gblur=sigma={sigma:.1f}[_cl_halo];"
+        f"[_cl_base][_cl_halo]blend=all_mode=screen:all_opacity={opac:.2f},"
+        f"{','.join(grade_chain)}[{output_label}]"
+    )
+    return fc, {
+        "profile": key,
+        "enabled": True,
+        "halation_opacity": opac,
+        "halation_sigma": sigma,
+        "grain_strength": int(spec["grain_strength"]),
+        "anamorphic_scope_bars": bool(scope_bar_px > 0),
+        "scope_bar_px": scope_bar_px,
+    }
+
+
+BT709_VUI_ARGS: tuple[str, ...] = (
+    "-color_range",
+    "tv",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+)
+
+
+def _compute_media_lab_stats(media_path: Path | str, *, max_frames: int = 5) -> dict[str, float]:
+    """Sample representative frame(s) from an image or video clip and return CIE L*a*b* mean/std stats."""
+    import cv2
+
+    p = Path(media_path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Media file not found for L*a*b* analysis: {p}")
+
+    frames_bgr: list[np.ndarray] = []
+    if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}:
+        buf = np.fromfile(str(p), dtype=np.uint8)
+        img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+        if img is not None:
+            frames_bgr.append(img)
+    else:
+        cap = cv2.VideoCapture(str(p))
+        try:
+            total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+            if total > 1:
+                sample_idxs = sorted(
+                    {
+                        max(0, min(total - 1, int(round(total * frac))))
+                        for frac in np.linspace(0.10, 0.90, max(1, int(max_frames)))
+                    }
+                )
+                for fi in sample_idxs:
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+                    ok, fr = cap.read()
+                    if ok and fr is not None:
+                        frames_bgr.append(fr)
+            if not frames_bgr:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                ok, fr = cap.read()
+                if ok and fr is not None:
+                    frames_bgr.append(fr)
+        finally:
+            cap.release()
+
+    if not frames_bgr:
+        raise ValueError(f"Unable to decode representative visual frames from: {p}")
+
+    lab_pixels: list[np.ndarray] = []
+    for fr in frames_bgr:
+        h, w = fr.shape[:2]
+        if w > 320 or h > 180:
+            fr_small = cv2.resize(fr, (min(320, w), min(180, h)), interpolation=cv2.INTER_AREA)
+        else:
+            fr_small = fr
+        bgr_f32 = fr_small.astype(np.float32) / 255.0
+        lab = cv2.cvtColor(bgr_f32, cv2.COLOR_BGR2Lab)
+        lab_pixels.append(lab.reshape(-1, 3))
+
+    stacked = np.vstack(lab_pixels)
+    return {
+        "mean_l": float(np.mean(stacked[:, 0])),
+        "std_l": float(np.std(stacked[:, 0])),
+        "mean_a": float(np.mean(stacked[:, 1])),
+        "std_a": float(np.std(stacked[:, 1])),
+        "mean_b": float(np.mean(stacked[:, 2])),
+        "std_b": float(np.std(stacked[:, 2])),
+    }
+
+
+def match_shot_color_and_exposure_to_reference(
+    clip_path: Path | str,
+    ref_image_or_clip: Path | str,
+    out_clip: Path | str,
+    *,
+    max_luma_shift_pct: float = 0.15,
+    max_chroma_shift_pct: float = 0.08,
+    crf: int = 18,
+    ffmpeg_bin: str | None = None,
+) -> dict[str, Any]:
+    """Wave 6A — Normalize per-shot exposure & white balance against a scene anchor in CIE L*a*b* space.
+
+    - Computes representative float32 CIE L*a*b* (`L*` in `[0, 100]`, `a*`/`b*` in `[-127, 127]`)
+      mean and standard deviation for `clip_path` and `ref_image_or_clip`.
+    - Strictly clamps corrections to `±max_luma_shift_pct` (`±15%` luma) and
+      `±max_chroma_shift_pct` (`±8%` chroma) to prevent over-correction or skin-tone inversion.
+    - Synthesizes an exact 64x64 (`16x16x16`) Hald CLUT in OpenCV CIE L*a*b* and applies it
+      via FFmpeg `haldclut` with broadcast BT.709 VUI metadata.
+    """
+    import cv2
+    from .artifact_registry import inspect_media_file
+
+    src = Path(clip_path)
+    ref = Path(ref_image_or_clip)
+    dst = Path(out_clip)
+    if not src.is_file():
+        raise FileNotFoundError(f"Source clip not found: {src}")
+    if not ref.is_file():
+        raise FileNotFoundError(f"Reference image/clip not found: {ref}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+
+    ff = ffmpeg_bin or find_ffmpeg()
+    src_lab = _compute_media_lab_stats(src)
+    ref_lab = _compute_media_lab_stats(ref)
+
+    luma_cap = max(0.0, float(max_luma_shift_pct))
+    chroma_cap = max(0.0, float(max_chroma_shift_pct))
+    max_dl = luma_cap * 100.0
+    max_dab = chroma_cap * 128.0
+
+    raw_dl = ref_lab["mean_l"] - src_lab["mean_l"]
+    raw_da = ref_lab["mean_a"] - src_lab["mean_a"]
+    raw_db = ref_lab["mean_b"] - src_lab["mean_b"]
+
+    dl = float(np.clip(raw_dl, -max_dl, max_dl))
+    da = float(np.clip(raw_da, -max_dab, max_dab))
+    db = float(np.clip(raw_db, -max_dab, max_dab))
+
+    gain_l = (
+        float(np.clip(ref_lab["std_l"] / max(src_lab["std_l"], 4.0), 1.0 - luma_cap, 1.0 + luma_cap))
+        if (src_lab["std_l"] > 2.0 and ref_lab["std_l"] > 2.0)
+        else 1.0
+    )
+    gain_a = (
+        float(np.clip(ref_lab["std_a"] / max(src_lab["std_a"], 3.0), 1.0 - chroma_cap, 1.0 + chroma_cap))
+        if (src_lab["std_a"] > 1.5 and ref_lab["std_a"] > 1.5)
+        else 1.0
+    )
+    gain_b = (
+        float(np.clip(ref_lab["std_b"] / max(src_lab["std_b"], 3.0), 1.0 - chroma_cap, 1.0 + chroma_cap))
+        if (src_lab["std_b"] > 1.5 and ref_lab["std_b"] > 1.5)
+        else 1.0
+    )
+
+    # Build exact FFmpeg level-4 Hald CLUT (64x64 = 16^3 RGB lattice) in float32 CIE L*a*b*
+    grid_idx = np.arange(64 * 64, dtype=np.float32)
+    r_ch = (grid_idx % 16) / 15.0
+    g_ch = ((grid_idx // 16) % 16) / 15.0
+    b_ch = (grid_idx // 256) / 15.0
+    lut_bgr_f32 = np.stack([b_ch, g_ch, r_ch], axis=-1).reshape(64, 64, 3).astype(np.float32)
+    lut_lab = cv2.cvtColor(lut_bgr_f32, cv2.COLOR_BGR2Lab)
+
+    lut_lab[..., 0] = np.clip((lut_lab[..., 0] - src_lab["mean_l"]) * gain_l + src_lab["mean_l"] + dl, 0.0, 100.0)
+    lut_lab[..., 1] = np.clip((lut_lab[..., 1] - src_lab["mean_a"]) * gain_a + src_lab["mean_a"] + da, -127.0, 127.0)
+    lut_lab[..., 2] = np.clip((lut_lab[..., 2] - src_lab["mean_b"]) * gain_b + src_lab["mean_b"] + db, -127.0, 127.0)
+
+    lut_out_bgr = np.clip(cv2.cvtColor(lut_lab, cv2.COLOR_Lab2BGR) * 255.0, 0.0, 255.0).round().astype(np.uint8)
+
+    with tempfile.TemporaryDirectory(dir=str(dst.parent)) as td:
+        hald_png = Path(td) / "lab_match_hald4.png"
+        ok_enc, png_buf = cv2.imencode(".png", lut_out_bgr)
+        if not ok_enc:
+            raise RuntimeError("Failed to encode Hald CLUT PNG for L*a*b* color match.")
+        hald_png.write_bytes(png_buf.tobytes())
+
+        cmd = [
+            ff,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(src),
+            "-i",
+            str(hald_png),
+            "-filter_complex",
+            "[0:v:0]format=rgb24[v0];[v0][1:v:0]haldclut,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vmatch]",
+            "-map",
+            "[vmatch]",
+            "-map",
+            "0:a?",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            str(int(crf)),
+            "-pix_fmt",
+            "yuv420p",
+            *BT709_VUI_ARGS,
+            "-c:a",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(dst),
+        ]
+        _run_ffmpeg(cmd)
+
+    out_lab = _compute_media_lab_stats(dst)
+    out_info = inspect_media_file(dst, ffmpeg_bin=ff)
+    luma_before = abs(src_lab["mean_l"] - ref_lab["mean_l"])
+    luma_after = abs(out_lab["mean_l"] - ref_lab["mean_l"])
+    chroma_before = float(math.hypot(src_lab["mean_a"] - ref_lab["mean_a"], src_lab["mean_b"] - ref_lab["mean_b"]))
+    chroma_after = float(math.hypot(out_lab["mean_a"] - ref_lab["mean_a"], out_lab["mean_b"] - ref_lab["mean_b"]))
+
+    return {
+        "out_clip": str(dst.resolve()),
+        "src_lab": src_lab,
+        "ref_lab": ref_lab,
+        "out_lab": out_lab,
+        "applied_shifts": {
+            "delta_l": round(dl, 4),
+            "delta_a": round(da, 4),
+            "delta_b": round(db, 4),
+            "gain_l": round(gain_l, 4),
+            "gain_a": round(gain_a, 4),
+            "gain_b": round(gain_b, 4),
+            "clamped_luma": abs(raw_dl) > max_dl + 1e-6,
+            "clamped_chroma": (abs(raw_da) > max_dab + 1e-6) or (abs(raw_db) > max_dab + 1e-6),
+        },
+        "luma_delta_before": round(luma_before, 4),
+        "luma_delta_after": round(luma_after, 4),
+        "chroma_delta_before": round(chroma_before, 4),
+        "chroma_delta_after": round(chroma_after, 4),
+        "duration_sec": float(out_info.get("duration_sec") or 0.0),
+    }
+
+
+def apply_35mm_cinema_look(
+    in_video: Path | str,
+    out_video: Path | str,
+    *,
+    profile: str = "kodak_2383_prestige",
+    anamorphic_scope_bars: bool = False,
+    crf: int = 18,
+    ffmpeg_bin: str | None = None,
+) -> dict[str, Any]:
+    """Wave 5.5 & 6A — Apply standalone 35mm cinema finishing with BT.709 broadcast VUI flags."""
+    from .artifact_registry import inspect_media_file
+
+    ff = ffmpeg_bin or find_ffmpeg()
+    src = Path(in_video)
+    dst = Path(out_video)
+    if not src.is_file():
+        raise FileNotFoundError(f"Input video not found: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+
+    info = inspect_media_file(src, ffmpeg_bin=ff)
+    w = int(info.get("width") or 1920)
+    h = int(info.get("height") or 1080)
+    fc, meta = build_cinema_look_filtercomplex(
+        profile,
+        input_label="0:v:0",
+        output_label="vlook",
+        width=w,
+        height=h,
+        anamorphic_scope_bars=anamorphic_scope_bars,
+    )
+    if not fc:
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src),
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a?",
+                "-c:v",
+                "copy",
+                *BT709_VUI_ARGS,
+                "-c:a",
+                "copy",
+                "-movflags",
+                "+faststart",
+                str(dst),
+            ]
+        )
+        return {"out_video": str(dst.resolve()), **meta, "width": w, "height": h}
+
+    cmd = [
+        ff,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(src),
+        "-filter_complex",
+        fc,
+        "-map",
+        "[vlook]",
+        "-map",
+        "0:a?",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        str(int(crf)),
+        "-pix_fmt",
+        "yuv420p",
+        *BT709_VUI_ARGS,
+        "-c:a",
+        "copy",
+        "-movflags",
+        "+faststart",
+        str(dst),
+    ]
+    _run_ffmpeg(cmd)
+    out_info = inspect_media_file(dst, ffmpeg_bin=ff)
+    return {
+        "out_video": str(dst.resolve()),
+        **meta,
+        "width": int(out_info.get("width") or w),
+        "height": int(out_info.get("height") or h),
+        "duration_sec": float(out_info.get("duration_sec") or 0.0),
+    }
+
+
+def assemble_from_edl(
+    edl: Any,
+    contract: Any,
+    out_path: Path | str,
+    *,
+    srt_path: Path | str | None = None,
+    bgm_mood: str = "dramatic",
+    work_dir: Path | str | None = None,
+    manifest_out_path: Path | str | None = None,
+    allow_review_override: bool = False,
+    cut_fade_ms: float = 25.0,
+    bgm_mix_gain: float | None = None,
+    bgm_duck_db: float = -5.5,
+    bgm_base_gain_db: float | None = None,
+    duck_smooth_sec: float = 0.85,
+    spectral_ducking: bool = False,
+    room_tone_wav: Path | str | None = None,
+    room_tone_target_dbfs: float | None = None,
+    foley_tracks: list[Any] | tuple[Any, ...] | None = None,
+    silence_pockets: list[Any] | tuple[Any, ...] | None = None,
+    cinema_look_profile: str = "none",
+    anamorphic_scope_bars: bool = False,
+    use_cinema_audio_bus: bool = False,
+    netflix_subtitles: bool = True,
+    strict_lipsync_jcut: bool = False,
+    auto_color_match_shots: bool = False,
+    max_luma_shift_pct: float = 0.15,
+    max_chroma_shift_pct: float = 0.08,
+    prefer_repaired_clips: bool = True,
+    repaired_clips_dir: Path | str | None = None,
+) -> dict[str, Any]:
+    """Phase 5 & 8: Render master video strictly from a validated, signed EditDecisionList.
+
+    - Never uses a global FFmpeg `-t` cutoff to hide planning defects.
+    - Never permits destructive `dynaudnorm` pumping on full-program masters.
+    - Trims each clip strictly to its EDL `[source_in_frame, source_out_frame)`.
+    - Applies gentle cut-edge audio fades (`cut_fade_ms`) to prevent hard noise jumps at cuts.
+    - Derives music track duration strictly from `edl.total_duration_frames`.
+    - Mixes ducked music under dialogue (single-stage FFmpeg or Hollywood pedalboard bus),
+      applies measured two-pass EBU R128 / ITU-R BS.1770-4 loudness normalization,
+      and generates Netflix-compliant aligned subtitles from the EDL subtitle track.
+    """
+    from .artifact_registry import compute_sha256, inspect_media_file
+    from .edl_engine import generate_subtitles_from_edl, validate_subtitles_against_edl
+    from .production_contract import frames_to_seconds
+
+    if not edl.verify_signature():
+        raise QCGateError("Cannot render from unsigned or tampered EDL (invalid edl_signature).")
+    if edl.feasibility is None or (edl.feasibility.status != "PASS" and not allow_review_override):
+        st = edl.feasibility.status if edl.feasibility else "UNKNOWN"
+        raise QCGateError(
+            f"EDL feasibility status is '{st}'; rendering blocked until timeline fits contract or receives director review."
+        )
+
+    pic_track = edl.tracks.get("picture")
+    if not pic_track or not pic_track.items:
+        raise QCGateError("EDL picture track is empty.")
+
+    ff = find_ffmpeg()
+    out_mp4 = Path(out_path)
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    tmp_root = Path(work_dir) if work_dir else (out_mp4.parent / f"._edl_work_{out_mp4.stem}")
+    tmp_root.mkdir(parents=True, exist_ok=True)
+
+    w = int(contract.resolution.width)
+    h = int(contract.resolution.height)
+    fps_num = int(edl.fps_num)
+    fps_den = int(edl.fps_den)
+    fps_str = f"{fps_num}/{fps_den}"
+    sr = int(contract.audio_delivery_spec.sample_rate)
+    ch = int(contract.audio_delivery_spec.channels)
+
+    seg_paths: list[Path] = []
+    seg_records: list[tuple[Path, Path, Path | None]] = []
+    dialogue_windows_sec: list[tuple[float, float]] = []
+    repaired_clips_applied: list[dict[str, str]] = []
+    silent_audio_synthesized_shots: list[str] = []
+
+    dlg_track = edl.tracks.get("dialogue")
+    dlg_by_shot = {it.shot_id: it for it in (dlg_track.items if dlg_track else [])}
+
+    for idx, item in enumerate(pic_track.items):
+        raw_src = Path(item.source_path)
+        src = raw_src
+        if prefer_repaired_clips:
+            rep_cand = _resolve_repaired_clip_override(
+                item.shot_id,
+                raw_src,
+                repaired_clips_dir=repaired_clips_dir,
+                out_mp4=out_mp4,
+            )
+            if rep_cand is not None:
+                src = rep_cand
+                repaired_clips_applied.append(
+                    {"shot_id": item.shot_id, "raw_path": str(raw_src), "repaired_path": str(rep_cand)}
+                )
+        if not src.is_file():
+            raise QCGateError(f"EDL source asset missing on disk for shot '{item.shot_id}': {src}")
+
+        dlg_item = dlg_by_shot.get(item.shot_id)
+        ext_audio_path: Path | None = None
+        if dlg_item and dlg_item.metadata.get("external_audio_overlay") and dlg_item.source_path:
+            cand_ext = Path(dlg_item.source_path)
+            if cand_ext.is_file():
+                ext_audio_path = cand_ext
+
+        seg_out = tmp_root / f"edl_seg_{idx:03d}_{item.shot_id}.mp4"
+        in_sec = frames_to_seconds(item.source_in_frame, fps_num, fps_den)
+        dur_sec = frames_to_seconds(item.timeline_duration_frames, fps_num, fps_den)
+        out_sec = in_sec + dur_sec
+
+        # Normalize to exact CFR target FPS BEFORE frame-index trim so 25/30fps or VFR clips never drift A/V!
+        vf_parts = [
+            f"fps={fps_str}",
+            f"trim=start_frame={item.source_in_frame}:end_frame={item.source_out_frame}",
+            "setpts=PTS-STARTPTS",
+            f"scale={w}:{h}:force_original_aspect_ratio=increase",
+            f"crop={w}:{h}",
+            "format=yuv420p",
+            "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709",
+        ]
+        # P5.5 F-C7: Honor all 7 P5 Katz editorial transitions cleanly in FFmpeg segment rendering
+        if item.transition_in.kind == "dip_to_black" and item.transition_in.duration_frames > 0:
+            fade_in_dur = min(dur_sec * 0.45, frames_to_seconds(item.transition_in.duration_frames, fps_num, fps_den))
+            vf_parts.append(f"fade=t=in:st=0:d={fade_in_dur:.6f}")
+        elif item.transition_in.kind in {"dissolve", "match_dissolve", "soft_cut", "action_wipe"} and item.transition_in.duration_frames > 0:
+            cap_in = 0.25 if item.transition_in.kind == "action_wipe" else (0.35 if item.transition_in.kind == "soft_cut" else 0.55)
+            fade_in_dur = min(cap_in, dur_sec * 0.25, frames_to_seconds(item.transition_in.duration_frames, fps_num, fps_den))
+            if fade_in_dur > 0.01:
+                vf_parts.append(f"fade=t=in:st=0:d={fade_in_dur:.6f}")
+        if item.transition_out.kind in {"fade_out", "dip_to_black"} and item.transition_out.duration_frames > 0:
+            fade_dur = min(dur_sec * 0.45, frames_to_seconds(item.transition_out.duration_frames, fps_num, fps_den))
+            fade_st = max(0.0, dur_sec - fade_dur)
+            vf_parts.append(f"fade=t=out:st={fade_st:.6f}:d={fade_dur:.6f}")
+        elif item.transition_out.kind in {"soft_cut", "dissolve", "match_dissolve", "action_wipe"} and item.transition_out.duration_frames > 0:
+            cap_out = 0.25 if item.transition_out.kind == "action_wipe" else (0.42 if item.transition_out.kind == "soft_cut" else 0.60)
+            soft_dur = min(cap_out, dur_sec * 0.25, frames_to_seconds(item.transition_out.duration_frames, fps_num, fps_den))
+            fade_st = max(0.0, dur_sec - soft_dur)
+            if soft_dur > 0.01:
+                vf_parts.append(f"fade=t=out:st={fade_st:.6f}:d={soft_dur:.6f}")
+        # Note: overlap_action, graphic_match, and spatial_match are frame-accurate cut-on-action / visual-match
+        # transitions preserved cleanly at exact EDL trim boundaries without darkening fade artifacts.
+
+        ch_layout = "stereo" if ch == 2 else "mono"
+        src_has_audio = True if ext_audio_path is not None else _media_has_audio_stream(src, ff)
+        if ext_audio_path is not None:
+            # Auto-align full-clip external dialogue WAVs (e.g., 04_audio/ Demucs/Seed-VC) to [in_sec, out_sec]
+            # while still supporting pre-trimmed VO/TTS WAVs starting at 0.0s!
+            ext_dur_s = _probe_audio_duration_sec(ext_audio_path)
+            if item.source_in_frame > 0 and ext_dur_s >= (out_sec - 0.12):
+                a_start_s, a_end_s = in_sec, out_sec
+            else:
+                a_start_s, a_end_s = 0.0, dur_sec
+            af_parts = [
+                f"atrim=start={a_start_s:.6f}:end={a_end_s:.6f}",
+                "asetpts=PTS-STARTPTS",
+                f"aresample={sr}",
+                f"aformat=sample_rates={sr}:channel_layouts={ch_layout}",
+                f"apad=whole_dur={dur_sec:.6f}",
+            ]
+        elif not src_has_audio:
+            silent_audio_synthesized_shots.append(item.shot_id)
+            af_parts = [
+                f"atrim=start=0:end={dur_sec:.6f}",
+                "asetpts=PTS-STARTPTS",
+                f"aresample={sr}",
+                f"aformat=sample_rates={sr}:channel_layouts={ch_layout}",
+            ]
+        else:
+            af_parts = [
+                f"atrim=start={in_sec:.6f}:end={out_sec:.6f}",
+                "asetpts=PTS-STARTPTS",
+                f"aresample={sr}",
+                f"aformat=sample_rates={sr}:channel_layouts={ch_layout}",
+                f"apad=whole_dur={dur_sec:.6f}",
+            ]
+        if item.transition_out.kind == "fade_out" and item.transition_out.duration_frames > 0:
+            fade_dur = frames_to_seconds(item.transition_out.duration_frames, fps_num, fps_den)
+            fade_st = max(0.0, dur_sec - fade_dur)
+            af_parts.append(f"afade=t=out:st={fade_st:.6f}:d={fade_dur:.6f}")
+        elif cut_fade_ms and float(cut_fade_ms) > 0.0 and dur_sec > 0.12:
+            edge_s = min(float(cut_fade_ms) / 1000.0, dur_sec * 0.25)
+            af_parts.append(f"afade=t=in:st=0:d={edge_s:.6f}")
+            af_parts.append(f"afade=t=out:st={max(0.0, dur_sec - edge_s):.6f}:d={edge_s:.6f}")
+
+        seg_af = ",".join(af_parts)
+        assert_clean_master_audio_filtergraph(seg_af)
+
+        if ext_audio_path is not None:
+            cmd_seg = [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src),
+                "-i",
+                str(ext_audio_path),
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-vf",
+                ",".join(vf_parts),
+                "-af",
+                seg_af,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "12",
+                "-pix_fmt",
+                "yuv420p",
+                *BT709_VUI_ARGS,
+                "-r",
+                fps_str,
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                str(seg_out),
+            ]
+        elif not src_has_audio:
+            cmd_seg = [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src),
+                "-f",
+                "lavfi",
+                "-t",
+                f"{dur_sec + 0.25:.6f}",
+                "-i",
+                f"anullsrc=r={sr}:cl={ch_layout}",
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-vf",
+                ",".join(vf_parts),
+                "-af",
+                seg_af,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "12",
+                "-pix_fmt",
+                "yuv420p",
+                *BT709_VUI_ARGS,
+                "-r",
+                fps_str,
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                str(seg_out),
+            ]
+        else:
+            cmd_seg = [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src),
+                "-vf",
+                ",".join(vf_parts),
+                "-af",
+                seg_af,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "12",
+                "-pix_fmt",
+                "yuv420p",
+                *BT709_VUI_ARGS,
+                "-r",
+                fps_str,
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                str(seg_out),
+            ]
+        _run_ffmpeg(cmd_seg)
+        seg_paths.append(seg_out)
+        seg_records.append((seg_out, src, ext_audio_path))
+
+        if item.dialogue_line_ids:
+            tl_s = frames_to_seconds(item.timeline_start_frame, fps_num, fps_den)
+            tl_e = frames_to_seconds(item.timeline_end_frame, fps_num, fps_den)
+            dialogue_windows_sec.append((tl_s, tl_e))
+
+    # Optional Wave 6A per-shot CIE L*a*b* exposure & white-balance normalization per scene anchor
+    color_match_report: dict[str, Any] = {
+        "enabled": bool(auto_color_match_shots),
+        "shots_matched": 0,
+        "shots": [],
+    }
+    if auto_color_match_shots and len(seg_paths) >= 1:
+        shot_scene_lookup = {
+            str(getattr(sh, "shot_id", "")): str(getattr(sh, "scene_id", ""))
+            for sh in (getattr(contract, "shots", []) or [])
+        }
+        # Choose non-insert scene color anchor (avoid locking whole scene onto a dark/insert opening shot!)
+        scene_groups: dict[str, list[int]] = {}
+        for idx, item in enumerate(pic_track.items):
+            sc_id = str(
+                item.visual_continuity_constraints.get("scene_id")
+                or item.metadata.get("scene_id")
+                or shot_scene_lookup.get(item.shot_id)
+                or (item.shot_id.split("_")[0] if "_" in item.shot_id else "SC01")
+            )
+            scene_groups.setdefault(sc_id, []).append(idx)
+
+        scene_anchors: dict[str, Path] = {}
+        scene_anchor_idx: dict[str, int] = {}
+        for sc_id, idxs in scene_groups.items():
+            best_idx = idxs[0]
+            for cand_i in idxs:
+                it_c = pic_track.items[cand_i]
+                fr_c = str(it_c.visual_continuity_constraints.get("framing") or it_c.metadata.get("shot_size") or "").lower()
+                if fr_c not in {"insert", "extreme_close_up"}:
+                    best_idx = cand_i
+                    break
+            scene_anchors[sc_id] = seg_paths[best_idx]
+            scene_anchor_idx[sc_id] = best_idx
+
+        for idx, item in enumerate(pic_track.items):
+            sc_id = str(
+                item.visual_continuity_constraints.get("scene_id")
+                or item.metadata.get("scene_id")
+                or shot_scene_lookup.get(item.shot_id)
+                or (item.shot_id.split("_")[0] if "_" in item.shot_id else "SC01")
+            )
+            explicit_ref_str = str(item.metadata.get("color_reference_path") or "").strip()
+            explicit_ref = Path(explicit_ref_str) if explicit_ref_str else None
+            if explicit_ref is not None and explicit_ref.is_file():
+                ref_anchor = explicit_ref
+            elif idx == scene_anchor_idx.get(sc_id):
+                continue
+            else:
+                ref_anchor = scene_anchors[sc_id]
+
+            matched_seg = tmp_root / f"edl_seg_{idx:03d}_{item.shot_id}_colormatched.mp4"
+            cm_res = match_shot_color_and_exposure_to_reference(
+                seg_paths[idx],
+                ref_anchor,
+                matched_seg,
+                max_luma_shift_pct=float(max_luma_shift_pct),
+                max_chroma_shift_pct=float(max_chroma_shift_pct),
+                crf=12,
+                ffmpeg_bin=ff,
+            )
+            seg_paths[idx] = matched_seg
+            seg_records[idx] = (matched_seg, seg_records[idx][1], seg_records[idx][2])
+            color_match_report["shots_matched"] = int(color_match_report["shots_matched"]) + 1
+            color_match_report["shots"].append(
+                {
+                    "shot_id": item.shot_id,
+                    "scene_id": sc_id,
+                    "reference": str(ref_anchor),
+                    "luma_delta_before": cm_res["luma_delta_before"],
+                    "luma_delta_after": cm_res["luma_delta_after"],
+                    "chroma_delta_before": cm_res["chroma_delta_before"],
+                    "chroma_delta_after": cm_res["chroma_delta_after"],
+                    "applied_shifts": cm_res["applied_shifts"],
+                }
+            )
+
+    # Concatenate video & dialogue audio cleanly using concat filter (frame-exact, zero drift)
+    concat_video = tmp_root / "edl_video_concat.mp4"
+    concat_dlg_wav = tmp_root / "edl_dialogue_concat.wav"
+
+    has_jl_cuts = any(
+        (it.transition_in.kind == "j_cut" and int(it.transition_in.audio_offset_frames) < 0)
+        or (it.transition_out.kind == "l_cut" and int(it.transition_out.audio_offset_frames) > 0)
+        for it in pic_track.items
+    )
+
+    inputs_args: list[str] = []
+    v_labels = []
+    a_labels = []
+    for idx, sp in enumerate(seg_paths):
+        inputs_args.extend(["-i", str(sp)])
+        v_labels.append(f"[{idx}:v:0]")
+        a_labels.append(f"[{idx}:a:0]")
+
+    n_seg = len(seg_paths)
+    edl_clamped_cnt = sum(1 for it in pic_track.items if it.metadata.get("j_cut_clamped_to_handle"))
+    jl_cut_report: dict[str, Any] = {
+        "j_cut_bridges": 0,
+        "l_cut_bridges": 0,
+        "total_jl_bridges": 0,
+        "strict_lipsync_jcut": bool(strict_lipsync_jcut or edl_clamped_cnt > 0),
+        "j_cut_clamped_to_handle": edl_clamped_cnt > 0,
+        "clamped_j_cut_count": edl_clamped_cnt,
+        "lip_sync_drift_ms": 0.0,
+        "reversed_audio_used": False,
+        "bridges": [],
+    }
+    _CHUNK_MAX = 36
+
+    def _concat_video_only_safe(paths: list[Path], dst_mp4: Path) -> None:
+        if len(paths) <= _CHUNK_MAX:
+            in_a: list[str] = []
+            v_l: list[str] = []
+            for idx_c, sp_c in enumerate(paths):
+                in_a.extend(["-i", str(sp_c)])
+                v_l.append(f"[{idx_c}:v:0]")
+            fc_v = (
+                f"{''.join(v_l)}concat=n={len(paths)}:v=1:a=0,"
+                "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vout]"
+            )
+            _run_ffmpeg(
+                [
+                    ff, "-y", "-hide_banner", "-loglevel", "error",
+                    *in_a, "-filter_complex", fc_v, "-map", "[vout]",
+                    "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-pix_fmt", "yuv420p",
+                    *BT709_VUI_ARGS, "-r", fps_str, str(dst_mp4),
+                ]
+            )
+            return
+
+        # Long-form chunked concat (>36 segments) prevents Windows 32KB argv overflow & decoder OOM
+        chunk_mp4s: list[Path] = []
+        for ci, start_i in enumerate(range(0, len(paths), _CHUNK_MAX)):
+            sub = paths[start_i : start_i + _CHUNK_MAX]
+            ch_mp4 = tmp_root / f"edl_vchunk_{ci:03d}.mp4"
+            in_a = []
+            v_l = []
+            for idx_c, sp_c in enumerate(sub):
+                in_a.extend(["-i", str(sp_c)])
+                v_l.append(f"[{idx_c}:v:0]")
+            fc_v = (
+                f"{''.join(v_l)}concat=n={len(sub)}:v=1:a=0,"
+                "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vout]"
+            )
+            _run_ffmpeg(
+                [
+                    ff, "-y", "-hide_banner", "-loglevel", "error",
+                    *in_a, "-filter_complex", fc_v, "-map", "[vout]",
+                    "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-pix_fmt", "yuv420p",
+                    *BT709_VUI_ARGS, "-r", fps_str, "-video_track_timescale", "24000", str(ch_mp4),
+                ]
+            )
+            chunk_mp4s.append(ch_mp4)
+        lst_file = tmp_root / "edl_vchunks_concat.txt"
+        lst_file.write_text(
+            "\n".join(f"file '{str(p.resolve()).replace(chr(92), '/')}'" for p in chunk_mp4s) + "\n",
+            encoding="utf-8",
+        )
+        _run_ffmpeg(
+            [
+                ff, "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "concat", "-safe", "0", "-i", str(lst_file),
+                "-c:v", "copy", str(dst_mp4),
+            ]
+        )
+
+    if has_jl_cuts:
+        # Picture track stays 100% frame-exact; dialogue audio honors J-cut/L-cut overlaps via sample-accurate overlap-add
+        _concat_video_only_safe(seg_paths, concat_video)
+        jl_cut_report = _build_jl_cut_dialogue_bus(
+            list(pic_track.items),
+            seg_records,
+            concat_dlg_wav,
+            fps_num=fps_num,
+            fps_den=fps_den,
+            sample_rate=sr,
+            channels=ch,
+            total_frames=edl.total_duration_frames,
+            cut_fade_ms=float(cut_fade_ms),
+            ffmpeg_bin=ff,
+            tmp_root=tmp_root,
+            strict_lipsync_jcut=bool(strict_lipsync_jcut),
+        )
+    elif n_seg > _CHUNK_MAX:
+        _concat_video_only_safe(seg_paths, concat_video)
+        chunk_wavs: list[Path] = []
+        for ci, start_i in enumerate(range(0, n_seg, _CHUNK_MAX)):
+            sub = seg_paths[start_i : start_i + _CHUNK_MAX]
+            ch_wav = tmp_root / f"edl_achunk_{ci:03d}.wav"
+            in_a = []
+            a_l = []
+            for idx_c, sp_c in enumerate(sub):
+                in_a.extend(["-i", str(sp_c)])
+                a_l.append(f"[{idx_c}:a:0]")
+            _run_ffmpeg(
+                [
+                    ff, "-y", "-hide_banner", "-loglevel", "error",
+                    *in_a, "-filter_complex", f"{''.join(a_l)}concat=n={len(sub)}:v=0:a=1[aout]",
+                    "-map", "[aout]", "-c:a", "pcm_s16le", "-ar", str(sr), "-ac", str(ch), str(ch_wav),
+                ]
+            )
+            chunk_wavs.append(ch_wav)
+        in_a = []
+        a_l = []
+        for idx_c, cw in enumerate(chunk_wavs):
+            in_a.extend(["-i", str(cw)])
+            a_l.append(f"[{idx_c}:a:0]")
+        _run_ffmpeg(
+            [
+                ff, "-y", "-hide_banner", "-loglevel", "error",
+                *in_a, "-filter_complex", f"{''.join(a_l)}concat=n={len(chunk_wavs)}:v=0:a=1[aout]",
+                "-map", "[aout]", "-c:a", "pcm_s16le", "-ar", str(sr), "-ac", str(ch), str(concat_dlg_wav),
+            ]
+        )
+    else:
+        fc_cat = (
+            f"{''.join(v_labels)}concat=n={n_seg}:v=1:a=0,"
+            "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[vout];"
+            f"{''.join(a_labels)}concat=n={n_seg}:v=0:a=1[aout]"
+        )
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                *inputs_args,
+                "-filter_complex",
+                fc_cat,
+                "-map",
+                "[vout]",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "12",
+                "-pix_fmt",
+                "yuv420p",
+                *BT709_VUI_ARGS,
+                "-r",
+                fps_str,
+                str(concat_video),
+                "-map",
+                "[aout]",
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                str(concat_dlg_wav),
+            ]
+        )
+
+    # Phase 8 Audio Pipeline: Music duration strictly follows final approved EDL!
+    edl_dur_sec = edl.total_duration_sec
+    mus_track = edl.tracks.get("music")
+    bgm_wav_path: Path | None = None
+    soundtrack_mixed = False
+
+    resolved_silence_pockets: list[Any] = list(silence_pockets or [])
+    if not resolved_silence_pockets and mus_track and mus_track.items:
+        edl_pockets = mus_track.items[0].metadata.get("intentional_silence_pockets")
+        if isinstance(edl_pockets, list):
+            resolved_silence_pockets = list(edl_pockets)
+
+    if mus_track and mus_track.items:
+        explicit_mus = Path(mus_track.items[0].source_path) if mus_track.items[0].source_path else None
+        if explicit_mus and explicit_mus.is_file():
+            bgm_wav_path = explicit_mus
+        else:
+            bgm_wav_path = tmp_root / "edl_aligned_bgm.wav"
+            compose_bgm_wav(
+                bgm_wav_path,
+                duration_sec=edl_dur_sec,
+                mood=bgm_mood,
+                sample_rate=sr,
+                dialogue_windows=dialogue_windows_sec or None,
+            )
+
+    # Mix dialogue (primary) + ducked music bed (secondary) + living foley + continuous room tone
+    target_i = float(contract.audio_delivery_spec.target_lufs)
+    target_tp = float(contract.audio_delivery_spec.max_true_peak_dbtp)
+    target_lra = float(min(11.0, contract.audio_delivery_spec.max_lra_lu))
+    norm_wav = tmp_root / "edl_loudnorm.wav"
+    cinema_audio_report: dict[str, Any] | None = None
+
+    if use_cinema_audio_bus:
+        from .hollywood_audio import mix_cinema_audio_pedalboard
+
+        rt_path: Path | None = Path(room_tone_wav) if room_tone_wav else None
+        auto_rt_generated = False
+        if rt_path is None or not rt_path.is_file():
+            rt_path = _generate_continuous_room_tone_wav(
+                tmp_root / "continuous_room_tone.wav",
+                edl_dur_sec,
+                sample_rate=sr,
+                channels=ch,
+                level_dbfs=-48.0,
+            )
+            auto_rt_generated = True
+        soundtrack_mixed = bool(bgm_wav_path and bgm_wav_path.is_file())
+        resolved_bgm_base_db = (
+            float(bgm_base_gain_db)
+            if bgm_base_gain_db is not None
+            else float(contract.audio_delivery_spec.music_base_db)
+        )
+        # Prevent double-attenuation of -48 dBFS room tone (was -48 + -10 = -58 dBFS); auto-calibrate raw external beds!
+        resolved_rt_target = (
+            room_tone_target_dbfs
+            if room_tone_target_dbfs is not None
+            else (None if auto_rt_generated else -48.0)
+        )
+        resolved_rt_gain_db = 0.0 if (auto_rt_generated or resolved_rt_target is not None) else -10.0
+        cinema_audio_report = mix_cinema_audio_pedalboard(
+            dialogue_wav=concat_dlg_wav,
+            out_wav=norm_wav,
+            bgm_wav=bgm_wav_path if soundtrack_mixed else None,
+            foley_tracks=foley_tracks or None,
+            room_tone_wav=rt_path,
+            dialogue_windows=dialogue_windows_sec or None,
+            silence_pockets=resolved_silence_pockets or None,
+            target_lufs=target_i,
+            max_true_peak_dbtp=target_tp,
+            duck_db=float(bgm_duck_db),
+            duck_smooth_sec=float(duck_smooth_sec),
+            spectral_ducking=bool(spectral_ducking),
+            bgm_base_gain_db=resolved_bgm_base_db,
+            room_tone_gain_db=resolved_rt_gain_db,
+            room_tone_target_dbfs=resolved_rt_target,
+            sample_rate=sr,
+        )
+    else:
+        mixed_wav = tmp_root / "edl_mixed.wav"
+        eff_bgm_gain = 0.14 if bgm_mix_gain is None else max(0.0, float(bgm_mix_gain))
+        if bgm_wav_path and bgm_wav_path.is_file():
+            soundtrack_mixed = True
+            mix_fc = (
+                f"[1:a]aresample={sr},aformat=sample_rates={sr}:channel_layouts={'stereo' if ch == 2 else 'mono'},"
+                f"atrim=start=0:end={edl_dur_sec:.6f},asetpts=PTS-STARTPTS,volume={eff_bgm_gain:.4f}[mus];"
+                f"[0:a][mus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]"
+            )
+            assert_clean_master_audio_filtergraph(mix_fc)
+            _run_ffmpeg(
+                [
+                    ff,
+                    "-y",
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-i",
+                    str(concat_dlg_wav),
+                    "-i",
+                    str(bgm_wav_path),
+                    "-filter_complex",
+                    mix_fc,
+                    "-map",
+                    "[mix]",
+                    "-c:a",
+                    "pcm_s16le",
+                    "-ar",
+                    str(sr),
+                    "-ac",
+                    str(ch),
+                    str(mixed_wav),
+                ]
+            )
+        else:
+            mixed_wav = concat_dlg_wav
+
+        # Measured Two-Pass EBU R128 Loudnorm targeting contract.audio_delivery_spec
+        # Leave 0.55 dB pre-AAC true-peak headroom so lossy AAC muxing stays <= target_tp (-1.50 dBTP)!
+        pre_aac_tp = min(target_tp, target_tp - 0.55)
+        _, ln_stderr = _run_ffmpeg_capture(
+            [
+                ff,
+                "-hide_banner",
+                "-i",
+                str(mixed_wav),
+                "-af",
+                f"loudnorm=I={target_i:.1f}:TP={pre_aac_tp:.2f}:LRA={target_lra:.1f}:print_format=json",
+                "-f",
+                "null",
+                "-",
+            ]
+        )
+        def _valid_ln_stats(m: dict[str, Any] | None) -> bool:
+            if not m or not all(k in m for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")):
+                return False
+            try:
+                ii = float(m["input_i"])
+                itp = float(m["input_tp"])
+                ith = float(m["input_thresh"])
+                tof = float(m["target_offset"])
+                return (
+                    math.isfinite(ii)
+                    and -95.0 <= ii <= 0.0
+                    and math.isfinite(itp)
+                    and math.isfinite(ith)
+                    and math.isfinite(tof)
+                )
+            except (TypeError, ValueError):
+                return False
+
+        measured = _extract_loudnorm_json(ln_stderr)
+        if _valid_ln_stats(measured):
+            ln_filter = (
+                f"loudnorm=I={target_i:.1f}:TP={pre_aac_tp:.2f}:LRA={target_lra:.1f}:"
+                f"measured_I={measured['input_i']}:measured_TP={measured['input_tp']}:"
+                f"measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}:"
+                f"offset={measured['target_offset']}:linear=true:print_format=summary,"
+                f"atrim=start=0:end={edl_dur_sec:.6f},asetpts=PTS-STARTPTS"
+            )
+        else:
+            ln_filter = f"atrim=start=0:end={edl_dur_sec:.6f},asetpts=PTS-STARTPTS"
+        assert_clean_master_audio_filtergraph(ln_filter)
+
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(mixed_wav),
+                "-af",
+                ln_filter,
+                "-c:a",
+                "pcm_s16le",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                str(norm_wav),
+            ]
+        )
+
+    # Final Mux: Video (frame-exact, with optional 35mm Cinema Look Finishing) + Normalized Audio (AAC 48kHz stereo 256k)
+    look_fc, look_meta = build_cinema_look_filtercomplex(
+        cinema_look_profile,
+        input_label="0:v:0",
+        output_label="vlook",
+        width=w,
+        height=h,
+        anamorphic_scope_bars=bool(anamorphic_scope_bars),
+    )
+    if look_fc:
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(concat_video),
+                "-i",
+                str(norm_wav),
+                "-filter_complex",
+                look_fc,
+                "-map",
+                "[vlook]",
+                "-map",
+                "1:a:0",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "16",
+                "-pix_fmt",
+                "yuv420p",
+                *BT709_VUI_ARGS,
+                "-r",
+                fps_str,
+                "-c:a",
+                "aac",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                "-b:a",
+                "256k",
+                "-movflags",
+                "+faststart",
+                str(out_mp4),
+            ]
+        )
+    else:
+        _run_ffmpeg(
+            [
+                ff,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(concat_video),
+                "-i",
+                str(norm_wav),
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-c:v",
+                "copy",
+                *BT709_VUI_ARGS,
+                "-c:a",
+                "aac",
+                "-ar",
+                str(sr),
+                "-ac",
+                str(ch),
+                "-b:a",
+                "256k",
+                "-movflags",
+                "+faststart",
+                str(out_mp4),
+            ]
+        )
+
+    # Generate & validate aligned subtitles directly from EDL (Netflix timed-text by default)
+    resolved_srt: Path | None = None
+    sub_val: dict[str, Any] = {}
+    if srt_path is not None:
+        resolved_srt = generate_subtitles_from_edl(
+            edl,
+            contract,
+            srt_path,
+            netflix_mode=bool(netflix_subtitles),
+        )
+        sub_val = validate_subtitles_against_edl(
+            resolved_srt,
+            edl,
+            contract,
+            strict_netflix=bool(netflix_subtitles),
+            min_cue_duration_sec=float(getattr(contract.qa_policy, "min_subtitle_duration_sec", 1.2)),
+            max_cps_limit=float(getattr(contract.qa_policy, "max_subtitle_cps", 20.0)),
+        )
+
+    probe = inspect_media_file(out_mp4, fps_num=fps_num, fps_den=fps_den, ffmpeg_bin=ff)
+    master_sha = compute_sha256(out_mp4)
+    result = {
+        "master_path": str(out_mp4),
+        "master_sha256": master_sha,
+        "srt_path": str(resolved_srt) if resolved_srt else "",
+        "subtitle_validation": sub_val,
+        "edl_signature": edl.edl_signature,
+        "contract_hash": contract.contract_hash(),
+        "edl_total_frames": edl.total_duration_frames,
+        "edl_total_sec": round(edl_dur_sec, 6),
+        "soundtrack_mixed": soundtrack_mixed,
+        "bgm_path": str(bgm_wav_path) if bgm_wav_path else "",
+        "use_cinema_audio_bus": bool(use_cinema_audio_bus),
+        "cinema_audio_report": cinema_audio_report,
+        "jl_cut_report": jl_cut_report,
+        "jl_cut_bridges_applied": int(jl_cut_report.get("total_jl_bridges", 0)),
+        "foley_tracks_count": int(cinema_audio_report.get("foley_count", 0)) if cinema_audio_report else 0,
+        "intentional_silence_pockets": [
+            (
+                {"start_sec": float(p[0]), "end_sec": float(p[1])}
+                if isinstance(p, (tuple, list)) and len(p) >= 2
+                else dict(p)
+            )
+            for p in resolved_silence_pockets
+            if (isinstance(p, (tuple, list)) and len(p) >= 2) or isinstance(p, dict)
+        ],
+        "cut_fade_ms": float(cut_fade_ms),
+        "netflix_subtitles": bool(netflix_subtitles),
+        "cinema_look_profile": str(look_meta.get("profile", "none")),
+        "cinema_look_report": look_meta,
+        "anamorphic_scope_bars": bool(look_meta.get("anamorphic_scope_bars", False)),
+        "auto_color_match_shots": bool(auto_color_match_shots),
+        "color_match_report": color_match_report,
+        "repaired_clips_applied": repaired_clips_applied,
+        "repaired_clips_count": len(repaired_clips_applied),
+        "silent_audio_synthesized_shots": silent_audio_synthesized_shots,
+        "bt709_tagged": True,
+        "probe": probe,
+    }
+    if manifest_out_path:
+        _atomic_write_json(manifest_out_path, result)
+    return result
+
+
+def assemble_unified_cinema_master(
+    edl: Any,
+    contract: Any,
+    out_path: Path | str,
+    *,
+    srt_path: Path | str | None = None,
+    bgm_mood: str = "dramatic",
+    bgm_duck_db: float = -5.5,
+    bgm_base_gain_db: float | None = None,
+    duck_smooth_sec: float = 0.85,
+    spectral_ducking: bool = True,
+    room_tone_wav: Path | str | None = None,
+    room_tone_target_dbfs: float | None = None,
+    foley_tracks: list[Any] | tuple[Any, ...] | None = None,
+    silence_pockets: list[Any] | tuple[Any, ...] | None = None,
+    cinema_look_profile: str = "none",
+    anamorphic_scope_bars: bool = False,
+    work_dir: Path | str | None = None,
+    manifest_out_path: Path | str | None = None,
+    allow_review_override: bool = False,
+    strict_lipsync_jcut: bool = False,
+    auto_color_match_shots: bool = False,
+    prefer_repaired_clips: bool = True,
+    repaired_clips_dir: Path | str | None = None,
+) -> dict[str, Any]:
+    """Canonical single-entry cinema master renderer (replaces ad-hoc per-film master scripts).
+
+    Enforces:
+    - 30ms cut-edge audio fades across every EDL shot boundary + real J-cut/L-cut overlap-add when declared
+    - Continuous room-tone bed + living foley bus + intentional dramatic silence pockets + single-stage BGM spectral ducking
+    - Automatic `03_repaired_clips/<shot_id>.mp4` override (`prefer_repaired_clips=True`) without breaking EDL signatures
+    - CFR FPS normalization before frame trim + automatic silent audio synthesis for audio-less clips
+    - Optional per-shot CIE L*a*b* auto color/exposure normalization (`auto_color_match_shots`)
+    - Optional 35mm Cinema Look Finishing (`kodak_2383_prestige`, `fincher_amber_slate`, `a24_natural_35mm`, `noir_cool_gold`) + `2.39:1` scope matte
+    - Broadcast BT.709 VUI metadata (`-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`)
+    - Zero `dynaudnorm` pumping
+    - ITU-R BS.1770-4 loudness (-16 LUFS, <= -1.5 dBTP)
+    - Netflix-compliant timed-text `.srt` (no redundant speaker prefixes, <=42 chars/line, <=20 CPS)
+    """
+    return assemble_from_edl(
+        edl=edl,
+        contract=contract,
+        out_path=out_path,
+        srt_path=srt_path,
+        bgm_mood=bgm_mood,
+        bgm_duck_db=bgm_duck_db,
+        bgm_base_gain_db=bgm_base_gain_db,
+        duck_smooth_sec=duck_smooth_sec,
+        spectral_ducking=spectral_ducking,
+        work_dir=work_dir,
+        manifest_out_path=manifest_out_path,
+        allow_review_override=allow_review_override,
+        cut_fade_ms=30.0,
+        room_tone_wav=room_tone_wav,
+        room_tone_target_dbfs=room_tone_target_dbfs,
+        foley_tracks=foley_tracks,
+        silence_pockets=silence_pockets,
+        cinema_look_profile=cinema_look_profile,
+        anamorphic_scope_bars=anamorphic_scope_bars,
+        use_cinema_audio_bus=True,
+        netflix_subtitles=True,
+        strict_lipsync_jcut=strict_lipsync_jcut,
+        auto_color_match_shots=auto_color_match_shots,
+        prefer_repaired_clips=prefer_repaired_clips,
+        repaired_clips_dir=repaired_clips_dir,
+    )
+
+

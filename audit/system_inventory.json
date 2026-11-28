@@ -1,0 +1,1183 @@
+{
+  "active_directory": "C:\\Users\\Admin\\Desktop\\clone app\\flow_film_studio",
+  "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "win32",
+  "tools": {
+    "ffmpeg": {
+      "path": "C:/Users/Admin/.gemini/antigravity/bin\\ffmpeg.BAT",
+      "version": "ffmpeg version 8.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "ffprobe": {
+      "path": "C:/Users/Admin/.gemini/antigravity/bin\\ffprobe.BAT",
+      "version": "ffprobe version 8.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2025 the FFmpeg developers"
+    },
+    "node": {
+      "path": "C:\\Program Files\\nodejs\\node.EXE",
+      "version": "v24.19.0"
+    },
+    "npm": {
+      "path": "C:\\Program Files\\nodejs\\npm.CMD",
+      "version": "[WinError 2] The system cannot find the file specified"
+    },
+    "git": {
+      "path": "C:\\Program Files\\Git\\cmd\\git.EXE",
+      "version": "git version 2.55.0.windows.5"
+    },
+    "python": {
+      "path": "C:\\Users\\Admin\\AppData\\Local\\Programs\\Python\\Python312\\python.EXE",
+      "version": "Python 3.12.10"
+    }
+  },
+  "remotion": {
+    "installed": false,
+    "details": "No package.json or remotion command in workspace root"
+  },
+  "environment_variables": [
+    "ALLUSERSPROFILE",
+    "ANTIGRAVITY_AGENT",
+    "ANTIGRAVITY_AGENTAPI_EXE",
+    "ANTIGRAVITY_APP_DATA_DIR",
+    "ANTIGRAVITY_CONFIG_REL_DIR",
+    "ANTIGRAVITY_CONVERSATION_ID",
+    "ANTIGRAVITY_CREDENTIAL_SCOPE",
+    "ANTIGRAVITY_CSRF_TOKEN",
+    "ANTIGRAVITY_GEMINI_DIR",
+    "ANTIGRAVITY_LS_ADDRESS",
+    "ANTIGRAVITY_LS_VERSION",
+    "ANTIGRAVITY_PLUGIN_SHIM_DIR",
+    "ANTIGRAVITY_PROJECT_ID",
+    "ANTIGRAVITY_SOURCE_METADATA",
+    "ANTIGRAVITY_TRAJECTORY_ID",
+    "APPDATA",
+    "CHROME_DEVTOOLS_MCP_JS",
+    "CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY",
+    "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS",
+    "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS",
+    "COMMONPROGRAMFILES",
+    "COMMONPROGRAMFILES(X86)",
+    "COMMONPROGRAMW6432",
+    "COMPUTERNAME",
+    "COMSPEC",
+    "CUDA_PATH",
+    "CUDA_PATH_V12_1",
+    "DRIVERDATA",
+    "EFC_13480_1262719628",
+    "EFC_13480_1592913036",
+    "EFC_13480_2283032206",
+    "EFC_13480_2946480783",
+    "EFC_13480_3789132940",
+    "EFC_13480_4126798990",
+    "FPS_BROWSER_APP_PROFILE_STRING",
+    "FPS_BROWSER_USER_PROFILE_STRING",
+    "GHIDRA_INSTALL_DIR",
+    "GIT_EDITOR",
+    "HGEDITOR",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "JAVA_HOME",
+    "JJ_EDITOR",
+    "LOCALAPPDATA",
+    "LOGONSERVER",
+    "NUMBER_OF_PROCESSORS",
+    "OFX_PLUGIN_PATH",
+    "ONEDRIVE",
+    "OS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PROCESSOR_IDENTIFIER",
+    "PROCESSOR_LEVEL",
+    "PROCESSOR_REVISION",
+    "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMW6432",
+    "PSMODULEPATH",
+    "PUBLIC",
+    "PYTHONUTF8",
+    "SESSIONNAME",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERDOMAIN",
+    "USERDOMAIN_ROAMINGPROFILE",
+    "USERNAME",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "git_commits": [
+    {
+      "hash": "fb68458",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 21:23:27 +0700",
+      "subject": "docs(v3): milestone 7 final acceptance e2e tests and delivery reports"
+    },
+    {
+      "hash": "ba7d7f0",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 20:48:04 +0700",
+      "subject": "fix(v3): allow natural <=1.6s outro audio fade at edges in master validator"
+    },
+    {
+      "hash": "b73e32d",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 20:34:32 +0700",
+      "subject": "fix(v3): align nocturnal interior lighting across story_engine and preprod_engine"
+    },
+    {
+      "hash": "6214846",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 20:06:01 +0700",
+      "subject": "feat(v3): milestone 6 pipeline integration, v3 api, recovery, and ui 3.0"
+    },
+    {
+      "hash": "48fdaa0",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 19:09:50 +0700",
+      "subject": "feat(v3): milestones 2-5 story, preprod, generation/qc, postprod/master, and flow hardening"
+    },
+    {
+      "hash": "e5ba7d3",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 18:22:59 +0700",
+      "subject": "feat(v3): milestone 1 data foundation, migrations, state machine, and dependency graph"
+    },
+    {
+      "hash": "37728e1",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 17:47:06 +0700",
+      "subject": "docs(baseline): add pre-v3.0 baseline audit and rollback guide"
+    },
+    {
+      "hash": "e2dc491",
+      "author": "Flow Studio Baseline",
+      "date": "2026-11-19 17:43:21 +0700",
+      "subject": "chore(baseline): Flow Film Studio v1.0 baseline before 3.0 upgrade"
+    }
+  ],
+  "git_status": [
+    " M README.md",
+    " M main.py",
+    " M pyproject.toml",
+    " M requirements.txt",
+    " M run_studio.bat",
+    " M studio/config.py",
+    " M studio/db.py",
+    " M studio/film_service.py",
+    " M studio/google_flow.py",
+    " M studio/postprod.py",
+    " M studio/series_service.py",
+    " M studio/server.py",
+    " M studio/web/app.js",
+    " M studio/web/index.html",
+    " M studio/web/style.css",
+    " M tests/test_industrial_upgrades.py",
+    "?? audit/",
+    "?? data/",
+    "?? export_clean_zip.py",
+    "?? scratch/",
+    "?? setup_new_machine.bat",
+    "?? studio/asr.py",
+    "?? studio/browser.py",
+    "?? studio/globe.py",
+    "?? studio/muse.py",
+    "?? studio/proxy_manager.py",
+    "?? studio/specialty_studios.py",
+    "?? studio/travel_service.py",
+    "?? studio/upscale.py",
+    "?? studio/web/bg/",
+    "?? studio/web/dub.js",
+    "?? studio/web/farm.css",
+    "?? studio/web/farm.js",
+    "?? studio/web/fonts/",
+    "?? studio/web/i18n-en-1.js",
+    "?? studio/web/i18n-en-2.js",
+    "?? studio/web/i18n-en-3.js",
+    "?? studio/web/i18n-en-errors.js",
+    "?? studio/web/i18n-en-extra.js",
+    "?? studio/web/i18n.js",
+    "?? studio/web/palettes.css",
+    "?? studio/web/shopee_grab.js",
+    "?? studio/web/skins.css",
+    "?? studio/web/skins.js",
+    "?? studio/web/theme.css",
+    "?? studio/web/travel.css",
+    "?? studio/web/travel.js",
+    "?? studio/web/war.css",
+    "?? studio/web/war.js",
+    "?? studio/wikiref.py",
+    "?? tests/test_all_ui_endpoints.py",
+    "?? tests/test_library_and_proxies.py",
+    "?? tests/test_playwright_muse.py",
+    "?? tests/test_section2_companions.py",
+    "?? tests/test_travel_and_studios.py"
+  ],
+  "discovered_skills": [
+    {
+      "name": "drama-episode-script-factory",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-episode-script-factory\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-ip-and-novel-teardown",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-ip-and-novel-teardown\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-preflight-qc-and-vault-swap",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-preflight-qc-and-vault-swap\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-script-adversarial-audit",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-script-adversarial-audit\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-story-bible-and-dramaturgy",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-story-bible-and-dramaturgy\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-video-prompt-director",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-video-prompt-director\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "drama-visual-assets-and-storyboard",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\ai-short-drama-studio\\skills\\drama-visual-assets-and-storyboard\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "chembl-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\chembl_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "cheminformatics-cofolding",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_cofolding\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "cheminformatics-core",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_core\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "cheminformatics-doc2mol",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_doc2mol\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "cheminformatics-ml",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_ml\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "cheminformatics-physics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_physics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "cheminformatics-reactions",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\cheminformatics_reactions\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "credentials",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\credentials\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "literature-search-openalex",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\literature_search_openalex\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "pubchem-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\pubchem_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "pubmed-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\pubmed_database\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "rdkit-general",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\rdkit_general\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "uv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\uv\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "workflow-skill-creator",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chemistry\\skills\\workflow_skill_creator\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "a11y-debugging",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\a11y-debugging\\SKILL.md",
+      "description": "Uses Chrome DevTools MCP for accessibility (a11y) debugging and auditing based on web.dev guidelines. Use when testing semantic HTML, ARIA labels, focus states, keyboard navigation, tap targets, and color contrast."
+    },
+    {
+      "name": "chrome-devtools",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\chrome-devtools\\SKILL.md",
+      "description": "Uses Chrome DevTools via MCP for efficient debugging, troubleshooting and browser automation. Use when debugging web pages, automating browser interactions, analyzing performance, or inspecting network requests. This skill does not apply to `--slim` mode (MCP configuration)."
+    },
+    {
+      "name": "cookie-debugging",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\cookie-debugging\\SKILL.md",
+      "description": "Uses Chrome DevTools MCP for inspecting, debugging, and testing cookies, session state, authentication issues, and cookie consent compliance. Use when diagnosing 401/403 errors, authentication redirects, session expiration, Cookie/Set-Cookie header issues, cookie banner consent conformance, or third-party cookie/SameSite/Partitioned cookie warnings."
+    },
+    {
+      "name": "debug-optimize-lcp",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\debug-optimize-lcp\\SKILL.md",
+      "description": "Guides debugging and optimizing Largest Contentful Paint (LCP) using Chrome DevTools MCP tools. Use this skill whenever the user asks about LCP performance, slow page loads, Core Web Vitals optimization, or wants to understand why their page's main content takes too long to appear. Also use when the user mentions \"largest contentful paint\", \"page load speed\", \"CWV\", or wants to improve how fast their hero image or main content renders."
+    },
+    {
+      "name": "memory-leak-debugging",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\memory-leak-debugging\\SKILL.md",
+      "description": "Diagnoses and resolves memory leaks in JavaScript/Node.js applications. Use when a user reports high memory usage, OOM errors, or wants to capture, compare, or inspect heap snapshots with Chrome DevTools MCP memory tools."
+    },
+    {
+      "name": "troubleshooting",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\chrome-devtools-plugin\\skills\\troubleshooting\\SKILL.md",
+      "description": "Uses Chrome DevTools MCP and documentation to troubleshoot connection and target issues. Trigger this skill when list_pages, new_page, or navigate_page fail, or when the server initialization fails."
+    },
+    {
+      "name": "accidental-data-loss-prevention",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\accidental-data-loss-prevention\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "bigquery-ai-ml",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-ai-ml\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "bigquery-bigframes",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-bigframes\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "bigquery-data-transfer-service",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-data-transfer-service\\SKILL.md",
+      "description": "Discovers and inspects BigQuery Data Transfer Service (DTS) configurations."
+    },
+    {
+      "name": "bigquery-graph-author",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-graph-author\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "bigquery-graph-query",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-graph-query\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "bigquery-sql",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigquery-sql\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "bigtable-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\bigtable-basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "building-data-apps",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\building-data-apps\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "dak-setup",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\dak-setup\\SKILL.md",
+      "description": "Configures (or reconfigures) the Google Cloud Data Agent Kit (DAK) plugin by checking gcloud and ADC credentials, collecting the GCP project ID, region, and services, and running its bundled `dak-setup` script. Use this proactively and without waiting to be asked whenever a SessionStart hook or any other system/context message reports that the Data Agent Kit plugin is not configured, is missing configuration, or needs to be reconfigured. Also use it whenever the user mentions setting up, configuring, reconfiguring, or changing the project, region, or service integrations for the Data Agent Kit or DAK plugin \u2014 even if they phrase it casually, like \"dak isn't working\" or \"I want to enable more GCP service integrations\"."
+    },
+    {
+      "name": "data-autocleaning",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\data-autocleaning\\SKILL.md",
+      "description": "Automated data quality and transformation capabilities for Dataform/dbt/BigQuery"
+    },
+    {
+      "name": "dataform-bigquery",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\dataform-bigquery\\SKILL.md",
+      "description": "Expertise in generating clean, correct, and efficient Dataform pipeline"
+    },
+    {
+      "name": "dbt-bigquery",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\dbt-bigquery\\SKILL.md",
+      "description": "Expert guidance for creating, modifying, and optimizing dbt pipelines"
+    },
+    {
+      "name": "discovering-gcp-data-assets",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\discovering-gcp-data-assets\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "enforcing-resource-attribution",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\enforcing-resource-attribution\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "federate-lakehouse-catalog",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\federate-lakehouse-catalog\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "gcp-composer-troubleshooting",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-composer-troubleshooting\\SKILL.md",
+      "description": "'Provides expert guidance for troubleshooting Cloud Composer (Apache"
+    },
+    {
+      "name": "gcp-data-pipelines",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-data-pipelines\\SKILL.md",
+      "description": "'Primary entry point for building, managing, and orchestrating data pipelines"
+    },
+    {
+      "name": "gcp-dataflow",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-dataflow\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "gcp-managed-airflow-dag-authoring",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-managed-airflow-dag-authoring\\SKILL.md",
+      "description": "Guides the authoring and validation of Apache Airflow DAGs for Managed Service for Apache Airflow (MSAA; formerly Cloud Composer). Covers environment context discovery, Airflow 2 vs 3 compatibility, authoring best practices, and local/remote validation processes. Use when creating or extending an Airflow DAG. Don't use when authoring Python code unrelated to Airflow DAGs."
+    },
+    {
+      "name": "gcp-managed-airflow-migrations",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-managed-airflow-migrations\\SKILL.md",
+      "description": "Provides guidance for migrating Apache Airflow DAGs in Managed Service for Apache Airflow (MSAA; formerly Cloud Composer). Covers migration to Airflow 2.11.1 (MSAA Gen 2 and 3) and Airflow 3 (MSAA Gen 3), including environment inspection, GCS download/upload and scanning patterns for breaking changes."
+    },
+    {
+      "name": "gcp-managed-airflow-recommendations",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-managed-airflow-recommendations\\SKILL.md",
+      "description": "'Provides recommendations and best practices for creating, configuring, tuning and optimizing Managed Service for Apache Airflow (MSAA, Cloud Composer) environments. Use when the user asks for guidance, recommendations, or best practices on configuring Cloud Composer, scaling Airflow environments, preventing workload restarts, or analyzing system health.'"
+    },
+    {
+      "name": "gcp-managed-spark-upgrades",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-managed-spark-upgrades\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "gcp-pipeline-orchestration",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-pipeline-orchestration\\SKILL.md",
+      "description": "This skill helps the agent generate or update orchestration pipeline"
+    },
+    {
+      "name": "gcp-pipeline-resource-provisioning",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-pipeline-resource-provisioning\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "gcp-spark",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-spark\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "gcp-spark-troubleshooting",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcp-spark-troubleshooting\\SKILL.md",
+      "description": "\"Provides expert guidance for troubleshooting Google Cloud Spark and Dataproc workloads (Dataproc Serverless batches and standard Dataproc clusters), and inspecting, streaming, searching, tailing, or summarizing Spark driver outputs and event logs in Cloud Storage. Use when the user asks to debug, troubleshoot, diagnose, or perform Root Cause Analysis (RCA) on failed Spark jobs, PySpark batches, or Spark event logs.\""
+    },
+    {
+      "name": "gcs-security-assessment",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\gcs-security-assessment\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "google-cloud-auth-verification",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\google-cloud-auth-verification\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "google-cloud-storage-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\google-cloud-storage-basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "google-cloud-storage-bucket-architect",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\google-cloud-storage-bucket-architect\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "google-cloud-storage-fuse",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\google-cloud-storage-fuse\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "managing-python-dependencies",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\managing-python-dependencies\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "ml-best-practices",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\ml-best-practices\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "notebook-guidance",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\notebook-guidance\\SKILL.md",
+      "description": "|-"
+    },
+    {
+      "name": "resolving-mcp-region-configs",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\resolving-mcp-region-configs\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "schema-mapping",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\data-agent-kit-plugin\\skills\\schema-mapping\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "extension-to-functions-codebase",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\extension_to_functions_codebase\\SKILL.md",
+      "description": "Skill for converting an installed Firebase Extension (or extension source) into a standalone Cloud Functions for Firebase codebase or publishable npm package, including V1 to V2 trigger upgrades, lifecycle hooks, and declarative security"
+    },
+    {
+      "name": "firebase-ai-logic-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_ai_logic_basics\\SKILL.md",
+      "description": "Official skill for integrating Firebase AI Logic (Gemini API) into web applications. Covers setup, multimodal inference, structured output, and security."
+    },
+    {
+      "name": "firebase-app-hosting-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_app_hosting_basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firebase-auth-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_auth_basics\\SKILL.md",
+      "description": "Guide for setting up and using Firebase Authentication. Use this skill when the user's app requires user sign-in, user management, or secure data access using auth rules."
+    },
+    {
+      "name": "firebase-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firebase-crashlytics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_crashlytics\\SKILL.md",
+      "description": "Comprehensive guide for Firebase Crashlytics, including provisioning and SDK usage. Use this skill when the user needs help setting up Crashlytics, adding crash reporting, or using the Crashlytics SDK in their application."
+    },
+    {
+      "name": "firebase-data-connect",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_data_connect_basics\\SKILL.md",
+      "description": "Builds and deploys Firebase SQL Connect (aka Firebase Data Connect) backends with PostgreSQL securely. Use when designing schemas with tables and relations, writing authorized queries and mutations, configuring real-time data updates, or generating type-safe SDKs. Use when you need a relational database with Firebase, or when the user mentions SQL Connect or Data Connect."
+    },
+    {
+      "name": "firebase-firestore",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_firestore\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firebase-hosting-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_hosting_basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firebase-remote-config-basics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_remote_config_basics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firebase-security-rules-auditor",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firebase_security_rules_auditor\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "firestore-rules-creation",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\firestore_rules_creation\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "xcode-project-setup",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\firebase\\skills\\xcode_project_setup\\SKILL.md",
+      "description": "Safely modifies Xcode projects (.pbxproj) to add Swift Packages and link files. Use this skill whenever an iOS project needs dependencies installed (e.g. Firebase, Alamofire)."
+    },
+    {
+      "name": "gdrive",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\gdrive\\skills\\gdrive\\SKILL.md",
+      "description": "Browse, search, and manage Google Drive files and folders. Use when the user shares a drive.google.com URL, asks what is in a folder, wants a file found, downloaded, uploaded, updated in place, moved, copied, or renamed, wants a Google file exported to PDF, Markdown, or CSV, wants comments read or added, wants sharing and permissions checked or changed, or wants Drive activity watched. Don't use for editing the contents of a Doc, Sheet, or Slides deck."
+    },
+    {
+      "name": "gemini-api-dev",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\gemini-api\\skills\\gemini-api-dev\\SKILL.md",
+      "description": "Use this skill when writing code that calls the Gemini API for text generation, multi-turn chat, multimodal understanding, image generation, video generation, speech generation (TTS), voice design, voice replication, streaming responses, background research tasks, function calling, structured output, or migrating from the old generateContent API. Covers SDK usage and best practices for Gemini models and agents in Python and TypeScript."
+    },
+    {
+      "name": "gemini-live-api-dev",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\gemini-api\\skills\\gemini-live-api-dev\\SKILL.md",
+      "description": "Use this skill when building real-time, bidirectional streaming applications with the Gemini Live API, or migrating legacy Live models (2.0/2.5/3.1) to Gemini 3.8 Live. Covers WebSocket-based audio/video/text streaming, voice activity detection (VAD), background reasoning (extended thinking), asynchronous function calling, session management, ephemeral tokens, live transcription, and live translation. SDKs covered - google-genai (Python), @google/genai (JavaScript/TypeScript)."
+    },
+    {
+      "name": "gemini-omni-flash-api",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\gemini-api\\skills\\gemini-omni-flash-api\\SKILL.md",
+      "description": "Use this skill for generative video editing, text-to-video, image- and video-referenced video generation, first-frame-to-video, first-and-last-frame transitions, and video extensions using Gemini Omni 1.2 Flash (gemini-omni-1.2-flash) via the official google-genai SDK. Includes workflows for pre-processing/optimizing high-resolution or long source videos with ffmpeg, stripping audio for full sound regeneration, and handling turn-by-turn video editing and parallel execution."
+    },
+    {
+      "name": "alphagenome-atlas-website-links",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\alphagenome_atlas_website_links\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "alphagenome-single-variant-analysis",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\alphagenome_single_variant_analysis\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "alphagenome-variant-impact-score",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\alphagenome_variant_impact_score\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "clinvar-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\clinvar_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "credentials",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\credentials\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "dbsnp-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\dbsnp_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "embl-ebi-ols",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\embl_ebi_ols\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "encode-ccres-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\encode_ccres_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "ensembl-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\ensembl_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "gnomad-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\gnomad_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "gtex-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\gtex_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "jaspar-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\jaspar_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "opentargets-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\opentargets_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "quickgo-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\quickgo_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "ucsc-conservation-and-tfbs",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\ucsc_conservation_and_tfbs\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "unibind-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\unibind_database\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "uv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\uv\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "workflow-skill-creator",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\genomics\\skills\\workflow_skill_creator\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "google-antigravity-sdk",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\google-antigravity-sdk\\skills\\google-antigravity-sdk\\SKILL.md",
+      "description": "\"Design, implement, and debug autonomous AI agents and multi-agent systems using the Google Antigravity (AGY) SDK. ACTIVATE this skill when the user wants to create, configure, or orchestrate Google Antigravity agents.\""
+    },
+    {
+      "name": "chrome-extensions",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\modern-web-guidance-plugin\\skills\\chrome-extensions\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "modern-web-guidance",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\modern-web-guidance-plugin\\skills\\modern-web-guidance\\SKILL.md",
+      "description": "|"
+    },
+    {
+      "name": "blender-prime-vision-cinema",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\blender-prime-vision-cinema\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "davinci-resolve-broadcast-finishing",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\davinci-resolve-broadcast-finishing\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "nfl-episode-factory",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\nfl-episode-factory\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "remotion-sports-motion-graphics",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\remotion-sports-motion-graphics\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "sports-video-editing-mastery",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\sports-video-editing-mastery\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "youtube-sports-monetization",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\nfl-broadcast-engine\\skills\\youtube-sports-monetization\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "tu-tien-he-thong",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\pham-nhan-tu-tien\\skills\\tu-tien-he-thong\\SKILL.md",
+      "description": "H\u1ec7 th\u1ed1ng qu\u1ea3n l\u00fd C\u1ea3nh gi\u1edbi Tu Ti\u00ean, Ch\u01b0\u1edfng Thi\u00ean B\u00ecnh Linh \u0110\u00e0i, tri\u1ec7u h\u1ed3i Kh\u00f4i L\u1ed7i Ph\u00e2n Th\u1ea7n v\u00e0 thi\u1ebft k\u1ebf giao di\u1ec7n phong c\u00e1ch Ph\u00e0m Nh\u00e2n Tu Ti\u00ean 3D (H\u00e0n L\u1eadp). K\u00edch ho\u1ea1t khi ng\u01b0\u1eddi d\u00f9ng mu\u1ed1n m\u1edf b\u1ea3ng Linh \u0110\u00e0i, th\u0103ng c\u1ea5p c\u1ea3nh gi\u1edbi, \u0111\u1ed9 ki\u1ebfp, luy\u1ec7n \u0111an ho\u1eb7c t\u00f9y bi\u1ebfn giao di\u1ec7n tu ti\u00ean."
+    },
+    {
+      "name": "science-overview",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\science-overview\\skills\\science_overview\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "clinical-trials-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\clinical_trials_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "credentials",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\credentials\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "literature-search-arxiv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\literature_search_arxiv\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "literature-search-biorxiv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\literature_search_biorxiv\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "literature-search-europepmc",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\literature_search_europepmc\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "literature-search-openalex",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\literature_search_openalex\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "openfda-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\openfda_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "predictingthepast",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\predictingthepast\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "pubmed-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\pubmed_database\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "uv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\uv\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "workflow-skill-creator",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\scientific-literature\\skills\\workflow_skill_creator\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "alphafold-database-fetch-and-analyze",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\alphafold_database_fetch_and_analyze\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "biomolecular-structure-viewer",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\biomolecular_structure_viewer\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "credentials",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\credentials\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "foldseek-structural-search",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\foldseek_structural_search\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "human-protein-atlas-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\human_protein_atlas_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "interpro-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\interpro_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "ncbi-sequence-fetch",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\ncbi_sequence_fetch\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "pdb-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\pdb_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "protein-sequence-msa",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\protein_sequence_msa\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "protein-sequence-similarity-search",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\protein_sequence_similarity_search\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "pymol",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\pymol\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "reactome-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\reactome_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "string-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\string_database\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "uniprot-database",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\uniprot_database\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "uv",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\uv\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "workflow-skill-creator",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\plugins\\structural-biology\\skills\\workflow_skill_creator\\SKILL.md",
+      "description": ">"
+    },
+    {
+      "name": "agy-customizations",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\agy-customizations\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "antigravity-guide",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\antigravity_guide\\SKILL.md",
+      "description": "Provides a comprehensive guide, quick reference, and sitemap for Google Antigravity (AGY), including the Antigravity CLI (agy), Antigravity 2.0, Antigravity IDE, Python SDK, slash commands, keybindings, and customizations (skills, rules, MCP, sidecars). Activate this skill when the user asks questions about how to use, configure, or customize Antigravity, AGY, the agy CLI, the Antigravity IDE, or Antigravity 2.0."
+    },
+    {
+      "name": "automation",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\automation\\SKILL.md",
+      "description": "Interactive guide to design and create a scheduled background automation. Use this skill when the user wants to create an automated or recurring scheduled task (e.g. \"summarize my emails every morning\", \"every Monday send me a to-do list\"). Also triggered by the /automation slash command."
+    },
+    {
+      "name": "generative_ui",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\generative_ui\\SKILL.md",
+      "description": "How to render rich interactive HTML widgets inline in the chat or as standalone artifacts. Use this skill when you want to show the user diagrams, data visualizations, interactive controls, educational walkthroughs, or any rich visual content beyond plain text and markdown."
+    },
+    {
+      "name": "mcp-app-development",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\mcp-app-development\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "migrate-agent-settings",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\migrate-agent-settings\\SKILL.md",
+      "description": "Migrates the user's MCP servers, skills, slash commands, subagents, and instruction files from other coding agents (Claude Code, Codex, Cursor, Gemini CLI) into one new Antigravity plugin. Use when the user wants to bring over, import, or migrate their setup or config from another agent or tool. Don't use for installing Marketplace plugins or authoring a new plugin from scratch (use the plugin skill)."
+    },
+    {
+      "name": "migrate-workflows",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\migrate-workflows\\SKILL.md",
+      "description": "Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files."
+    },
+    {
+      "name": "swarm",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\native_swarm\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "permissioned-github",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\permissioned-github\\SKILL.md",
+      "description": "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment."
+    },
+    {
+      "name": "plugin",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\plugin\\SKILL.md",
+      "description": "How to manage and create plugins \u2014 namespaced bundles of skills, agents, rules, MCP servers and hooks that install, enable and disable as a single unit. Use this skill when the user wants to enable, disable, install or uninstall a plugin, when they want to create a new plugin, or when a new customization should be packaged into a plugin rather than left loose. Also triggered by the /plugin slash command. Don't use for the underlying customization system itself \u2014 discovery roots, loading priority, or authoring a standalone skill, agent, rule, hook or MCP server outside a plugin; see the customizations guide skill for those."
+    },
+    {
+      "name": "run-workflow",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\run-workflow\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "swarm_monitor",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\swarm_monitor\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "swarm_narrator",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\swarm_narrator\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "swarm_pane",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\swarm_pane\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "ui-plugin-navigation",
+      "path": "C:\\Users\\Admin\\.gemini\\antigravity\\builtin\\skills\\ui-plugin-navigation\\SKILL.md",
+      "description": "Discover UI plugin panels relevant to the current task and surface a one-click pill in chat to open (toggle) them in the side pane. Use when a running UI plugin's panel would help with what the user is doing, or right after the user enables a new UI plugin pane and a shortcut to open it is handy."
+    },
+    {
+      "name": "ask-matt",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\ask-matt\\SKILL.md",
+      "description": "Ask which skill or flow fits your situation. A router over the skills in this repo."
+    },
+    {
+      "name": "chief-of-staff",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\chief-of-staff\\SKILL.md",
+      "description": "Pursue a long-running goal in a single session by co-ordinating subagents."
+    },
+    {
+      "name": "claude-handoff",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\claude-handoff\\SKILL.md",
+      "description": "Hand the current conversation off to a fresh background agent that picks up the work immediately."
+    },
+    {
+      "name": "code-review",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\code-review\\SKILL.md",
+      "description": "\"Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \\\"review since X\\\".\""
+    },
+    {
+      "name": "codebase-design",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\codebase-design\\SKILL.md",
+      "description": "Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary."
+    },
+    {
+      "name": "diagnosing-bugs",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\diagnosing-bugs\\SKILL.md",
+      "description": "Diagnosis loop for hard bugs and performance regressions. Use when the user says \"diagnose\"/\"debug this\", or reports something broken/throwing/failing/slow."
+    },
+    {
+      "name": "domain-modeling",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\domain-modeling\\SKILL.md",
+      "description": "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR."
+    },
+    {
+      "name": "git-guardrails-claude-code",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\git-guardrails-claude-code\\SKILL.md",
+      "description": "Set up Claude Code hooks to block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute. Use when user wants to prevent destructive git operations, add git safety hooks, or block git push/reset in Claude Code."
+    },
+    {
+      "name": "google-flow-executor",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\google-flow-executor\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "grill-me",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\grill-me\\SKILL.md",
+      "description": "A relentless interview to sharpen a plan or design."
+    },
+    {
+      "name": "grill-with-docs",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\grill-with-docs\\SKILL.md",
+      "description": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go."
+    },
+    {
+      "name": "grilling",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\grilling\\SKILL.md",
+      "description": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases."
+    },
+    {
+      "name": "handoff",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\handoff\\SKILL.md",
+      "description": "Compact the current conversation into a handoff document for another agent to pick up."
+    },
+    {
+      "name": "implement",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\implement\\SKILL.md",
+      "description": "\"Implement a piece of work based on a spec or set of tickets.\""
+    },
+    {
+      "name": "implement-spec",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\implement-spec\\SKILL.md",
+      "description": "\"Implement the result of /to-spec and /to-tickets in code.\""
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\improve-codebase-architecture\\SKILL.md",
+      "description": "Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick."
+    },
+    {
+      "name": "loop-me",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\loop-me\\SKILL.md",
+      "description": "Grill me about specs for the workflows I want to build, within this workspace."
+    },
+    {
+      "name": "migrate-to-shoehorn",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\migrate-to-shoehorn\\SKILL.md",
+      "description": "Migrate test files from `as` type assertions to @total-typescript/shoehorn. Use when user mentions shoehorn, wants to replace `as` in tests, or needs partial test data."
+    },
+    {
+      "name": "pr",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\pr\\SKILL.md",
+      "description": "\"Use when writing a PR body.\""
+    },
+    {
+      "name": "prototype",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\prototype\\SKILL.md",
+      "description": "Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like."
+    },
+    {
+      "name": "research",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\research\\SKILL.md",
+      "description": "Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent."
+    },
+    {
+      "name": "retro",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\retro\\SKILL.md",
+      "description": "\"Conduct a retrospective on a coding session.\""
+    },
+    {
+      "name": "reverse-engineer-anything",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\reverse-engineer-anything\\SKILL.md",
+      "description": "Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. Use shipped-artifact or requested runtime evidence to explain features, compare versions, decompile code, or guide a reconstruction. Skip REA for ordinary source-repository architecture analysis."
+    },
+    {
+      "name": "scaffold-exercises",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\scaffold-exercises\\SKILL.md",
+      "description": "Create exercise directory structures with sections, problems, solutions, and explainers that pass linting. Use when user wants to scaffold exercises, create exercise stubs, or set up a new course section."
+    },
+    {
+      "name": "setup-matt-pocock-skills",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\setup-matt-pocock-skills\\SKILL.md",
+      "description": "\"Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, and domain doc layout. Run once before first use of the other engineering skills.\""
+    },
+    {
+      "name": "setup-pre-commit",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\setup-pre-commit\\SKILL.md",
+      "description": "Set up Husky pre-commit hooks with lint-staged (Prettier), type checking, and tests in the current repo. Use when user wants to add pre-commit hooks, set up Husky, configure lint-staged, or add commit-time formatting/typechecking/testing."
+    },
+    {
+      "name": "setup-ts-deep-modules",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\setup-ts-deep-modules\\SKILL.md",
+      "description": "Wire dependency-cruiser into a TypeScript repo so each package is a deep module, with implementation hidden in subfolders and reachable only through its entry-point files. User-invoked."
+    },
+    {
+      "name": "tdd",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\tdd\\SKILL.md",
+      "description": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests."
+    },
+    {
+      "name": "teach",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\teach\\SKILL.md",
+      "description": "Teach the user a new skill or concept, within this workspace."
+    },
+    {
+      "name": "to-questionnaire",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\to-questionnaire\\SKILL.md",
+      "description": "Turn a decision you can't fully answer into a questionnaire for someone else to fill in."
+    },
+    {
+      "name": "to-spec",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\to-spec\\SKILL.md",
+      "description": "\"Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed.\""
+    },
+    {
+      "name": "to-tickets",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\to-tickets\\SKILL.md",
+      "description": "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker)."
+    },
+    {
+      "name": "triage",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\triage\\SKILL.md",
+      "description": "Move issues and external PRs through a state machine of triage roles, categorise, verify, grill if needed, and write agent-ready briefs."
+    },
+    {
+      "name": "true-crime-youtube-research",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\true-crime-youtube-research\\SKILL.md",
+      "description": ">-"
+    },
+    {
+      "name": "wait-what",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\wait-what\\SKILL.md",
+      "description": "\"Stop. That last message did not land: re-pitch it.\""
+    },
+    {
+      "name": "wayfinder",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\wayfinder\\SKILL.md",
+      "description": "Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear."
+    },
+    {
+      "name": "wizard",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\wizard\\SKILL.md",
+      "description": "Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself."
+    },
+    {
+      "name": "writing-beats",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\writing-beats\\SKILL.md",
+      "description": "Writing, exploit; assemble raw material into a journey of beats, grounding each term before a beat leans on it."
+    },
+    {
+      "name": "writing-for-agents",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\writing-for-agents\\SKILL.md",
+      "description": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md."
+    },
+    {
+      "name": "writing-fragments",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\writing-fragments\\SKILL.md",
+      "description": "\"Writing, explore: mine raw fragments, no structure yet.\""
+    },
+    {
+      "name": "writing-shape",
+      "path": "C:\\Users\\Admin\\.gemini\\config\\skills\\writing-shape\\SKILL.md",
+      "description": "\"Writing, exploit: shape raw material into an article, paragraph by paragraph.\""
+    }
+  ]
+}

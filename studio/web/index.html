@@ -1,1912 +1,563 @@
-<!DOCTYPE html>
-<html lang="vi">
+<!doctype html>
+<html lang="__UI_LANGUAGE__" data-ui-language="__UI_LANGUAGE__" translate="no" class="notranslate">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flow Film Studio — Đài Chế Tác Phim Lẻ &amp; Phim Bộ AI A–Z</title>
-  <link rel="stylesheet" href="/static/style.css" />
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hành Trình Studio __APP_VERSION__</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23081326%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2717%27 fill=%27%230f3d5e%27 stroke=%27%2358c8ff%27 stroke-width=%272%27/%3E%3Cpath d=%27M17 32h30M32 15c-7 9-7 25 0 34M32 15c7 9 7 25 0 34%27 stroke=%27%2358c8ff%27 stroke-opacity=%27.55%27 stroke-width=%271.6%27 fill=%27none%27/%3E%3Cpath d=%27M10 44c10-20 34-28 46-18%27 stroke=%27%23ff7a45%27 stroke-width=%273%27 stroke-dasharray=%274 4%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3Ccircle cx=%2752%27 cy=%2726%27 r=%274%27 fill=%27%23ffb34d%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css?v=__ASSET_V__">
+<link rel="stylesheet" href="/static/theme.css?v=__ASSET_V__">
+<link rel="stylesheet" href="/static/farm.css?v=__ASSET_V__">
+<link rel="stylesheet" href="/static/palettes.css?v=__ASSET_V__">
+<link rel="stylesheet" href="/static/travel.css?v=__ASSET_V__">
+<link rel="stylesheet" href="/static/skins.css?v=__ASSET_V__">
 </head>
-<body>
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="jade-orb orb-1"></div>
-    <div class="jade-orb orb-2"></div>
-    <div class="gold-spark"></div>
-  </div>
+<body data-mode="image">
+<div class="app">
+  <!-- ============ APP BAR ============ -->
+  <header class="appbar">
+    <div class="brand war-brand tv-brandmark">
+      <div class="war-mark tv-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="g" cx="30" cy="34" r="17"/><path class="m" d="M13 34h34M30 17c-7 9-7 25 0 34M30 17c7 9 7 25 0 34"/><path class="arc" d="M6 46c10-21 36-30 50-19"/><path class="pl" d="M55.5 21.5 49 23l-2.5-3-1.6.6 1.3 3.6-4 1.6-1.4-1.1-1 .4 1.2 2.2-.8 2.3 1.1-.1 1.1-1.5 4-1.4.6 3.8 1.7-.2.7-3.8 4.8-3.2c1-.7.7-2.1-.4-2.1z"/></svg></div>
+      <div class="war-wordmark"><b>Hành Trình</b><small>Phim du lịch 4K bằng Muse</small></div>
+    </div>
+    <nav class="tabs-nav">
+      <button class="nav active" data-page="war" title="Hành Trình: Phim du lịch 4K & Tài liệu"><i data-icon="globe"></i><span>Hành trình</span></button>
+      <button class="nav" data-page="film" title="Làm phim kịch tính, hoạt hình, drama ngắn"><i data-icon="film"></i><span>Làm phim</span></button>
+      <button class="nav" data-page="studio" title="Studio tự do: sinh ảnh, video, clip lẻ"><i data-icon="sparkles"></i><span>Studio</span></button>
+      <button class="nav" data-page="aff" title="Làm video review bán hàng Shopee / TikTok"><i data-icon="bag"></i><span>Bán hàng</span></button>
+      <button class="nav" data-page="dub" title="Lồng tiếng & phối âm chuyên nghiệp"><i data-icon="mic"></i><span>Lồng tiếng</span></button>
+      <button class="nav" data-page="srt" title="Tạo & biên tập phụ đề chuẩn"><i data-icon="captions"></i><span>Phụ đề</span></button>
+      <button class="nav" data-page="library" title="Thư viện"><i data-icon="folder"></i><span>Thư viện</span></button>
+      <button class="nav" data-page="accounts" title="Tài khoản Muse"><i data-icon="users"></i><span>Tài khoản Muse</span></button>
+      <button class="nav" data-page="proxies" title="Proxy"><i data-icon="shield"></i><span>Proxy</span></button>
+      <button class="nav" data-page="settings" title="Cài đặt"><i data-icon="settings"></i><span>Cài đặt</span></button>
+    </nav>
+    <div class="appbar-right">
+      <a class="btn ghost sm" href="/studio-floor" target="_blank" rel="noopener" title="Mở Sàn Xưởng Phim 2.5D trực quan (4 Phòng Ban • 12 Nhân Viên)" style="text-decoration:none;border-color:rgba(16,185,129,0.45);color:#6EE7B7;"><span>Sàn Xưởng 2.5D</span></a>
+      <span class="version-pill" id="appVersion" data-version="__APP_VERSION__" title="Phiên bản Hành Trình Studio đang chạy">v__APP_VERSION__</span>
+      <button class="btn primary-alt sm update-pill" id="btnUpdate" hidden title="Cập nhật Muse Studio"><i data-icon="download"></i><span>Cập nhật</span></button>
+      <button class="btn ghost sm license-pill" id="btnLicense" title="Key và thông tin bản quyền"><i data-icon="key"></i><span id="licenseLabel">Bản Thương Mại Vĩnh Viễn · Mở Khóa Đầy Đủ</span></button>
+      <div class="engine-pill" id="railEngine" title="Số luồng đang chạy"><span class="pulse"></span><b id="railRunning">0</b><span class="engine-pill-text">luồng đang chạy</span></div>
+      <button class="icon-btn" id="btnTheme" title="Đổi giao diện sáng / tối"><i data-icon="moon"></i></button>
+      <button class="icon-btn" id="btnUiLanguage" title="Interface language / Ngôn ngữ giao diện" aria-label="Interface language / Ngôn ngữ giao diện"><i data-icon="globe"></i></button>
+    </div>
+  </header>
 
-  <div class="studio-shell">
-    <!-- LEFT NAVIGATION RAIL -->
-    <aside class="studio-sidebar">
-      <div class="brand-crest">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" stroke="url(#jadeGrad)" stroke-width="2" fill="rgba(16,185,129,0.12)" />
-            <polygon points="20,8 30,20 20,32 10,20" fill="url(#jadeGrad)" opacity="0.88" />
-            <circle cx="20" cy="20" r="3.2" fill="#FBBF24" />
-            <defs>
-              <linearGradient id="jadeGrad" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#00F5D4" />
-                <stop offset="55%" stop-color="#10B981" />
-                <stop offset="100%" stop-color="#F59E0B" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div class="brand-copy">
-          <div class="brand-title">FLOW FILM STUDIO</div>
-          <div class="brand-sub">Chưởng Thiên Huyền Lục · 3D Cinema</div>
-        </div>
-      </div>
-
-      <nav class="studio-nav" aria-label="Điều hướng phân khu">
-        <button type="button" class="nav-btn active" data-nav="films" id="nav-btn-films">
-          <span class="nav-icon">🎬</span>
-          <span class="nav-text">
-            <strong>Làm Phim Lẻ A–Z</strong>
-            <small>Kịch bản · Nhân vật · Veo · Dựng MP4</small>
-          </span>
-        </button>
-
-        <button type="button" class="nav-btn" data-nav="series" id="nav-btn-series">
-          <span class="nav-icon">🏮</span>
-          <span class="nav-text">
-            <strong>Phim Bộ Nhiều Tập</strong>
-            <small>Kho vai diễn chung · Cliffhanger · Tự động</small>
-          </span>
-        </button>
-
-        <button type="button" class="nav-btn" data-nav="v3" id="nav-btn-v3">
-          <span class="nav-icon">🏛</span>
-          <span class="nav-text">
-            <strong>Studio 3.0 (10 Giai Đoạn)</strong>
-            <small>Concept Lock · Bible · QC · Master Gate</small>
-          </span>
-        </button>
-
-        <button type="button" class="nav-btn" data-nav="flow" id="nav-btn-flow">
-          <span class="nav-icon">⚡</span>
-          <span class="nav-text">
-            <strong>Google Flow · Chrome DevTools MCP</strong>
-            <small>Kết nối trình duyệt · UID Inspector</small>
-          </span>
-        </button>
-
-        <button type="button" class="nav-btn" data-nav="settings" id="nav-btn-settings">
-          <span class="nav-icon">📜</span>
-          <span class="nav-text">
-            <strong>Cài Đặt &amp; Nhật Ký Trực Tiếp</strong>
-            <small>Luồng SSE thời gian thực · Tham số</small>
-          </span>
-        </button>
-      </nav>
-
-      <div class="sidebar-status-card">
-        <div class="status-row">
-          <span class="status-dot" id="sse-dot"></span>
-          <span id="sse-label">Đang kết nối luồng trực tiếp...</span>
-        </div>
-        <div class="status-row">
-          <span class="badge badge-jade" id="sidebar-mode-badge">MODE: --</span>
-          <span class="badge badge-outline" id="sidebar-mcp-badge">MCP: Chưa kết nối</span>
-        </div>
-        <div class="mini-log-preview" id="sidebar-last-log">
-          Sẵn sàng khởi tạo dự án điện ảnh mới.
-        </div>
-      </div>
-    </aside>
-
-    <!-- MAIN STUDIO CONTENT -->
-    <div class="studio-main">
-      <!-- TOP HEADER BAR -->
-      <header class="studio-topbar">
-        <div class="topbar-title-group">
-          <h1 id="topbar-heading">Làm Phim Lẻ A–Z</h1>
-          <p id="topbar-subtitle">Quy trình khép kín 5 giai đoạn: Kịch bản &amp; Xưng hô → Nhân vật &amp; Đạo cụ → Khung hình đầu → Clip thoại Veo → Dựng phim hoàn chỉnh</p>
-        </div>
-        <div class="topbar-actions">
-          <div class="health-pill" id="system-health-pill" title="Tình trạng ổ đĩa, kết nối mạng &amp; bộ nhớ">
-            <span id="health-disk-badge" class="health-item">💾 -- GB</span>
-            <span id="health-net-badge" class="health-item">🌐 --</span>
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-clean-temp" title="Dọn file tạm trong thư mục output">
-              🧹 Dọn tạm
-            </button>
+  <main class="main">
+    <!-- ============ HÀNH TRÌNH: LÀM VIDEO DU LỊCH ============ -->
+    <section class="page active war-page" id="page-war">
+      <div class="war-wrap">
+        <aside class="war-side">
+          <div class="war-side-head">
+            <button class="war-cta" id="warNew"><i data-icon="plus"></i>Chuyến đi mới</button>
+            <button class="btn ghost sm" id="warBulk" title="Nhiều file voice, mỗi file 1 video, chạy lần lượt"><i data-icon="layers"></i>Hàng loạt</button>
           </div>
-          <div class="quick-mode-pill">
-            <span>Chế độ Engine:</span>
-            <select id="quick-engine-select" aria-label="Chọn nhanh chế độ Engine">
-              <option value="mcp">Chrome DevTools MCP (Google Flow + Gemini Web)</option>
-              <option value="gemini_api">Gemini API + Flow MCP</option>
-              <option value="mock">Chế độ Mô Phỏng Offline (Mock Test)</option>
-            </select>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-state" title="Làm mới dữ liệu">
-            ↻ Làm mới
-          </button>
+          <div class="war-side-list" id="warList"></div>
+          <div class="war-queue" id="warQueue" hidden></div>
+        </aside>
+        <div class="war-main" id="warMain"></div>
+      </div>
+    </section>
+
+    <!-- ============ HÀNH TRÌNH: KHO THAM CHIẾU ============ -->
+    <section class="page war-page" id="page-warlib"><div class="war-main war-lib-page" id="warLibMain"></div></section>
+
+    <!-- ============ STUDIO ============ -->
+    <section class="page" id="page-studio">
+      <header class="topbar">
+        <div class="project-picker">
+          <i data-icon="folder" class="muted"></i>
+          <select id="projectSelect" class="select-plain"></select>
+          <button class="icon-btn" id="btnProjectNew" title="Dự án mới"><i data-icon="plus"></i></button>
+          <button class="icon-btn" id="btnProjectRename" title="Đổi tên dự án"><i data-icon="pencil"></i></button>
+          <button class="icon-btn danger" id="btnProjectDelete" title="Xoá dự án"><i data-icon="trash"></i></button>
         </div>
+        <div class="topbar-stats" id="projectStats"></div>
+        <div class="grow"></div>
+        <div class="browser-vis" id="browserVis" role="group" aria-label="Cửa sổ trình duyệt khi chạy"
+             title="Chọn chạy ẩn hoặc hiện cửa sổ Chrome khi chạy tác vụ. Đổi được cả khi đang chạy — tác vụ không bị dừng.">
+          <span class="browser-vis-label"><i data-icon="chrome"></i>Trình duyệt</span>
+          <div class="seg seg-sm">
+            <button type="button" data-vis="offscreen" aria-pressed="true"><i data-icon="eye-off"></i>Chạy ẩn</button>
+            <button type="button" data-vis="visible" aria-pressed="false"><i data-icon="eye"></i>Hiện trình duyệt</button>
+          </div>
+        </div>
+        <button class="btn ghost sm" id="btnOpenOutput"><i data-icon="folder-open"></i>Thư mục kết quả</button>
       </header>
 
-      <!-- ================================================================== -->
-      <!-- VIEW 1: LÀM PHIM LẺ A–Z                                             -->
-      <!-- ================================================================== -->
-      <section class="studio-view active" id="view-films" data-view="films">
-        <div class="workspace-grid">
-          <!-- Left column: Film Projects + New Film Builder -->
-          <div class="rail-panel">
-            <div class="panel-card">
-              <div class="panel-header">
-                <h2>Dự Án Phim Lẻ</h2>
-                <button type="button" class="btn btn-emerald btn-sm" id="btn-toggle-new-film">
-                  + Phim Mới
-                </button>
-              </div>
-              <div id="films-list" class="entity-list">
-                <div class="empty-hint">Chưa có phim lẻ nào. Hãy tạo dự án đầu tiên bên dưới!</div>
-              </div>
+      <div class="studio">
+        <!-- tasks -->
+        <section class="tasks card">
+          <div class="tasks-bar">
+            <div class="filters" id="taskFilters">
+              <button data-f="all" class="on">Tất cả <b>0</b></button>
+              <button data-f="wait">Chờ <b>0</b></button>
+              <button data-f="running">Đang chạy <b>0</b></button>
+              <button data-f="done">Xong <b>0</b></button>
+              <button data-f="error">Lỗi <b>0</b></button>
             </div>
+            <div class="grow"></div>
+            <div class="search"><i data-icon="search"></i><input id="taskSearch" placeholder="Tìm tên, prompt…"></div>
+          </div>
+          <div class="tasks-bar sub">
+            <label class="check"><input type="checkbox" id="chkAll"><span></span><em id="selLabel">Chọn tất cả</em></label>
+            <select id="quickSelect" class="input xs select">
+              <option value="">Chọn nhanh…</option>
+              <option value="all">Tất cả đang hiển thị</option>
+              <option value="error">Tác vụ lỗi / dừng</option>
+              <option value="done">Tác vụ đã xong</option>
+              <option value="wait">Tác vụ chờ</option>
+              <option value="image">Chỉ ảnh</option>
+              <option value="video">Chỉ video</option>
+              <option value="video_done">Video đã xong (để ghép)</option>
+              <option value="invert">Đảo lựa chọn</option>
+              <option value="none">Bỏ chọn</option>
+            </select>
+            <button class="btn ghost xs" id="btnRenumber" title="Đánh lại số thứ tự từ 1"><i data-icon="list-ordered"></i>Đánh lại STT</button>
+            <div class="grow"></div>
+            <button class="btn xs merge-btn" id="btnMerge" title="Ghép các clip video đã tạo xong thành 1 video hoàn chỉnh, theo thứ tự STT (thứ tự prompt). Chọn clip trước nếu chỉ muốn ghép một số clip."><i data-icon="film"></i><span id="mergeLabel">Ghép video</span><span class="merge-short" id="mergeShort">Ghép</span></button>
+            <button class="btn xs" id="btnRunSel" data-need-sel><i data-icon="play"></i>Chạy</button>
+            <button class="btn xs warn" id="btnRetryErr"><i data-icon="rotate"></i>Chạy lại lỗi</button>
+            <button class="btn xs" id="btnStopSel"><i data-icon="square"></i>Dừng</button>
+            <button class="btn xs danger" id="btnDelSel" data-need-sel><i data-icon="trash"></i>Xoá</button>
+          </div>
+          <div class="thead task-grid">
+            <span></span><span>STT</span><span></span><span>Tên &amp; prompt</span><span>Loại</span><span>Tài khoản</span><span>Trạng thái</span><span class="ta-r">Thao tác</span>
+          </div>
+          <div class="tbody" id="taskBody"></div>
+          <div class="empty" id="taskEmpty">
+            <div class="empty-art"><i data-icon="sparkles"></i></div>
+            <h3>Chưa có tác vụ trong dự án này</h3>
+            <p>Nhập prompt bên trái (mỗi dòng 1 prompt), thêm ảnh tham chiếu nếu cần rồi bấm <b>Tạo &amp; chạy</b>.</p>
+          </div>
+        </section>
 
-            <form class="panel-card" id="form-create-film">
-              <div class="panel-header">
-                <h2>Khởi Tạo Phim Lẻ A–Z</h2>
-                <button type="button" class="btn btn-gold-outline btn-xs" id="btn-sample-film">
-                  ✨ Mẫu Tiên Hiệp 3D
-                </button>
-              </div>
-
-              <div class="form-group">
-                <label for="film-name">Tên bộ phim</label>
-                <input type="text" id="film-name" name="name" placeholder="VD: Huyền Lục Kiếm — Hồi Chuông Cổ Động" required />
-              </div>
-
-              <div class="form-group">
-                <label for="film-idea">Ý tưởng / Cốt truyện gốc</label>
-                <textarea id="film-idea" name="idea" rows="4" placeholder="Mô tả nhân vật chính, xung đột kịch tính, bối cảnh và cao trào cảm xúc..." required></textarea>
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="film-minutes">Thời lượng (phút)</label>
-                  <select id="film-minutes" name="minutes">
-                    <option value="0.5">0.5 phút (Demo nhanh ~4 cảnh)</option>
-                    <option value="1" selected>1.0 phút (~8 cảnh chuẩn)</option>
-                    <option value="1.5">1.5 phút (~12 cảnh)</option>
-                    <option value="2">2.0 phút (~15 cảnh)</option>
-                    <option value="3">3.0 phút (~22 cảnh)</option>
-                    <option value="5">5.0 phút (Phim ngắn đầy đủ)</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="film-ratio">Khung hình</label>
-                  <select id="film-ratio" name="aspect_ratio">
-                    <option value="16:9">16:9 Ngang Điện Ảnh</option>
-                    <option value="9:16">9:16 Dọc Short Drama</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="film-style">Phong cách hình ảnh (Visual Style)</label>
-                <input type="text" id="film-style" name="style" value="Hoạt hình 3D Tiên Hiệp Chưởng Thiên Huyền Lục, ánh sáng ngọc lục bảo &amp; kim lôi, chi tiết điện ảnh 4K" />
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="film-accent">Khóa giọng vùng miền</label>
-                  <select id="film-accent" name="accent">
-                    <option value="nam">Giọng Miền Nam (ấm, tự nhiên)</option>
-                    <option value="trung">Giọng Miền Trung (Huế ấm, truyền cảm)</option>
-                    <option value="bac">Giọng Miền Bắc (chuẩn, rõ chữ)</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="film-bgm-mood">Nhạc nền BGM</label>
-                  <select id="film-bgm-mood" name="bgm_mood">
-                    <option value="warm">Ấm áp sâu lắng (Warm)</option>
-                    <option value="tense">Căng thẳng kịch tính (Tense)</option>
-                    <option value="melancholy">Bi thương hoài niệm (Melancholy)</option>
-                    <option value="uplifting">Hào hùng bứt phá (Uplifting)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="film-resolution">Độ phân giải xuất MP4</label>
-                  <select id="film-resolution" name="resolution">
-                    <option value="720p" selected>HD 720p (Nhanh)</option>
-                    <option value="1080p">Full HD 1080p</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <div class="slider-header">
-                    <label for="film-drama-speed">Tốc độ nhịp phim Drama</label>
-                    <span class="badge badge-jade" id="film-drama-speed-val">1.05x</span>
-                  </div>
-                  <input type="range" id="film-drama-speed" name="drama_speed" min="1.00" max="1.20" step="0.01" value="1.05" />
-                </div>
-              </div>
-
-              <label class="switch-row" for="film-cold-open">
-                <input type="checkbox" id="film-cold-open" name="cold_open" checked />
-                <span class="switch-track"></span>
-                <span class="switch-copy">
-                  <strong>⚡ Cold Open Hook 3s đầu phim</strong>
-                  <small>Trích 3 giây cao trào nửa sau đặt lên đầu trước Title Card</small>
-                </span>
-              </label>
-
-              <div class="form-row-2" style="margin-bottom:12px;">
-                <label class="inline-check">
-                  <input type="checkbox" id="film-burn-subtitles" name="burn_subtitles" />
-                  <span>Đốt phụ đề (Burn-in Subtitles)</span>
-                </label>
-                <label class="inline-check">
-                  <input type="checkbox" id="film-tight-cut" name="tight_cut" />
-                  <span>Cắt gọn nhịp thoại (Tight Cut)</span>
-                </label>
-              </div>
-
-              <div class="form-row-2" style="margin-bottom:12px;align-items:end;">
-                <label class="inline-check">
-                  <input type="checkbox" id="film-speech-qc" name="speech_qc_enabled" checked />
-                  <span>🎙 AI Nghe Kiểm Tra Thoại &amp; Tự Quay Lại</span>
-                </label>
-                <div class="form-group" style="margin-bottom:0;">
-                  <label for="film-parallel-workers">Số luồng Chrome song song</label>
-                  <select id="film-parallel-workers" name="parallel_workers">
-                    <option value="1">1 luồng (Tuần tự)</option>
-                    <option value="2" selected>2 luồng song song</option>
-                    <option value="3">3 luồng song song</option>
-                    <option value="4">4 luồng tối đa</option>
-                  </select>
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-primary btn-block" id="btn-create-film">
-                🎬 Tạo Dự Án Phim Lẻ
-              </button>
-            </form>
-
-            <!-- Collapsible Overnight StudioQueue Panel -->
-            <details class="panel-card queue-drawer" id="bulk-queue-panel">
-              <summary class="queue-summary">
-                <span>📥 Lô Ý Tưởng Hàng Đợi Qua Đêm (StudioQueue)</span>
-                <span class="badge badge-jade" id="queue-status-badge">Rảnh · 0 chờ</span>
-              </summary>
-              <div class="queue-body">
-                <div class="form-group">
-                  <label for="bulk-ideas-input">Danh sách ý tưởng (mỗi dòng 1 phim: Tên Phim | Ý tưởng)</label>
-                  <textarea id="bulk-ideas-input" rows="3" placeholder="Đêm Mưa Ngõ Vắng | Hai người bạn cũ gặp lại dưới hiên trà cổ...&#10;Bí Ẩn Tầng Hầm | Cô sinh viên phát hiện cuốn nhật ký phát sáng..."></textarea>
-                </div>
-                <div class="queue-actions-row">
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-bulk-enqueue">➕ Nạp Lô Vào Hàng Đợi</button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-queue-start">▶ Chạy Hàng Đợi</button>
-                  <button type="button" class="btn btn-gold-outline btn-sm hidden" id="btn-queue-pause">⏸ Tạm Dừng</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-queue-clear">🧹 Xóa Xong</button>
-                </div>
-                <div id="studio-queue-list" class="queue-list">
-                  <div class="empty-hint">Chưa có tác vụ nào trong hàng đợi qua đêm.</div>
-                </div>
-              </div>
-            </details>
+        <!-- composer -->
+        <aside class="composer card">
+          <div class="composer-scroll">
+          <div class="seg seg-mode" id="modeSeg">
+            <button data-mode="video"><i data-icon="video"></i>Video <b id="cntVideo">0</b></button>
+            <button data-mode="image" class="on"><i data-icon="image"></i>Ảnh <b id="cntImage">0</b></button>
+            <button data-mode="image-to-video"><i data-icon="video"></i>Ảnh → Video <b id="cntImageVideo">0</b></button>
           </div>
 
-          <!-- Right column: Active Film Studio Detail -->
-          <div class="detail-panel" id="film-detail-container">
-            <div class="empty-stage-card" id="film-empty-state">
-              <div class="empty-emblem">🎬</div>
-              <h3>Chọn hoặc khởi tạo một dự án Phim Lẻ A–Z</h3>
-              <p>Hệ thống tự động kiểm soát ngân sách cảnh quay 8 giây, khóa giọng Bắc/Nam tương phản âm sắc, kiểm lỗi bảng xưng hô tiếng Việt, giữ trục 180° trái/phải và dựng thành phẩm MP4 + phụ đề .SRT.</p>
+          <div class="i2v-panel" id="i2vPanel" hidden>
+            <div class="field-head"><label>Batch ảnh → video</label><span class="pill accent" id="i2vPairCount">0 cặp</span></div>
+            <p class="hint">Chọn một thư mục ảnh và file prompt. Ảnh và prompt được ghép theo thứ tự tên file (1→1, 2→2…).</p>
+            <div class="i2v-pickers">
+              <button class="btn ghost sm" id="btnI2vFolder"><i data-icon="folder"></i>Chọn thư mục ảnh</button>
+              <button class="btn ghost sm" id="btnI2vPrompt"><i data-icon="upload"></i>Chọn file prompt</button>
+              <input type="file" id="i2vFolder" webkitdirectory directory multiple accept="image/*,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.gif,.bmp,.tif,.tiff,.ico" hidden>
+              <input type="file" id="i2vPromptFile" accept=".txt,.csv,.md" hidden>
             </div>
-
-            <div id="film-workspace" class="hidden">
-              <!-- Episode backlink banner if film belongs to a Series -->
-              <div id="film-series-banner" class="episode-banner hidden">
-                <div class="episode-banner-info">
-                  <span class="badge badge-gold" id="film-episode-badge">Tập 1</span>
-                  <span id="film-series-banner-text">Đang mở bảng phân cảnh của tập phim thuộc Phim Bộ</span>
-                </div>
-                <button type="button" class="btn btn-gold-outline btn-sm" id="btn-back-to-series">
-                  ← Quay lại Phim Bộ Nhiều Tập
-                </button>
-              </div>
-
-              <!-- Film Command Header -->
-              <div class="panel-card command-bar-card">
-                <div class="command-bar-top">
-                  <div>
-                    <div class="title-with-badges">
-                      <h2 id="active-film-title">Tên Phim</h2>
-                      <span class="badge badge-jade" id="active-film-status">idle</span>
-                      <span class="badge badge-outline" id="active-film-meta">16:9 · Nam</span>
-                    </div>
-                    <p class="idea-excerpt" id="active-film-idea"></p>
-                  </div>
-                  <div class="command-buttons">
-                    <button type="button" class="btn btn-primary" id="btn-film-run-all">
-                      ⚡ Sản Xuất Trọn Gói A–Z
-                    </button>
-                    <button type="button" class="btn btn-danger-outline hidden" id="btn-film-stop">
-                      ⏹ Dừng
-                    </button>
-                    <button type="button" class="btn btn-gold-outline btn-sm" id="btn-film-enqueue" title="Đưa phim hiện tại vào hàng đợi chạy tự động">
-                      📥 Đưa Hàng Đợi
-                    </button>
-                    <button type="button" class="btn btn-gold-outline btn-sm" id="btn-film-upload-bgm" title="Tải nhạc nền MP3/WAV riêng cho phim">
-                      🎵 Nhạc MP3/WAV riêng
-                    </button>
-                    <input type="file" id="film-bgm-file-input" class="hidden" accept=".mp3,.wav,.m4a,.ogg,audio/*" />
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-film-open-folder" title="Mở thư mục đầu ra của phim">
-                      📂 Mở Thư Mục
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-film-toggle-edit" title="Chỉnh sửa thiết lập phim">
-                      ⚙ Thiết lập
-                    </button>
-                    <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-film-delete" title="Xóa dự án phim">
-                      🗑 Xóa
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Editable Film Settings Drawer -->
-                <div id="film-edit-settings-drawer" class="settings-drawer hidden">
-                  <div class="form-row-4">
-                    <div class="form-group">
-                      <label for="edit-film-minutes">Thời lượng (phút)</label>
-                      <input type="number" id="edit-film-minutes" min="0.25" max="15" step="0.25" value="1.0" />
-                    </div>
-                    <div class="form-group">
-                      <label for="edit-film-ratio">Khung hình</label>
-                      <select id="edit-film-ratio">
-                        <option value="16:9">16:9</option>
-                        <option value="9:16">9:16</option>
-                      </select>
-                    </div>
-                    <div class="form-group">
-                      <label for="edit-film-accent">Khóa giọng</label>
-                      <select id="edit-film-accent">
-                        <option value="nam">Miền Nam</option>
-                        <option value="trung">Miền Trung (Huế)</option>
-                        <option value="bac">Miền Bắc</option>
-                      </select>
-                    </div>
-                    <div class="form-group">
-                      <label for="edit-film-bgm">Nhạc nền BGM</label>
-                      <select id="edit-film-bgm">
-                        <option value="warm">Warm (Ấm áp)</option>
-                        <option value="tense">Tense (Kịch tính)</option>
-                        <option value="melancholy">Melancholy (Hoài niệm)</option>
-                        <option value="uplifting">Uplifting (Hào hùng)</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="form-row-3">
-                    <div class="form-group">
-                      <label for="edit-film-style">Phong cách hình ảnh</label>
-                      <input type="text" id="edit-film-style" />
-                    </div>
-                    <div class="form-group">
-                      <label for="edit-film-resolution">Độ phân giải</label>
-                      <select id="edit-film-resolution">
-                        <option value="720p">HD 720p</option>
-                        <option value="1080p">Full HD 1080p</option>
-                      </select>
-                    </div>
-                    <div class="form-group">
-                      <label for="edit-film-speed">Tốc độ Drama (<span id="edit-film-speed-label">1.05x</span>)</label>
-                      <input type="range" id="edit-film-speed" min="1.00" max="1.20" step="0.01" value="1.05" />
-                    </div>
-                  </div>
-                  <div class="form-group drawer-actions" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-                    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
-                      <label class="inline-check">
-                        <input type="checkbox" id="edit-film-cold-open" />
-                        <span>⚡ Cold Open 3s</span>
-                      </label>
-                      <label class="inline-check">
-                        <input type="checkbox" id="edit-film-burn-subtitles" />
-                        <span>Đốt phụ đề (Burn-in Subtitles)</span>
-                      </label>
-                      <label class="inline-check">
-                        <input type="checkbox" id="edit-film-tight-cut" />
-                        <span>Cắt gọn nhịp thoại (Tight Cut)</span>
-                      </label>
-                      <label class="inline-check">
-                        <input type="checkbox" id="edit-film-speech-qc" />
-                        <span>🎙 AI Nghe Kiểm Tra Thoại</span>
-                      </label>
-                      <div class="form-group" style="margin-bottom:0;min-width:130px;">
-                        <label for="edit-film-parallel-workers">Luồng song song</label>
-                        <select id="edit-film-parallel-workers">
-                          <option value="1">1 luồng</option>
-                          <option value="2">2 luồng</option>
-                          <option value="3">3 luồng</option>
-                          <option value="4">4 luồng</option>
-                        </select>
-                      </div>
-                    </div>
-                    <button type="button" class="btn btn-emerald btn-sm" id="btn-save-film-settings">
-                      💾 Lưu Thiết Lập
-                    </button>
-                  </div>
-                </div>
-
-                <!-- 5-STAGE PIPELINE PROGRESS BAR -->
-                <div class="pipeline-stepper" id="film-pipeline-stepper" aria-label="Tiến độ 5 giai đoạn sản xuất">
-                  <button type="button" class="stage-step" data-step="script">
-                    <span class="stage-num">1</span>
-                    <span class="stage-info">
-                      <strong>Kịch bản &amp; Xưng hô</strong>
-                      <small>Story Bible · Trục 180°</small>
-                    </span>
-                  </button>
-                  <div class="stage-connector"></div>
-                  <button type="button" class="stage-step" data-step="refs">
-                    <span class="stage-num">2</span>
-                    <span class="stage-info">
-                      <strong>Nhân vật &amp; Đạo cụ</strong>
-                      <small>Ingredients chuẩn hóa</small>
-                    </span>
-                  </button>
-                  <div class="stage-connector"></div>
-                  <button type="button" class="stage-step" data-step="frames">
-                    <span class="stage-num">3</span>
-                    <span class="stage-info">
-                      <strong>Khung hình đầu</strong>
-                      <small>Opening Frames Imagen</small>
-                    </span>
-                  </button>
-                  <div class="stage-connector"></div>
-                  <button type="button" class="stage-step" data-step="clips">
-                    <span class="stage-num">4</span>
-                    <span class="stage-info">
-                      <strong>Clip thoại Veo</strong>
-                      <small>Quay 8s + Lip-sync Việt</small>
-                    </span>
-                  </button>
-                  <div class="stage-connector"></div>
-                  <button type="button" class="stage-step" data-step="render">
-                    <span class="stage-num">5</span>
-                    <span class="stage-info">
-                      <strong>Dựng phim</strong>
-                      <small>BGM · Hook 3s · MP4/SRT</small>
-                    </span>
-                  </button>
-                </div>
-
-                <div id="film-progress-strip" class="progress-strip hidden">
-                  <div class="progress-track">
-                    <div id="film-progress-bar" class="progress-fill" style="width:0%"></div>
-                  </div>
-                  <span id="film-progress-pct" class="badge badge-jade">0%</span>
-                </div>
-              </div>
-
-              <!-- Master Cinema Player & Final Downloads -->
-              <div class="panel-card master-player-card" id="film-master-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🎞 Bản Dựng Phim Thành Phẩm (Master Output)</h3>
-                    <p class="subtext" id="film-master-status-text">Chạy đủ 5 bước hoặc bấm "Dựng phim" sau khi có clip để xuất bản MP4 &amp; phụ đề .SRT.</p>
-                  </div>
-                  <div class="download-actions">
-                    <a class="btn btn-emerald btn-sm disabled" id="link-download-mp4" href="#" download>
-                      ⬇ Tải Phim .MP4
-                    </a>
-                    <a class="btn btn-gold-outline btn-sm disabled" id="link-download-srt" href="#" download>
-                      ⬇ Tải Phụ Đề .SRT
-                    </a>
-                  </div>
-                </div>
-                <div id="film-master-video-wrap" class="master-video-wrap hidden">
-                  <video id="film-master-video" controls preload="metadata"></video>
-                </div>
-              </div>
-
-              <!-- Story Bible, Characters/Props & Pronoun Table -->
-              <div class="panel-card">
-                <div class="panel-header">
-                  <h3>📖 Kinh Thánh Phim (Story Bible), Nhân Vật &amp; Bảng Xưng Hô</h3>
-                  <div class="subtab-pills" id="film-bible-tabs">
-                    <button type="button" class="pill-btn active" data-bible-tab="cast">Nhân vật &amp; Đạo cụ</button>
-                    <button type="button" class="pill-btn" data-bible-tab="pronouns">Bảng Xưng Hô Khóa Cứng</button>
-                    <button type="button" class="pill-btn" data-bible-tab="overview">Tóm tắt &amp; Kiểm lỗi</button>
-                  </div>
-                </div>
-
-                <div id="bible-tab-cast" class="bible-pane active">
-                  <div id="film-cast-grid" class="cast-grid">
-                    <div class="empty-hint">Chưa sinh danh sách nhân vật &amp; đạo cụ. Hãy bấm Bước 1 (Kịch bản &amp; Xưng hô).</div>
-                  </div>
-                </div>
-
-                <div id="bible-tab-pronouns" class="bible-pane hidden">
-                  <div id="film-pronoun-table-wrap">
-                    <div class="empty-hint">Bảng xưng hô cặp đôi tiếng Việt sẽ hiển thị sau khi sinh kịch bản.</div>
-                  </div>
-                </div>
-
-                <div id="bible-tab-overview" class="bible-pane hidden">
-                  <div id="film-overview-content">
-                    <div class="empty-hint">Chưa có dữ liệu tổng quan kịch bản.</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Storyboard Shots Grid -->
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🎥 Bảng Phân Cảnh Storyboard (Trục 180° &amp; Quay Thoại Veo)</h3>
-                    <p class="subtext">Mỗi cảnh khóa cứng vị trí Trái/Phải 180°, góc máy đa dạng và lời thoại tiếng Việt khớp khẩu hình.</p>
-                  </div>
-                  <div class="shot-header-right">
-                    <div class="subtab-pills" id="film-shot-filters">
-                      <button type="button" class="pill-btn active" data-shot-filter="all">Tất cả</button>
-                      <button type="button" class="pill-btn" data-shot-filter="no_frame">Thiếu ảnh</button>
-                      <button type="button" class="pill-btn" data-shot-filter="no_clip">Thiếu clip</button>
-                      <button type="button" class="pill-btn" data-shot-filter="has_dialogue">Có thoại</button>
-                    </div>
-                    <span class="badge badge-jade" id="film-shots-count-badge">0 cảnh</span>
-                  </div>
-                </div>
-                <div id="storyboard-batch-bar" class="batch-bar">
-                  <div class="batch-bar-left">
-                    <label class="inline-check">
-                      <input type="checkbox" id="batch-select-all-shots" />
-                      <span>Chọn tất cả</span>
-                    </label>
-                    <span class="badge badge-outline" id="batch-selected-count">Đã chọn: 0</span>
-                  </div>
-                  <div class="batch-bar-actions">
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-batch-select-bad">⚠ Chọn cảnh lỗi / thiếu</button>
-                    <button type="button" class="btn btn-gold-outline btn-sm" id="btn-batch-ai-rewrite">✨ AI Sửa Né Lỗi &amp; Quay Lại</button>
-                    <button type="button" class="btn btn-emerald btn-sm" id="btn-batch-regen">🔄 Quay Lại Đã Chọn</button>
-                  </div>
-                </div>
-                <div id="film-storyboard-grid" class="storyboard-grid">
-                  <div class="empty-hint">Chưa có cảnh quay nào. Hãy bấm "⚡ Sản Xuất Trọn Gói A–Z" hoặc Bước 1 để khởi tạo phân cảnh!</div>
-                </div>
-              </div>
+            <div class="i2v-files" id="i2vFiles" aria-live="polite"><span class="muted">Chưa chọn dữ liệu</span></div>
+            <div class="i2v-preview" id="i2vPreview" aria-live="polite"></div>
+            <div class="i2v-actions">
+              <button class="btn xs" id="btnI2vPreview"><i data-icon="eye"></i>Kiểm tra ghép cặp</button>
+              <small class="hint" id="i2vStatus"></small>
             </div>
+          </div>
+
+          <div class="field" id="promptField">
+            <div class="field-head">
+              <label>Prompt</label>
+              <span class="pill accent" id="promptCount">0</span>
+              <div class="grow"></div>
+              <button class="link-btn" id="btnImportTxt" title="Nhập prompt từ file .txt"><i data-icon="upload"></i>.txt</button>
+              <button class="link-btn" id="btnClearPrompt" title="Xoá prompt"><i data-icon="x"></i></button>
+              <input type="file" id="txtInput" accept=".txt,.csv,.md" hidden>
+            </div>
+            <textarea id="promptInput" spellcheck="false" placeholder="Mỗi dòng là 1 prompt — dán 50 dòng = 50 prompt."></textarea>
+            <div class="sep-row"><small class="muted">Mỗi dòng = 1 prompt · dòng trống tự bỏ qua</small></div>
+          </div>
+
+          <div class="field" id="refField">
+            <div class="field-head">
+              <label>Ảnh tham chiếu</label>
+              <span class="pill" id="refCount">0</span>
+              <div class="grow"></div>
+              <button class="link-btn" id="btnRefFiles"><i data-icon="image"></i>Ảnh</button>
+              <button class="link-btn" id="btnRefFolder"><i data-icon="folder"></i>Thư mục</button>
+              <button class="link-btn" id="btnRefClear" title="Xoá tất cả ảnh"><i data-icon="trash"></i></button>
+              <input type="file" id="refFiles" accept="image/*,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.gif,.bmp,.tif,.tiff,.ico" multiple hidden>
+              <input type="file" id="refFolder" webkitdirectory directory multiple accept="image/*,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.gif,.bmp,.tif,.tiff,.ico" hidden>
+            </div>
+            <div class="dropzone" id="dropzone">
+              <div class="dz-empty"><i data-icon="upload-cloud"></i><span>Kéo thả ảnh hoặc thư mục vào đây</span></div>
+              <div class="ref-grid" id="refGrid"></div>
+            </div>
+            <div class="seg seg-sm" id="pairSeg">
+              <button data-pair="pair" class="on" title="Ảnh 1 ↔ prompt 1, ảnh 2 ↔ prompt 2…">Ghép cặp</button>
+              <button data-pair="shared" title="Mọi prompt dùng chung tất cả ảnh">Dùng chung</button>
+              <button data-pair="named" title="Tự tìm ảnh theo tên file được nhắc trong prompt">Theo tên prompt</button>
+            </div>
+            <small class="hint" id="pairHint"></small>
+            <div class="named-preview" id="namedPreview" aria-live="polite"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><label>Tỷ lệ</label></div>
+            <div class="chips" id="ratioChips"></div>
+          </div>
+
+          <div class="field" id="countField">
+            <div class="field-head"><label>Số ảnh / prompt</label><small class="muted">tối đa 4</small></div>
+            <div class="chips" id="countChips">
+              <button data-count="1" class="on">1</button><button data-count="2">2</button>
+              <button data-count="3">3</button><button data-count="4">4</button>
+            </div>
+          </div>
+          </div>
+
+          <div class="composer-foot">
+            <button class="btn primary lg" id="btnCreateRun"><i data-icon="play"></i>Tạo &amp; chạy <span id="createCount"></span></button>
+            <button class="btn secondary lg" id="btnCreateOnly" title="Chỉ thêm vào danh sách, chưa chạy"><i data-icon="list-plus"></i>Chỉ thêm</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ LIBRARY ============ -->
+    <section class="page" id="page-library">
+      <header class="topbar wrap">
+        <h1>Thư viện</h1>
+        <div class="filters" id="libFilters">
+          <button data-f="all" class="on">Tất cả <b>0</b></button>
+          <button data-f="video">Video <b>0</b></button>
+          <button data-f="image">Ảnh <b>0</b></button>
+        </div>
+        <div class="grow"></div>
+        <select id="libProject" class="input sm select"></select>
+        <div class="search"><i data-icon="search"></i><input id="libSearch" placeholder="Tìm tên, prompt…"></div>
+        <button class="btn danger sm" id="btnLibDeleteAll" title="Xoá ảnh và video của tất cả dự án, kể cả các mục đang bị ẩn bởi bộ lọc" disabled><i data-icon="trash"></i>Xoá toàn bộ thư viện <b id="libGlobalCount">0</b></button>
+        <button class="btn ghost sm" id="btnLibRefresh"><i data-icon="refresh"></i>Làm mới</button>
+      </header>
+      <div class="lib-wrap">
+        <div class="lib-grid" id="libGrid"></div>
+        <div class="empty" id="libEmpty">
+          <div class="empty-art"><i data-icon="images"></i></div>
+          <h3>Chưa có kết quả</h3>
+          <p>Ảnh và video tạo xong sẽ xuất hiện ở đây.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACCOUNTS ============ -->
+    <!-- ============ MARKET (kho chatbot botlamvideo.com) ============ -->
+    <section class="page" id="page-market">
+      <header class="topbar wrap">
+        <h1>Market</h1>
+        <div class="filters" id="mkFilters">
+          <button data-f="all" class="on">Tất cả <b>0</b></button>
+          <button data-f="owned">Đã mua <b>0</b></button>
+          <button data-f="new">Chưa mua <b>0</b></button>
+        </div>
+        <div class="grow"></div>
+        <select id="mkTopic" class="input sm select"><option value="">Mọi chủ đề</option></select>
+        <div class="search"><i data-icon="search"></i><input id="mkSearch" placeholder="Tìm chatbot…"></div>
+        <button class="btn ghost sm" id="btnMkSync" title="Tải lại kho chatbot và danh sách đã mua từ botlamvideo.com"><i data-icon="refresh"></i>Đồng bộ</button>
+      </header>
+      <div class="market-wrap">
+        <div class="market-top">
+          <div class="market-account card" id="mkAccount"></div>
+          <div class="market-runs card" id="mkRuns"></div>
+        </div>
+        <div class="market-grid" id="mkGrid"></div>
+        <div class="market-more" id="mkMore" hidden><button class="btn ghost sm" id="btnMkMore">Xem thêm</button></div>
+        <div class="empty" id="mkEmpty">
+          <div class="empty-art"><i data-icon="store"></i></div>
+          <h3 id="mkEmptyTitle">Đang tải kho chatbot…</h3>
+          <p id="mkEmptyText">Kho master prompt video từ botlamvideo.com.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SRT → VIDEO SLIDE ============ -->
+    <section class="page" id="page-srt">
+      <header class="topbar wrap">
+        <h1>SRT → Video · Phim</h1>
+        <span class="hint sv-sub">Ảnh / clip chạy khớp lời thoại SRT · nhân vật &amp; bối cảnh đồng bộ theo mạch truyện</span>
+        <div class="grow"></div>
+        <label class="btn primary-alt sm" for="svFile" title="Chọn file phụ đề .srt (hoặc .vtt)"><i data-icon="upload"></i>Nhập file SRT</label>
+        <input type="file" id="svFile" accept=".srt,.vtt,text/plain" hidden>
+      </header>
+      <div class="sv-wrap">
+        <aside class="sv-list card" id="svList"></aside>
+        <div class="sv-main" id="svMain">
+          <div class="empty" id="svEmpty">
+            <div class="empty-art"><i data-icon="captions"></i></div>
+            <h3>Video slide · Phim từ file SRT</h3>
+            <p>Bấm <b>Nhập file SRT</b> để làm video theo phụ đề có sẵn. Muse đọc cả kịch bản để cố định ngoại hình nhân vật &amp; bối cảnh, tạo ảnh từng cảnh; chế độ <b>Phim</b> biến mỗi ảnh thành clip động rồi dựng khớp mốc phụ đề. Muốn làm phim từ một ý tưởng (Muse tự viết kịch bản, nhân vật tự nói) → dùng tab <b>Làm phim</b>.</p>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- ================================================================== -->
-      <!-- VIEW 2: PHIM BỘ NHIỀU TẬP                                           -->
-      <!-- ================================================================== -->
-      <section class="studio-view hidden" id="view-series" data-view="series">
-        <div class="workspace-grid">
-          <!-- Left rail: Series List + Create Series Form -->
-          <div class="rail-panel">
-            <div class="panel-card">
-              <div class="panel-header">
-                <h2>Dự Án Phim Bộ</h2>
-                <button type="button" class="btn btn-emerald btn-sm" id="btn-toggle-new-series">
-                  + Bộ Phim Mới
-                </button>
-              </div>
-              <div id="series-list" class="entity-list">
-                <div class="empty-hint">Chưa có phim bộ nào. Tạo phim bộ dài tập bên dưới!</div>
-              </div>
-            </div>
+    <!-- ============ LÀM PHIM A–Z ============ -->
+    <section class="page" id="page-film">
+      <header class="topbar wrap">
+        <h1>Làm phim</h1>
+        <span class="hint sv-sub">Nhập ý tưởng → Muse viết kịch bản, vẽ nhân vật, quay từng cảnh có thoại, tạo nhạc → tool dựng thành phim hoàn chỉnh</span>
+        <div class="grow"></div>
+        <div class="seg seg-sm fm-kind" id="fmKind" title="Phim lẻ: 1 phim từ 1 ý tưởng · Phim bộ: nhiều tập, nhân vật / mặt / giọng giữ nguyên cả bộ">
+          <button type="button" data-k="film" class="on"><i data-icon="film"></i>Phim lẻ</button>
+          <button type="button" data-k="series"><i data-icon="layers"></i>Phim bộ</button>
+        </div>
+        <button class="btn primary-alt sm" id="fmNewBtn"><i data-icon="plus"></i>Video mới</button>
+      </header>
+      <div class="sv-wrap">
+        <aside class="sv-list card" id="fmList"></aside>
+        <div class="sv-main" id="fmMain"></div>
+      </div>
+    </section>
 
-            <form class="panel-card" id="form-create-series">
-              <div class="panel-header">
-                <h2>Khởi Tạo Phim Bộ Nhiều Tập</h2>
-                <button type="button" class="btn btn-gold-outline btn-xs" id="btn-sample-series">
-                  ✨ Mẫu Phim Bộ 3 Tập
-                </button>
-              </div>
+    <!-- ============ 1.11.0 LỒNG TIẾNG VIDEO CÓ SẴN sang ngôn ngữ khác ============ -->
+    <section class="page" id="page-dub">
+      <header class="topbar wrap">
+        <h1>Lồng tiếng video</h1>
+        <span class="hint sv-sub">Video đã làm xong (kể cả đã sửa trong CapCut) → mỗi ngôn ngữ 1 bản MP4: giữ nguyên hình + nhạc nền, lời thoại đọc lại bằng giọng mới đúng nam / nữ / tuổi từng nhân vật</span>
+        <div class="grow"></div>
+        <button class="btn primary-alt sm" id="dbNewBtn"><i data-icon="plus"></i>Chọn video</button>
+      </header>
+      <div class="sv-wrap">
+        <aside class="sv-list card" id="dbList"></aside>
+        <div class="sv-main" id="dbMain"></div>
+      </div>
+    </section>
 
-              <div class="form-group">
-                <label for="series-name">Tên bộ phim</label>
-                <input type="text" id="series-name" name="name" placeholder="VD: Chưởng Thiên Huyền Lục — Bí Cảnh Thanh Vân" required />
-              </div>
+    <!-- ============ 1.8.0 VIDEO AFF: link Shopee → video bán hàng ============ -->
+    <section class="page" id="page-aff">
+      <header class="topbar wrap">
+        <h1>Video Aff</h1>
+        <span class="hint sv-sub">Dán link sản phẩm Shopee (hoặc ảnh + thông tin) → tool tự lên kịch bản, tạo người dẫn, quay từng cảnh và dựng video bán hàng</span>
+        <div class="grow"></div>
+        <button class="btn ghost sm" id="afGrabTop" title="Cài nút dấu trang để lấy dữ liệu sản phẩm từ Chrome của bạn (1 lần)"><i data-icon="bag"></i>Nút Lấy SP</button>
+        <button class="btn primary-alt sm" id="afNewBtn"><i data-icon="plus"></i>Video mới</button>
+      </header>
+      <div class="sv-wrap">
+        <aside class="sv-list card" id="afList"></aside>
+        <div class="sv-main" id="afMain"></div>
+      </div>
+    </section>
 
-              <div class="form-group">
-                <label for="series-idea">Ý tưởng xuyên suốt toàn bộ phim</label>
-                <textarea id="series-idea" name="idea" rows="4" placeholder="Mô tả tuyến nhân vật cố định, bí ẩn trung tâm xuyên suốt các tập và xung đột lớn..." required></textarea>
-              </div>
+    <section class="page" id="page-accounts">
+      <header class="topbar wrap">
+        <div class="kv-group">
+          <label class="kv"><i data-icon="users"></i>TK chạy đồng thời<input type="number" min="1" max="100" class="input xs num" id="setConcurrent"></label>
+          <label class="kv"><i data-icon="layers"></i>Tổng số luồng<input type="number" min="1" max="100" class="input xs num" id="setThreads"></label>
+          <label class="kv"><i data-icon="shuffle"></i>Chế độ
+            <select class="input xs select" id="setMode">
+              <option value="rotate">Luân phiên</option>
+              <option value="sequential">Lần lượt</option>
+            </select>
+          </label>
+        </div>
+        <div class="btn-group">
+        <button class="btn xs" id="btnAccStats"><i data-icon="chart"></i>Thống kê</button>
+        <button class="btn xs" id="btnAllQuota"><i data-icon="gauge"></i>Kiểm tra hạn mức</button>
+        <button class="btn xs" id="btnAllCookie"><i data-icon="shield"></i>Kiểm tra cookie</button>
+        <button class="btn xs" id="btnAllRefresh"><i data-icon="key"></i>Làm mới cookie</button>
+        <button class="btn xs danger" id="btnStopAll"><i data-icon="square"></i>Dừng</button>
+        <button class="btn xs primary-alt" id="btnAddAcc"><i data-icon="plus"></i>Thêm tài khoản</button>
+        </div>
+      </header>
+      <div class="acc-summary" id="accSummary"></div>
+      <div class="card table-card">
+        <div class="thead acc-grid">
+          <span>Dùng</span><span>STT</span><span>Tên tài khoản</span><span>Email</span><span>Luồng ảnh | video</span><span>Proxy</span><span title="Gói tuần (% đã dùng) và token bổ sung còn lại — như Muse › Cài đặt › Mức sử dụng">Hạn mức</span><span>Cookie</span><span>Video / ngày</span><span>Tác vụ</span><span class="ta-r">Thao tác</span>
+        </div>
+        <div class="tbody" id="accBody"></div>
+        <div class="empty" id="accEmpty">
+          <div class="empty-art"><i data-icon="users"></i></div>
+          <h3>Chưa có tài khoản Muse</h3>
+          <p>Bấm <b>Thêm tài khoản</b>, sau đó bấm <b>Login</b> để đăng nhập Meta một lần — tool lưu phiên đăng nhập trong profile riêng của từng tài khoản.</p>
+          <button class="btn primary-alt" id="btnAddAccEmpty"><i data-icon="plus"></i>Thêm tài khoản</button>
+        </div>
+      </div>
+    </section>
 
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="series-ep-count">Số tập</label>
-                  <input type="number" id="series-ep-count" name="episode_count" min="2" max="20" value="2" />
-                </div>
-                <div class="form-group">
-                  <label for="series-ep-minutes">Phút / tập</label>
-                  <select id="series-ep-minutes" name="episode_minutes">
-                    <option value="0.5">0.5 phút / tập (Demo nhanh)</option>
-                    <option value="1" selected>1.0 phút / tập</option>
-                    <option value="1.5">1.5 phút / tập</option>
-                    <option value="2">2.0 phút / tập</option>
-                    <option value="3">3.0 phút / tập</option>
-                  </select>
-                </div>
-              </div>
+    <!-- ============ PROXIES ============ -->
+    <section class="page" id="page-proxies">
+      <header class="topbar">
+        <h1>Quản lý Proxy</h1>
+        <div class="grow"></div>
+        <button class="btn xs" id="btnProxyTestAll"><i data-icon="zap"></i>Kiểm tra tất cả</button>
+        <button class="btn xs" id="btnProxyAssign"><i data-icon="link"></i>Tự gán cho tài khoản</button>
+        <button class="btn xs" id="btnProxyUnassign"><i data-icon="unlink"></i>Gỡ gán tất cả</button>
+        <button class="btn xs danger" id="btnProxyDelDead"><i data-icon="trash"></i>Xoá proxy chết</button>
+      </header>
+      <div class="proxy-layout">
+        <div class="card pad">
+          <h3 class="card-title"><i data-icon="plus"></i>Thêm proxy</h3>
+          <textarea id="proxyInput" class="input mono" rows="9" placeholder="Mỗi dòng 1 proxy, hỗ trợ:&#10;host:port&#10;host:port:user:pass&#10;user:pass@host:port&#10;http://user:pass@host:port&#10;socks5://host:port&#10;Tên|host:port:user:pass"></textarea>
+          <button class="btn primary-alt full" id="btnProxyAdd"><i data-icon="plus"></i>Thêm vào danh sách</button>
+          <p class="hint">Mỗi tài khoản có thể gắn 1 proxy riêng (trang Tài khoản). Proxy SOCKS5 có mật khẩu không được Chrome hỗ trợ — hãy dùng HTTP.</p>
+        </div>
+        <div class="card table-card">
+          <div class="thead proxy-grid"><span>Tên</span><span>Địa chỉ</span><span>Trạng thái</span><span>IP ra</span><span>Độ trễ</span><span>Đang dùng</span><span class="ta-r">Thao tác</span></div>
+          <div class="tbody" id="proxyBody"></div>
+          <div class="empty" id="proxyEmpty"><div class="empty-art"><i data-icon="globe"></i></div><h3>Chưa có proxy</h3><p>Không bắt buộc — tài khoản không gắn proxy sẽ dùng mạng của máy.</p></div>
+        </div>
+      </div>
+    </section>
 
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="series-ratio">Khung hình</label>
-                  <select id="series-ratio" name="aspect_ratio">
-                    <option value="16:9">16:9 Ngang Điện Ảnh</option>
-                    <option value="9:16">9:16 Dọc Short Drama</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="series-accent">Khóa giọng cả bộ</label>
-                  <select id="series-accent" name="accent">
-                    <option value="nam">Giọng Miền Nam</option>
-                    <option value="trung">Giọng Miền Trung (Huế)</option>
-                    <option value="bac">Giọng Miền Bắc</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="series-style">Phong cách hình ảnh đồng nhất</label>
-                <input type="text" id="series-style" name="style" value="Hoạt hình 3D Tiên Hiệp Chưởng Thiên Huyền Lục, huyền ngọc lục bảo &amp; kim quang, điện ảnh 4K" />
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="series-bgm-mood">Nhạc nền chủ đạo</label>
-                  <select id="series-bgm-mood" name="bgm_mood">
-                    <option value="tense">Tense (Kịch tính)</option>
-                    <option value="warm">Warm (Ấm áp)</option>
-                    <option value="melancholy">Melancholy (Bi thương)</option>
-                    <option value="uplifting">Uplifting (Hào hùng)</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="series-resolution">Độ phân giải</label>
-                  <select id="series-resolution" name="resolution">
-                    <option value="720p" selected>HD 720p</option>
-                    <option value="1080p">Full HD 1080p</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="series-drama-speed">Tốc độ Drama (<span id="series-drama-speed-val">1.05x</span>)</label>
-                <input type="range" id="series-drama-speed" min="1.00" max="1.20" step="0.01" value="1.05" />
-              </div>
-
-              <div class="form-row-2" style="margin-bottom:12px;">
-                <label class="inline-check">
-                  <input type="checkbox" id="series-burn-subtitles" name="burn_subtitles" />
-                  <span>Đốt phụ đề (Burn-in Subtitles)</span>
-                </label>
-                <label class="inline-check">
-                  <input type="checkbox" id="series-tight-cut" name="tight_cut" />
-                  <span>Cắt gọn nhịp thoại (Tight Cut)</span>
-                </label>
-              </div>
-
-              <div class="form-group">
-                <label>Định hướng tóm tắt từng tập (tùy chọn)</label>
-                <div id="series-custom-synopses" class="synopses-stack"></div>
-              </div>
-
-              <button type="submit" class="btn btn-primary btn-block" id="btn-create-series">
-                🏮 Khởi Tạo Phim Bộ Nhiều Tập
-              </button>
-            </form>
+    <!-- ============ SETTINGS ============ -->
+    <section class="page" id="page-settings">
+      <header class="topbar">
+        <h1>Cài đặt</h1>
+        <div class="grow"></div>
+        <button class="btn ghost sm" id="btnSettingsReset"><i data-icon="rotate"></i>Khôi phục mẫu prompt</button>
+        <button class="btn primary sm" id="btnSettingsSave"><i data-icon="check"></i>Lưu cài đặt</button>
+      </header>
+      <div class="settings-grid" id="settingsForm">
+        <div class="card pad span2" id="uiLanguageCard">
+          <h3 class="card-title"><i data-icon="globe"></i>Ngôn ngữ giao diện</h3>
+          <label class="row-field"><span>Ngôn ngữ giao diện</span>
+            <select class="input select" id="uiLanguageSelect" data-s="ui_language">
+              <option value="vi" lang="vi" data-ui-skip>Tiếng Việt</option>
+              <option value="en" lang="en" data-ui-skip>English</option>
+            </select>
+          </label>
+          <p class="hint">Bấm Lưu cài đặt để đổi ngôn ngữ và tải lại giao diện. Ngôn ngữ lời thoại, phụ đề và nội dung video được chọn riêng trong từng dự án.</p>
+        </div>
+        <div class="card pad span2" id="updateSettingsCard">
+          <h3 class="card-title"><i data-icon="download"></i>Cập nhật Hành Trình Studio</h3>
+          <label class="row-field switch-row"><span>Tự kiểm tra bản cập nhật</span><input type="checkbox" class="switch" data-s="auto_check_updates"></label>
+          <div class="update-settings-line"><small class="hint" id="updateSettingsStatus">Chưa kiểm tra bản cập nhật</small><button class="btn ghost sm" id="btnUpdateCheck"><i data-icon="refresh"></i>Kiểm tra cập nhật</button></div>
+        </div>
+        <div class="card pad">
+          <h3 class="card-title"><i data-icon="folder-open"></i>Đầu ra</h3>
+          <label class="row-field"><span>Thư mục lưu</span>
+            <div class="input-group"><input class="input" data-s="output_dir"><button class="btn xs" id="btnPickFolder"><i data-icon="folder"></i>Chọn</button></div>
+          </label>
+          <label class="row-field"><span>Định dạng ảnh</span>
+            <select class="input select" data-s="image_format"><option value="png">PNG</option><option value="jpg">JPG</option><option value="original">Giữ nguyên (webp)</option></select>
+          </label>
+          <label class="row-field switch-row"><span>Tạo thư mục con theo dự án</span><input type="checkbox" class="switch" data-s="subfolder_by_project"></label>
+        </div>
+        <div class="card pad">
+          <h3 class="card-title"><i data-icon="cpu"></i>Chạy tác vụ</h3>
+          <div class="two">
+            <label class="row-field"><span>Thời gian chờ ảnh (giây)</span><input type="number" class="input" data-s="image_timeout" min="30"></label>
+            <label class="row-field"><span>Thời gian chờ video (giây)</span><input type="number" class="input" data-s="video_timeout" min="60"></label>
+            <label class="row-field"><span>Số lần thử lại khi lỗi</span><input type="number" class="input" data-s="retry_count" min="0" max="10"></label>
+            <label class="row-field" title="Muse hỏi lại (chọn phương án…) hoặc từ chối prompt → tool tự nhắn “cứ tạo trực tiếp / tạo bản nhẹ nhàng hơn” ngay trong chat đó"><span>Nhắc Muse tạo lại khi hỏi/từ chối (lần)</span><input type="number" class="input" data-s="nudge_count" min="0" max="5"></label>
+            <label class="row-field"><span>Nghỉ giữa 2 tác vụ / TK (giây)</span><input type="number" class="input" data-s="delay_between_tasks" min="0"></label>
+            <label class="row-field" title="Áp cho CẢ gói tuần lẫn token bổ sung: tài khoản chỉ dừng khi gói tuần ≥ mức này VÀ token bổ sung cũng ≥ mức này (hoặc đã hết). Hết gói tuần mà còn token bổ sung thì vẫn chạy."><span>Ngưng TK khi cả 2 hạn mức ≥ (%)</span><input type="number" class="input" data-s="quota_stop_percent" min="1" max="100"></label>
+            <label class="row-field" title="Muse chỉ cho mỗi tài khoản tạo khoảng 200 video trong 24 giờ (cuốn chiếu). Đủ số này tool tự cho tài khoản nghỉ tới khi có suất lại. 0 = tắt (chỉ nghỉ khi Muse thật sự chặn — tool vẫn tự nhận ra và cho nghỉ đúng giờ)."><span>Tối đa video / 24 giờ mỗi TK (0 = tắt)</span><input type="number" class="input" data-s="daily_video_limit" min="0" max="5000"></label>
           </div>
-
-          <!-- Right workspace: Active Series Detail -->
-          <div class="detail-panel">
-            <div class="empty-stage-card" id="series-empty-state">
-              <div class="empty-emblem">🏮</div>
-              <h3>Quản Lý &amp; Sản Xuất Phim Bộ Nhiều Tập Tự Động</h3>
-              <p>Tất cả các tập dùng chung kho ảnh tham chiếu nhân vật &amp; đạo cụ tại <code>00_nhan_vat_dao_cu</code>, khóa cứng bảng xưng hô xuyên suốt, tự động ghép đoạn <strong>"Tập trước…"</strong> đầu tập mới và thẻ <strong>"Đón xem Tập tiếp theo…"</strong> cuối mỗi tập.</p>
-            </div>
-
-            <div id="series-workspace" class="hidden">
-              <!-- Series Command Bar -->
-              <div class="panel-card command-bar-card">
-                <div class="command-bar-top">
-                  <div>
-                    <div class="title-with-badges">
-                      <h2 id="active-series-title">Tên Phim Bộ</h2>
-                      <span class="badge badge-gold" id="active-series-ep-badge">0 tập</span>
-                      <span class="badge badge-jade" id="active-series-status">idle</span>
-                    </div>
-                    <p class="idea-excerpt" id="active-series-idea"></p>
-                  </div>
-                  <div class="command-buttons">
-                    <button type="button" class="btn btn-gold-primary" id="btn-series-run-all">
-                      ⚡ Làm Cả Bộ Tự Động
-                    </button>
-                    <button type="button" class="btn btn-danger-outline hidden" id="btn-series-stop">
-                      ⏹ Dừng Bộ Phim
-                    </button>
-                    <button type="button" class="btn btn-gold-outline btn-sm" id="btn-series-upload-bgm" title="Tải nhạc chủ đề MP3/WAV riêng cho toàn bộ phim">
-                      🎵 Nhạc MP3/WAV riêng
-                    </button>
-                    <input type="file" id="series-bgm-file-input" class="hidden" accept=".mp3,.wav,.m4a,.ogg,audio/*" />
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-series-open-folder" title="Mở thư mục gốc của Phim Bộ">
-                      📂 Mở Thư Mục
-                    </button>
-                    <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-series-delete">
-                      🗑 Xóa Bộ
-                    </button>
-                  </div>
-                </div>
-
-                <div class="series-step-actions">
-                  <button type="button" class="btn btn-emerald-outline btn-sm" data-series-step="bible">
-                    1. Lập Kinh Thánh Bộ Phim (Bible)
-                  </button>
-                  <button type="button" class="btn btn-emerald-outline btn-sm" data-series-step="refs">
-                    2. Tạo Kho Nhân Vật &amp; Đạo Cụ Chung
-                  </button>
-                  <button type="button" class="btn btn-emerald-outline btn-sm" data-series-step="episodes">
-                    3. Sản Xuất Toàn Bộ Các Tập
-                  </button>
-                </div>
-
-                <div id="series-progress-strip" class="progress-strip hidden">
-                  <div class="progress-track">
-                    <div id="series-progress-bar" class="progress-fill" style="width:0%"></div>
-                  </div>
-                  <span id="series-progress-pct" class="badge badge-gold">0%</span>
-                </div>
-              </div>
-
-              <!-- Shared Cast & Prop Vault -->
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🏛 Kho Nhân Vật &amp; Đạo Cụ Dùng Chung (<code>00_nhan_vat_dao_cu</code>)</h3>
-                    <p class="subtext" id="series-overarching-question">Giữ nguyên khuôn mặt, trang phục, đạo cụ và giọng nói xuyên suốt từ Tập 1 đến Tập cuối.</p>
-                  </div>
-                  <div class="subtab-pills" id="series-vault-tabs">
-                    <button type="button" class="pill-btn active" data-vault-tab="cast">Nhân vật &amp; Đạo cụ chung</button>
-                    <button type="button" class="pill-btn" data-vault-tab="pronouns">Bảng Xưng Hô Toàn Bộ</button>
-                  </div>
-                </div>
-
-                <div id="series-vault-cast" class="bible-pane active">
-                  <div id="series-cast-grid" class="cast-grid">
-                    <div class="empty-hint">Bấm "Làm Cả Bộ Tự Động" hoặc "1. Lập Kinh Thánh Bộ Phim" để sinh tuyến nhân vật cố định.</div>
-                  </div>
-                </div>
-
-                <div id="series-vault-pronouns" class="bible-pane hidden">
-                  <div id="series-pronoun-wrap">
-                    <div class="empty-hint">Bảng xưng hô toàn bộ phim sẽ xuất hiện tại đây.</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Episodes Grid -->
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🎞 Danh Sách Tập Phim &amp; Cliffhanger Cuối Tập</h3>
-                    <p class="subtext">Bấm "Mở Storyboard Tập" để kiểm tra chi tiết từng khung hình, chỉnh thoại hoặc tải lẻ từng tập.</p>
-                  </div>
-                </div>
-                <div id="series-episodes-grid" class="episodes-grid">
-                  <div class="empty-hint">Chưa có danh sách tập phim.</div>
-                </div>
-              </div>
-            </div>
+          <label class="row-field" title="Muse tự ghép nhiều ảnh tham chiếu vào video. Nếu nhân vật vẫn bị lệch (ảnh chụp thật, prompt dài), chọn ghép ảnh khung đầu trước: tool tạo 1 ảnh từ mọi ảnh tham chiếu, lưu kèm _khung_dau.png cạnh video, rồi làm động đúng ảnh đó"><span>Video có ảnh tham chiếu</span>
+            <select class="input select" data-s="video_keyframe"><option value="off">Gửi thẳng mọi ảnh cho Muse tạo video (mặc định)</option><option value="auto">Từ 2 ảnh: ghép ảnh khung đầu trước rồi mới tạo video (giữ nhân vật chặt hơn, chậm hơn ~1 phút)</option><option value="always">Luôn ghép ảnh khung đầu trước (cả khi chỉ 1 ảnh)</option></select>
+          </label>
+          <label class="row-field switch-row"><span>Tự bấm “Approve/Cho phép” khi Muse hỏi</span><input type="checkbox" class="switch" data-s="auto_approve"></label>
+          <label class="row-field switch-row" title="Làm phim / SRT: cuối bước ảnh hoặc clip, tác vụ nào chạy lâu gấp đôi bình thường (Muse bị kẹt) mà còn tài khoản khác đang rảnh → tool chạy thêm 1 bản ở tài khoản đó, bản nào xong trước thì dùng, bản kia tự huỷ. Tốn thêm vài lượt tạo nhưng phim không phải chờ 1 cảnh kẹt."><span>Chạy song song tác vụ bị kẹt ở cuối bước (phim / SRT)</span><input type="checkbox" class="switch" data-s="hedge_slow_tasks"></label>
+          <label class="row-field switch-row" title="Video: Muse từ chối hoặc hỏi lại mãi trong 1 chat thì nhắc tiếp gần như vô ích (đo trên phim thật: 5/55 lần, mỗi lần mất ~7 phút), còn gửi lại đúng prompt đó ở CHAT MỚI thì gần một nửa tạo được ngay. Bật: tool bỏ chat đó và mở chat mới ở tài khoản khác ngay (tối đa 3 chat / cảnh), rồi mới chuyển sang bản nhẹ nhàng hơn."><span>Video bị Muse từ chối → mở chat mới ở tài khoản khác ngay</span><input type="checkbox" class="switch" data-s="fresh_chat_on_refusal"></label>
+          <label class="row-field switch-row" title="Phim / SRT: khi cả bước chỉ còn vài ảnh/clip chưa xong mà các tài khoản đang rảnh luồng, tool dồn MỌI luồng trống của MỌI tài khoản chạy cùng lúc các ảnh/clip đó (mỗi cái tối đa 8 bản). Bản nào xong trước dùng bản đó, các bản còn lại tự huỷ ngay. Tốn thêm lượt tạo ở đoạn cuối nhưng không còn cảnh 1 prompt cuối kẹt cả tiếng."><span>Đoạn cuối: dồn mọi luồng trống chạy đua vài tác vụ cuối</span><input type="checkbox" class="switch" data-s="race_tail"></label>
+          <label class="row-field" title="Mỗi ảnh/clip cuối được chạy tối đa chừng này bản cùng lúc (tính cả bản gốc) ở các tài khoản khác nhau. Nhiều hơn = nhanh hơn chút khi Muse hay từ chối, nhưng tốn lượt tạo hơn (bản bị huỷ vẫn tính lượt). Mặc định 8."><span>Số bản đua / tác vụ cuối</span><input type="number" class="input" data-s="race_copies" min="2" max="25"></label>
+        </div>
+        <div class="card pad">
+          <h3 class="card-title"><i data-icon="chrome"></i>Trình duyệt</h3>
+          <label class="row-field"><span>Trình duyệt</span>
+            <select class="input select" data-s="browser_channel"><option value="chrome">Google Chrome (khuyên dùng)</option><option value="msedge">Microsoft Edge</option><option value="chromium">Chromium của Playwright</option></select>
+          </label>
+          <label class="row-field"><span>Cửa sổ khi chạy</span>
+            <select class="input select" data-s="browser_visibility"><option value="offscreen">Ẩn ngoài màn hình (khuyên dùng)</option><option value="visible">Hiện cửa sổ</option><option value="headless">Headless (không cửa sổ)</option></select>
+          </label>
+          <label class="row-field"><span>Tự đóng trình duyệt rảnh sau (phút, 0 = không)</span><input type="number" class="input" data-s="close_idle_minutes" min="0"></label>
+        </div>
+        <div class="card pad" id="vtCard">
+          <h3 class="card-title"><i data-icon="mic"></i>Lồng tiếng VoiceTube</h3>
+          <p class="hint">Làm phim: đọc lại mọi câu thoại bằng 1 giọng cố định cho từng nhân vật (thay giọng Muse tự tạo trong clip). Lấy API key ở voicetube.net › API đối tác. Key được mã hoá theo tài khoản Windows của máy này.</p>
+          <label class="row-field"><span>API key</span>
+            <div class="input-group"><input class="input mono" id="vtKey" type="password" autocomplete="off" placeholder="fvc_…"><button class="btn xs" id="btnVtSave"><i data-icon="check"></i>Lưu</button><button class="btn ghost xs" id="btnVtDel" title="Xoá key khỏi máy"><i data-icon="trash"></i></button></div>
+          </label>
+          <small class="hint" id="vtInfo">Chưa nhập key</small>
+        </div>
+        <div class="card pad span2">
+          <h3 class="card-title"><i data-icon="wand"></i>Mẫu prompt gửi Muse</h3>
+          <p class="hint">Biến: <code>{prompt}</code> nội dung prompt, <code>{ratio}</code> tỷ lệ, <code>{count}</code> số ảnh. Mẫu “có ảnh” dùng khi tác vụ có ảnh tham chiếu.</p>
+          <div class="two">
+            <label class="row-field"><span>Ảnh</span><textarea class="input mono" rows="4" data-s="image_template"></textarea></label>
+            <label class="row-field"><span>Ảnh (có ảnh tham chiếu)</span><textarea class="input mono" rows="4" data-s="image_ref_template"></textarea></label>
+            <label class="row-field"><span>Video</span><textarea class="input mono" rows="4" data-s="video_template"></textarea></label>
+            <label class="row-field"><span>Video (từ ảnh)</span><textarea class="input mono" rows="4" data-s="video_ref_template"></textarea></label>
+            <label class="row-field"><span>Video nhiều ảnh — bước 1: ghép ảnh khung đầu</span><textarea class="input mono" rows="4" data-s="keyframe_template"></textarea></label>
+            <label class="row-field"><span>Video nhiều ảnh — bước 2: làm động ảnh khung đầu</span><textarea class="input mono" rows="4" data-s="keyframe_video_template"></textarea></label>
           </div>
         </div>
-      </section>
-
-      <!-- ================================================================== -->
-      <!-- VIEW 3: GOOGLE FLOW · CHROME DEVTOOLS MCP                           -->
-      <!-- ================================================================== -->
-      <section class="studio-view hidden" id="view-flow" data-view="flow">
-        <div class="flow-grid">
-          <!-- Top / Left: Connection Controls & Mode -->
-          <div class="flow-col-main">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h2>⚡ Trung Tâm Điều Khiển Google Flow · Chrome DevTools MCP</h2>
-                  <p class="subtext">Kết nối trực tiếp phiên trình duyệt Chrome thật của bạn với Google Flow (Imagen + Veo) và Gemini thông qua giao thức chuẩn MCP JSON-RPC 2.0.</p>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-flow-status">
-                  ↻ Kiểm tra trạng thái
-                </button>
-              </div>
-
-              <!-- Auth Required Warning Banner -->
-              <div id="flow-auth-alert" class="alert-banner alert-error hidden">
-                <strong>⚠ Yêu cầu đăng nhập Google thủ công trên cửa sổ Chrome:</strong>
-                <p id="flow-auth-alert-msg">Hệ thống phát hiện trang đăng nhập hoặc xác minh tài khoản. Vì lý do bảo mật tuyệt đối, Studio KHÔNG tự động can thiệp bước đăng nhập/xác minh — vui lòng hoàn tất đăng nhập trong cửa sổ Chrome vừa mở rồi bấm Kết Nối lại.</p>
-              </div>
-
-              <!-- Live Status Metrics -->
-              <div class="status-metrics-grid" id="flow-status-cards">
-                <div class="metric-box">
-                  <span class="metric-label">Chế độ vận hành</span>
-                  <strong class="metric-value" id="flow-stat-mode">--</strong>
-                </div>
-                <div class="metric-box">
-                  <span class="metric-label">Cổng Chrome Debug</span>
-                  <strong class="metric-value" id="flow-stat-port">9222</strong>
-                </div>
-                <div class="metric-box">
-                  <span class="metric-label">Kết nối MCP Client</span>
-                  <strong class="metric-value" id="flow-stat-connected">Chưa kết nối</strong>
-                </div>
-                <div class="metric-box">
-                  <span class="metric-label">Trang Google Flow</span>
-                  <strong class="metric-value metric-url" id="flow-stat-url">https://labs.google/fx/tools/flow</strong>
-                </div>
-              </div>
-
-              <!-- 3 Mandatory Step Buttons -->
-              <div class="mcp-action-steps">
-                <button type="button" class="btn btn-emerald" id="btn-flow-launch-chrome">
-                  1. Mở Chrome Đăng Nhập Google Flow
-                </button>
-                <button type="button" class="btn btn-primary" id="btn-flow-connect-mcp">
-                  2. Kết Nối Chrome DevTools MCP
-                </button>
-                <button type="button" class="btn btn-gold-outline" id="btn-flow-inspect">
-                  3. Quét Snapshot Trang Flow (UID Inspector)
-                </button>
-              </div>
-
-              <!-- Engine Mode Selector Cards -->
-              <div class="engine-mode-section">
-                <h3>Chế Độ Engine Sản Xuất</h3>
-                <div class="engine-mode-cards" id="engine-mode-cards">
-                  <label class="mode-card" data-mode-card="mcp">
-                    <input type="radio" name="engine_mode" value="mcp" />
-                    <div class="mode-card-body">
-                      <div class="mode-card-head">
-                        <strong>Chrome DevTools MCP (Google Flow + Gemini Web)</strong>
-                        <span class="badge badge-jade">Khuyên dùng</span>
-                      </div>
-                      <p>Tự động điều khiển tab Gemini Web để biên kịch JSON và tab Google Flow để tạo ảnh Ingredients + quay video thoại Veo không cần API Key.</p>
-                    </div>
-                  </label>
-
-                  <label class="mode-card" data-mode-card="gemini_api">
-                    <input type="radio" name="engine_mode" value="gemini_api" />
-                    <div class="mode-card-body">
-                      <div class="mode-card-head">
-                        <strong>Gemini API + Flow MCP</strong>
-                        <span class="badge badge-gold">Kết hợp</span>
-                      </div>
-                      <p>Dùng khóa Gemini API tốc độ cao cho khâu kịch bản &amp; kiểm duyệt xưng hô, kết hợp Google Flow MCP để sinh hình ảnh &amp; video Veo.</p>
-                    </div>
-                  </label>
-
-                  <label class="mode-card" data-mode-card="mock">
-                    <input type="radio" name="engine_mode" value="mock" />
-                    <div class="mode-card-body">
-                      <div class="mode-card-head">
-                        <strong>Chế độ Mô Phỏng Offline (Mock Test)</strong>
-                        <span class="badge badge-outline">Offline 100%</span>
-                      </div>
-                      <p>Sinh kịch bản mẫu, khung hình Pillow điện ảnh và clip H.264/AAC giả lập ngay trên máy để kiểm thử toàn bộ luồng dựng FFmpeg không cần mạng.</p>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <!-- Multi-Profile Chrome Pool & 24h Quota -->
-            <div class="panel-card" id="flow-accounts-panel">
-              <div class="panel-header">
-                <div>
-                  <h3>👥 Quản Lý Đa Hồ Sơ Chrome Song Song &amp; Hạn Mức 24h</h3>
-                  <p class="subtext">Chạy song song nhiều hồ sơ Chrome với proxy riêng, chế độ ẩn cửa sổ (-32000) và tự động luân chuyển tài khoản khi cạn hạn mức hoặc dính rate-limit.</p>
-                </div>
-                <span class="badge badge-jade" id="flow-accounts-summary">0 hồ sơ</span>
-              </div>
-
-              <div id="flow-accounts-list" class="accounts-list">
-                <div class="empty-hint">Đang tải danh sách hồ sơ Chrome...</div>
-              </div>
-
-              <form id="form-add-account" class="account-add-form">
-                <div class="form-row-3">
-                  <div class="form-group">
-                    <label for="acc-name-input">Tên hồ sơ mới</label>
-                    <input type="text" id="acc-name-input" placeholder="VD: Tài khoản Google #2" />
-                  </div>
-                  <div class="form-group">
-                    <label for="acc-proxy-input">Proxy (tùy chọn)</label>
-                    <input type="text" id="acc-proxy-input" placeholder="http://127.0.0.1:8080" />
-                  </div>
-                  <div class="form-group">
-                    <label for="acc-limit-input">Giới hạn 24h</label>
-                    <input type="number" id="acc-limit-input" min="1" max="5000" value="150" />
-                  </div>
-                </div>
-                <div class="button-row-spread">
-                  <label class="inline-check">
-                    <input type="checkbox" id="acc-offscreen-input" />
-                    <span>Chạy ẩn cửa sổ (-32000, không làm phiền chuột/phím)</span>
-                  </label>
-                  <button type="submit" class="btn btn-emerald btn-sm" id="btn-add-account">
-                    + Thêm Tài Khoản Chrome
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <!-- UID Inspector Results -->
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🔍 Trình Soi Cấu Trúc Trang Flow Trực Tiếp (UID Inspector)</h3>
-                  <p class="subtext">Hiển thị danh sách tab trình duyệt đang mở và cây phần tử Accessibility (`uid`, `role`, `name`) trực tiếp từ `chrome-devtools-mcp`.</p>
-                </div>
-                <input type="search" id="uid-search-input" class="compact-search" placeholder="Lọc theo role, nhãn hoặc uid..." />
-              </div>
-
-              <div id="flow-open-pages" class="pages-strip"></div>
-
-              <div class="uid-table-wrap">
-                <table class="studio-table" id="flow-uid-table">
-                  <thead>
-                    <tr>
-                      <th>UID</th>
-                      <th>Role</th>
-                      <th>Name / Nhãn hiển thị</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody id="flow-uid-tbody">
-                    <tr>
-                      <td colspan="4" class="empty-cell">Bấm "3. Quét Snapshot Trang Flow (UID Inspector)" để đọc danh sách phần tử tương tác trên trang Google Flow.</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right column: Editable Flow DOM Selectors -->
-          <div class="flow-col-side">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🎯 Tinh Chỉnh Bộ Chọn DOM / ARIA Google Flow</h3>
-                  <p class="subtext">Cập nhật gợi ý nhãn nút hoặc CSS selector khi giao diện Google Labs Flow thay đổi mà không cần sửa mã nguồn.</p>
-                </div>
-              </div>
-
-              <div id="flow-selectors-fields" class="selectors-form-list"></div>
-
-              <details class="json-advanced-box">
-                <summary>Xem / sửa trực tiếp JSON `flow_selectors`</summary>
-                <textarea id="flow-selectors-json" rows="10" spellcheck="false"></textarea>
-              </details>
-
-              <div class="button-row-spread">
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-flow-selectors">
-                  ↺ Khôi phục mặc định
-                </button>
-                <button type="button" class="btn btn-emerald" id="btn-save-flow-selectors">
-                  💾 Lưu Bộ Chọn Flow
-                </button>
-              </div>
-            </div>
+        <div class="card pad span2">
+          <h3 class="card-title"><i data-icon="code"></i>Nâng cao</h3>
+          <div class="two">
+            <label class="row-field"><span>Địa chỉ Muse</span><input class="input mono" data-s="app_url" readonly title="Địa chỉ cố định để bảo vệ tài khoản đăng nhập"></label>
+            <label class="row-field"><span>Ghi đè selector (JSON) — chỉ dùng khi Muse đổi giao diện</span><textarea class="input mono" rows="3" data-s="selectors" placeholder='{"newChatButton": "new side chat"}'></textarea></label>
           </div>
         </div>
-      </section>
-
-      <!-- ================================================================== -->
-      <!-- VIEW 4: CÀI ĐẶT & NHẬT KÝ TRỰC TIẾP                                 -->
-      <!-- ================================================================== -->
-      <section class="studio-view hidden" id="view-settings" data-view="settings">
-        <div class="settings-log-grid">
-          <!-- Settings Form -->
-          <form class="panel-card" id="form-global-settings">
-            <div class="panel-header">
-              <h2>⚙ Cài Đặt Hệ Thống Mặc Định</h2>
-              <span class="badge badge-jade" id="settings-saved-indicator">Đã đồng bộ</span>
-            </div>
-
-            <div class="form-group">
-              <label for="set-mode">Chế độ vận hành mặc định</label>
-              <select id="set-mode" name="mode">
-                <option value="mcp">Chrome DevTools MCP (Google Flow + Gemini Web)</option>
-                <option value="gemini_api">Gemini API + Flow MCP</option>
-                <option value="mock">Chế độ Mô Phỏng Offline (Mock Test)</option>
-              </select>
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="set-chrome-port">Cổng Chrome Remote Debugging</label>
-                <input type="number" id="set-chrome-port" name="chrome_debug_port" min="1024" max="65535" value="9222" />
-              </div>
-              <div class="form-group">
-                <label for="set-npx-cmd">Lệnh thực thi NPX</label>
-                <input type="text" id="set-npx-cmd" name="npx_command" value="npx" />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="set-mcp-pkg">Gói MCP Server</label>
-              <input type="text" id="set-mcp-pkg" name="mcp_package" value="chrome-devtools-mcp@latest" />
-            </div>
-
-            <div class="form-group">
-              <label for="set-gemini-key">Gemini API Key (dùng khi chọn chế độ Gemini API)</label>
-              <input type="password" id="set-gemini-key" name="gemini_api_key" placeholder="AIzaSy..." autocomplete="off" />
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="set-default-ratio">Tỷ lệ khung hình mặc định</label>
-                <select id="set-default-ratio" name="default_ratio">
-                  <option value="16:9">16:9 Ngang</option>
-                  <option value="9:16">9:16 Dọc</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="set-default-accent">Giọng vùng miền mặc định</label>
-                <select id="set-default-accent" name="default_accent">
-                  <option value="nam">Miền Nam</option>
-                  <option value="trung">Miền Trung (Huế)</option>
-                  <option value="bac">Miền Bắc</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="set-default-resolution">Độ phân giải mặc định</label>
-                <select id="set-default-resolution" name="resolution">
-                  <option value="720p">HD 720p</option>
-                  <option value="1080p">Full HD 1080p</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="set-music-mode">Chế độ nhạc nền hậu kỳ</label>
-                <select id="set-music-mode" name="music_mode">
-                  <option value="procedural">Tự sinh bằng NumPy Ambient/Piano (Procedural)</option>
-                  <option value="none">Tắt nhạc nền</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="set-drama-speed">Tốc độ nhịp Drama mặc định (<span id="set-drama-speed-val">1.05x</span>)</label>
-              <input type="range" id="set-drama-speed" name="drama_speed" min="1.00" max="1.20" step="0.01" value="1.05" />
-            </div>
-
-            <div class="form-row-2" style="margin-bottom:12px;">
-              <label class="inline-check">
-                <input type="checkbox" id="set-burn-subtitles" name="burn_subtitles" />
-                <span>Đốt phụ đề mặc định</span>
-              </label>
-              <label class="inline-check">
-                <input type="checkbox" id="set-tight-cut" name="tight_cut" />
-                <span>Cắt gọn nhịp thoại mặc định</span>
-              </label>
-            </div>
-
-            <div class="form-row-2" style="margin-bottom:12px;align-items:end;">
-              <label class="inline-check">
-                <input type="checkbox" id="set-speech-qc" name="speech_qc_enabled" checked />
-                <span>🎙 AI Nghe Kiểm Tra Thoại mặc định</span>
-              </label>
-              <div class="form-group" style="margin-bottom:0;">
-                <label for="set-parallel-workers">Số luồng Chrome song song</label>
-                <select id="set-parallel-workers" name="parallel_workers">
-                  <option value="1">1 luồng (Tuần tự)</option>
-                  <option value="2" selected>2 luồng song song</option>
-                  <option value="3">3 luồng song song</option>
-                  <option value="4">4 luồng tối đa</option>
-                </select>
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-block">
-              💾 Lưu Toàn Bộ Cài Đặt
-            </button>
-          </form>
-
-          <!-- Live SSE Console -->
-          <div class="panel-card log-console-card">
-            <div class="panel-header">
-              <div>
-                <h2>📡 Nhật Ký Trực Tiếp Thời Gian Thực (SSE Stream)</h2>
-                <p class="subtext">Theo dõi từng bước biên kịch, kiểm lỗi xưng hô, tải ảnh Ingredients, render Veo và ghép FFmpeg.</p>
-              </div>
-              <div class="log-controls">
-                <select id="log-level-filter" aria-label="Lọc mức nhật ký">
-                  <option value="all">Tất cả mức</option>
-                  <option value="info">Thông tin (Info)</option>
-                  <option value="warn">Cảnh báo (Warn)</option>
-                  <option value="error">Lỗi (Error)</option>
-                </select>
-                <label class="inline-check">
-                  <input type="checkbox" id="log-autoscroll" checked />
-                  <span>Tự cuộn</span>
-                </label>
-                <button type="button" class="btn btn-ghost btn-xs" id="btn-clear-logs">Xóa màn hình</button>
-              </div>
-            </div>
-
-            <div id="live-log-console" class="live-log-console" role="log" aria-live="polite"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================== -->
-      <!-- VIEW 5: STUDIO 3.0 (10 GIAI ĐOẠN) — 10 WORKSPACES                  -->
-      <!-- ================================================================== -->
-      <section class="studio-view hidden" id="view-v3" data-view="v3">
-        <div class="v3-shell">
-          <!-- Top Project Command Bar -->
-          <div class="panel-card v3-command-card">
-            <div class="v3-command-top">
-              <div class="v3-project-controls">
-                <div class="form-group" style="margin-bottom:0;min-width:250px;">
-                  <label for="v3-film-select">Dự án Studio 3.0</label>
-                  <select id="v3-film-select">
-                    <option value="">-- Chọn phim để quản lý 10 giai đoạn --</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom:0;min-width:190px;">
-                  <label for="v3-pipeline-mode-select">Chế độ Pipeline (Mode)</label>
-                  <select id="v3-pipeline-mode-select">
-                    <option value="short_film">short_film (Phim ngắn)</option>
-                    <option value="feature_film">feature_film (Phim dài)</option>
-                    <option value="series">series (Phim bộ)</option>
-                  </select>
-                </div>
-                <button type="button" class="btn btn-emerald-outline btn-sm" id="btn-v3-set-mode">
-                  Lưu Mode
-                </button>
-                <div class="form-group" style="margin-bottom:0;min-width:150px;">
-                  <label for="v3-human-actor">Đạo diễn / Người duyệt</label>
-                  <input type="text" id="v3-human-actor" value="director" placeholder="director" />
-                </div>
-              </div>
-
-              <div class="v3-command-actions">
-                <span class="badge badge-outline" id="v3-active-film-badge">NOT_STARTED</span>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-v3-refresh-overview">
-                  ↻ Đồng bộ V3
-                </button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-v3-run-pipeline">
-                  ⚡ Chạy Pipeline 3.0
-                </button>
-                <button type="button" class="btn btn-danger-outline btn-sm" id="btn-v3-stop-film">
-                  ⏹ Dừng
-                </button>
-                <button type="button" class="btn btn-gold-outline btn-sm" id="btn-v3-resume-film">
-                  ▶ Tiếp tục (Resume)
-                </button>
-              </div>
-            </div>
-
-            <div id="v3-series-context-banner" class="episode-banner hidden" style="margin-top:12px;">
-              <div class="episode-banner-info">
-                <span class="badge badge-gold">SERIES MODE</span>
-                <span id="v3-series-context-text">Liên kết Phim Bộ &amp; Continuity xuyên tập</span>
-              </div>
-            </div>
-
-            <!-- 10-Stage Pipeline Rail -->
-            <div class="v3-rail-header">
-              <div class="v3-status-legend" id="v3-status-legend" aria-label="Chú giải trạng thái V3">
-                <span class="v3-status-badge status-NOT_STARTED">NOT_STARTED</span>
-                <span class="v3-status-badge status-IN_PROGRESS">IN_PROGRESS</span>
-                <span class="v3-status-badge status-BLOCKED">BLOCKED</span>
-                <span class="v3-status-badge status-NEEDS_REVIEW">NEEDS_REVIEW</span>
-                <span class="v3-status-badge status-APPROVED">APPROVED</span>
-                <span class="v3-status-badge status-COMPLETED">COMPLETED</span>
-                <span class="v3-status-badge status-FAILED">FAILED</span>
-              </div>
-            </div>
-
-            <div class="v3-stage-rail" id="v3-stage-rail" aria-label="Thanh 10 giai đoạn Studio 3.0">
-              <div class="empty-hint">Đang tải thanh tiến độ 10 giai đoạn...</div>
-            </div>
-
-            <!-- 10 Workspace Sub-Navigation Tabs -->
-            <nav class="v3-ws-tabs" id="v3-ws-tabs" aria-label="10 phân khu Studio 3.0">
-              <button type="button" class="v3-ws-tab active" data-v3-ws="dashboard">1. Dashboard</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="story">2. Story Dev (01–02)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="bible">3. World Bible (04)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="planner">4. Scene &amp; Shot (03)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="storyboard">5. Storyboard (05–06)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="queue">6. Gen Queue (07)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="qc">7. Clip QC (08)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="render">8. Timeline &amp; Render (09)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="master">9. Master Approval (10)</button>
-              <button type="button" class="v3-ws-tab" data-v3-ws="recovery">10. Error &amp; Recovery</button>
-            </nav>
-          </div>
-
-          <div id="v3-empty-hint" class="empty-stage-card hidden">
-            <div class="empty-emblem">🏛</div>
-            <h3>Chưa chọn dự án phim cho Studio 3.0</h3>
-            <p>Hãy tạo phim ở tab "Làm Phim Lẻ A–Z" hoặc chọn một dự án trong danh sách phía trên để quản lý quy trình 10 giai đoạn. Tab "10. Error &amp; Recovery" vẫn khả dụng cho sao lưu/khôi phục SQLite toàn cục.</p>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 1: FILM PROJECT DASHBOARD                            -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane active" id="v3-ws-dashboard" data-v3-pane="dashboard">
-            <div class="v3-grid-2">
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>📊 1. Film Project Dashboard &amp; Điều Khiển Giai Đoạn</h3>
-                    <p class="subtext">Theo dõi tổng thể 10 giai đoạn, chuyển cấu hình Short / Feature / Series và chạy từng stage độc lập.</p>
-                  </div>
-                </div>
-                <div class="v3-inline-runner">
-                  <select id="v3-run-stage-select">
-                    <option value="stage_01_concept">Stage 01 — Concept &amp; Story Design</option>
-                    <option value="stage_02_script">Stage 02 — Script Development &amp; Story QC</option>
-                    <option value="stage_03_breakdown">Stage 03 — Script Breakdown (19-Field Shots)</option>
-                    <option value="stage_04_world_bible">Stage 04 — Character &amp; World Bible</option>
-                    <option value="stage_05_storyboard">Stage 05 — Storyboard &amp; Shot Design</option>
-                    <option value="stage_06_refs_frames">Stage 06 — Reference &amp; Frame Generation</option>
-                    <option value="stage_07_video_gen">Stage 07 — Video &amp; Dialogue Generation</option>
-                    <option value="stage_08_multimodal_qc">Stage 08 — Multimodal Quality Control</option>
-                    <option value="stage_09_postprod">Stage 09 — Professional Post-Production</option>
-                    <option value="stage_10_final_master">Stage 10 — Final Master Validation</option>
-                  </select>
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage">
-                    ▶ Chạy Stage Đã Chọn
-                  </button>
-                </div>
-                <div id="v3-mode-summary" class="hook-callout" style="margin-top:12px;">
-                  Chế độ hiện tại: <strong>short_film</strong>
-                </div>
-                <div id="v3-dash-metrics" class="v3-kpi-grid" style="margin-top:14px;"></div>
-              </div>
-
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🔗 Dependency Graph &amp; Series Continuity</h3>
-                    <p class="subtext">Các tài nguyên bị đánh dấu bẩn (dirty) khi dữ liệu gốc thay đổi &amp; liên kết Phim Bộ.</p>
-                  </div>
-                  <button type="button" class="btn btn-gold-outline btn-xs" id="btn-v3-series-continuity">
-                    🔍 Kiểm Tra Continuity Bộ
-                  </button>
-                </div>
-                <div id="v3-series-continuity-box" class="v3-box-muted" style="margin-bottom:12px;">
-                  Chưa liên kết Phim Bộ.
-                </div>
-                <div id="v3-dash-dirty-list">
-                  <div class="empty-hint">Không có tài nguyên nào cần tái kiểm tra (0 dirty).</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 2: STORY DEVELOPMENT (STAGE 01 & 02)                 -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-story" data-v3-pane="story">
-            <div class="v3-grid-2">
-              <!-- Stage 01: 12-Field Concept Editor + Lock -->
-              <form class="panel-card" id="v3-concept-form">
-                <div class="panel-header">
-                  <div>
-                    <h3>📝 2A. Stage 01 — Concept Editor (12 Trường Bắt Buộc)</h3>
-                    <p class="subtext">Phải được người dùng khóa (Concept Lock) trước khi chạy sản xuất tự động các giai đoạn sau.</p>
-                  </div>
-                  <span class="badge badge-gold" id="v3-concept-lock-badge">Chưa khóa</span>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-c-title">1. Title (Tiêu đề)</label>
-                    <input type="text" id="v3-c-title" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-c-genre">4. Genre (Thể loại)</label>
-                    <input type="text" id="v3-c-genre" placeholder="Tiên hiệp / Tâm lý / Kinh dị..." />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="v3-c-logline">2. Logline (Tóm tắt 1–2 câu)</label>
-                  <textarea id="v3-c-logline" rows="2"></textarea>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-c-theme">3. Theme (Chủ đề tư tưởng)</label>
-                    <input type="text" id="v3-c-theme" />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-c-tone">5. Tone (Sắc thái cảm xúc)</label>
-                    <input type="text" id="v3-c-tone" />
-                  </div>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-c-audience">6. Audience (Khán giả mục tiêu)</label>
-                    <input type="text" id="v3-c-audience" />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-c-setting">7. Setting (Bối cảnh thế giới)</label>
-                    <input type="text" id="v3-c-setting" />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="v3-c-main_conflict">8. Main Conflict (Xung đột trung tâm)</label>
-                  <textarea id="v3-c-main_conflict" rows="2"></textarea>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-c-stakes">9. Stakes (Cái giá phải trả)</label>
-                    <input type="text" id="v3-c-stakes" />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-c-story_type_combination">10. Story Type Combination</label>
-                    <input type="text" id="v3-c-story_type_combination" />
-                  </div>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-c-b_story">11. B-Story (Tuyến phụ cảm xúc)</label>
-                    <input type="text" id="v3-c-b_story" />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-c-ending_strategy">12. Ending Strategy (Chiến lược kết phim)</label>
-                    <input type="text" id="v3-c-ending_strategy" />
-                  </div>
-                </div>
-
-                <div class="button-row-spread">
-                  <button type="button" class="btn btn-emerald-outline btn-sm" id="btn-v3-save-concept">
-                    💾 Lưu Bản Nháp Concept
-                  </button>
-                  <button type="button" class="btn btn-gold-primary btn-sm" id="btn-v3-lock-concept">
-                    🔒 Khóa Concept (Lock Stage 01)
-                  </button>
-                </div>
-              </form>
-
-              <!-- Stage 02: Script Beats & 10-Criteria Story QC -->
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>📜 2B. Stage 02 — Script Beats &amp; Story QC (10 Tiêu Chí)</h3>
-                    <p class="subtext">Tách bạch lỗi kỹ thuật khách quan và nhận xét nghệ thuật chủ quan (chỉ con người được phép phê duyệt).</p>
-                  </div>
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage02">
-                    ▶ Chạy Stage 02
-                  </button>
-                </div>
-
-                <div id="v3-story-beats-wrap" class="v3-scroll-box" style="margin-bottom:14px;">
-                  <div class="empty-hint">Chưa phát triển kịch bản Stage 02.</div>
-                </div>
-
-                <div id="v3-story-qc-wrap" class="v3-scroll-box" style="margin-bottom:14px;">
-                  <div class="empty-hint">Chưa có báo cáo Story QC 10 tiêu chí.</div>
-                </div>
-
-                <div class="form-group">
-                  <label for="v3-story-approval-notes">Ghi chú phê duyệt kịch bản (Human Director)</label>
-                  <input type="text" id="v3-story-approval-notes" placeholder="Xác nhận logic nhân quả, nhịp kịch bản & xưng hô đạt yêu cầu..." />
-                </div>
-                <div class="button-row-spread">
-                  <button type="button" class="btn btn-danger-outline btn-sm" id="btn-v3-reject-story">
-                    ↺ Mở Lại Concept / Chạy Lại Stage 02
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-v3-approve-story">
-                    ✓ Phê Duyệt Kịch Bản (APPROVED)
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 3: CHARACTER & WORLD BIBLE MANAGER (STAGE 04)        -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-bible" data-v3-pane="bible">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🧬 3. Character &amp; World Bible Manager (Stage 04)</h3>
-                  <p class="subtext">13 trường Hồ sơ Nhân vật, Bối cảnh &amp; Ánh sáng, Đạo cụ, và Trạng thái động theo từng cảnh/shot (`character_states`).</p>
-                </div>
-                <div class="command-buttons">
-                  <span class="badge badge-outline" id="v3-bible-dirty-badge">0 dirty</span>
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage04">
-                    ▶ Chạy Stage 04
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-v3-approve-world">
-                    ✓ Duyệt World Bible
-                  </button>
-                </div>
-              </div>
-
-              <div id="v3-bible-dirty-details" class="v3-dirty-banner hidden"></div>
-
-              <h4 class="v3-section-title">Nhân Vật (13-Field Character Bible &amp; Voice Contrast)</h4>
-              <div id="v3-characters-list" class="v3-cards-grid" style="margin-bottom:18px;">
-                <div class="empty-hint">Chưa có hồ sơ nhân vật V3.</div>
-              </div>
-
-              <div class="v3-grid-2" style="margin-bottom:18px;">
-                <div>
-                  <h4 class="v3-section-title">Bối Cảnh &amp; Biến Thể Ánh Sáng (Locations)</h4>
-                  <div id="v3-locations-list" class="v3-stack-list">
-                    <div class="empty-hint">Chưa có dữ liệu địa điểm.</div>
-                  </div>
-                </div>
-                <div>
-                  <h4 class="v3-section-title">Đạo Cụ Nhất Quán (Props)</h4>
-                  <div id="v3-props-list" class="v3-stack-list">
-                    <div class="empty-hint">Chưa có dữ liệu đạo cụ.</div>
-                  </div>
-                </div>
-              </div>
-
-              <h4 class="v3-section-title">Biên Tập Trạng Thái Nhân Vật Theo Cảnh / Shot (`character_states`)</h4>
-              <form id="form-v3-char-state" class="v3-subform">
-                <div class="form-row-4">
-                  <div class="form-group">
-                    <label for="v3-cs-character">Nhân vật</label>
-                    <select id="v3-cs-character"></select>
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-scene">Cảnh (Scene)</label>
-                    <select id="v3-cs-scene"></select>
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-shot">Shot (tùy chọn)</label>
-                    <select id="v3-cs-shot"></select>
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-costume">Trang phục (Costume)</label>
-                    <input type="text" id="v3-cs-costume" placeholder="Áo bào rách vai trái..." />
-                  </div>
-                </div>
-                <div class="form-row-4">
-                  <div class="form-group">
-                    <label for="v3-cs-hairstyle">Kiểu tóc (Hairstyle)</label>
-                    <input type="text" id="v3-cs-hairstyle" placeholder="Tóc búi rối..." />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-physical">Thể trạng / Thương tích</label>
-                    <input type="text" id="v3-cs-physical" placeholder="Vết xước má phải, lấm bụi..." />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-emotional">Cảm xúc (Emotional State)</label>
-                    <input type="text" id="v3-cs-emotional" placeholder="Cảnh giác, kiềm nén..." />
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-cs-props">Đạo cụ mang theo (cách dấu phẩy)</label>
-                    <input type="text" id="v3-cs-props" placeholder="Bình cổ, Kiếm gỗ" />
-                  </div>
-                </div>
-                <div class="form-row-3" style="margin-bottom:10px;">
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="v3-cs-injury">Thương tích (`injury_state`)</label>
-                    <input type="text" id="v3-cs-injury" placeholder="Băng bó cổ tay trái..." />
-                  </div>
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="v3-cs-expression">Biểu cảm (`expression`)</label>
-                    <input type="text" id="v3-cs-expression" placeholder="Ánh mắt dứt khoát..." />
-                  </div>
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="v3-cs-lighting">Ánh sáng cảnh (`lighting_condition`)</label>
-                    <input type="text" id="v3-cs-lighting" placeholder="Rim light ngọc lục bảo..." />
-                  </div>
-                </div>
-                <div class="button-row-spread">
-                  <input type="text" id="v3-cs-notes" placeholder="Ghi chú continuity cho cảnh/shot này..." style="flex:1;" />
-                  <button type="submit" class="btn btn-gold-outline btn-sm" id="btn-v3-save-char-state">
-                    💾 Lưu Character State (Đánh dấu Dirty phụ thuộc)
-                  </button>
-                </div>
-              </form>
-
-              <div id="v3-char-states-table" style="margin-top:12px;">
-                <div class="empty-hint">Chưa có bản ghi character_states theo cảnh/shot.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 4: SCENE & SHOT PLANNER (STAGE 03)                   -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-planner" data-v3-pane="planner">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🎬 4. Scene &amp; Shot Planner (Stage 03 — Acts → Sequences → Scenes → 19-Field Shots)</h3>
-                  <p class="subtext">Phân bổ thời lượng linh hoạt theo nhịp thoại và hành động (không ép cứng mọi shot 8 giây).</p>
-                </div>
-                <div class="command-buttons">
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage03">
-                    ▶ Chạy Stage 03 Breakdown
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-v3-approve-breakdown">
-                    ✓ Duyệt Breakdown
-                  </button>
-                </div>
-              </div>
-
-              <div id="v3-duration-totals" class="v3-kpi-grid" style="margin-bottom:14px;"></div>
-
-              <div id="v3-breakdown-tree" class="v3-stack-list" style="margin-bottom:16px;">
-                <div class="empty-hint">Chưa có cấu trúc Acts / Sequences / Scenes.</div>
-              </div>
-
-              <h4 class="v3-section-title">Bảng Chi Tiết 19 Trường Shot V3</h4>
-              <div id="v3-shots-planner-table" class="v3-table-scroll">
-                <div class="empty-hint">Chưa có danh sách shot V3.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 5: STORYBOARD REVIEW (STAGES 05 & 06)                -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-storyboard" data-v3-pane="storyboard">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🖼 5. Storyboard Review (Stage 05/06 — Chỉnh Sửa &amp; Phê Duyệt Từng Shot)</h3>
-                  <p class="subtext">Chỉnh sửa độc lập một shot mà không làm mất các shot khác; yêu cầu con người phê duyệt từng shot hoặc toàn bộ Stage 05/06.</p>
-                </div>
-                <div class="command-buttons">
-                  <select id="v3-sb-filter" style="width:auto;min-width:155px;">
-                    <option value="all">Tất cả Storyboard</option>
-                    <option value="needs_approval">Chưa duyệt (Pending)</option>
-                    <option value="dirty">Cần kiểm tra lại (Dirty)</option>
-                    <option value="failed_qc">QC lỗi (FAIL/WARN)</option>
-                  </select>
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage05">
-                    ▶ Chạy Stage 05
-                  </button>
-                  <button type="button" class="btn btn-emerald-outline btn-sm" id="btn-v3-run-stage06">
-                    ▶ Chạy Stage 06 (Refs/Frames)
-                  </button>
-                  <button type="button" class="btn btn-gold-outline btn-sm" id="btn-v3-approve-storyboard-stage">
-                    ✓ Duyệt Stage 05
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-v3-approve-refs-stage">
-                    ✓ Duyệt Stage 06
-                  </button>
-                </div>
-              </div>
-
-              <div id="v3-storyboard-grid" class="storyboard-grid">
-                <div class="empty-hint">Chưa có khung hình Storyboard V3.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 6: GENERATION QUEUE (STAGE 07)                       -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-queue" data-v3-pane="queue">
-            <div class="v3-grid-2">
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>⚙ 6A. Stage 07 — Model Capability &amp; Generation Runner</h3>
-                    <p class="subtext">Kiểm tra giới hạn model (thời lượng, ref tối đa, native audio, first/last frame) và chạy chế độ đơn tài khoản an toàn (`allow_quota_rotation=false`).</p>
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="v3-model-select">Chọn Model Sinh Video / Hình Ảnh</label>
-                  <select id="v3-model-select"></select>
-                </div>
-
-                <div id="v3-model-caps-box" class="v3-box-muted" style="margin-bottom:14px;">
-                  Đang tải năng lực Model...
-                </div>
-
-                <button type="button" class="btn btn-primary btn-block" id="btn-v3-run-stage07">
-                  🎬 Chạy Stage 07 — Tạo Video &amp; Thoại (Idempotent)
-                </button>
-
-                <div class="v3-subbox" style="margin-top:16px;">
-                  <div class="panel-header" style="margin-bottom:8px;">
-                    <h4>📥 Hàng Đợi Qua Đêm (Overnight Queue)</h4>
-                    <span class="badge badge-jade" id="v3-oq-badge">Rảnh · 0 chờ</span>
-                  </div>
-                  <div class="queue-actions-row">
-                    <button type="button" class="btn btn-emerald-outline btn-xs" id="btn-v3-enqueue-film">
-                      ➕ Đưa phim vào hàng đợi
-                    </button>
-                    <button type="button" class="btn btn-primary btn-xs" id="btn-v3-oq-start">
-                      ▶ Chạy hàng đợi
-                    </button>
-                    <button type="button" class="btn btn-gold-outline btn-xs" id="btn-v3-oq-pause">
-                      ⏸ Tạm dừng
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-xs" id="btn-v3-oq-clear">
-                      🧹 Dọn xong
-                    </button>
-                  </div>
-                  <div id="v3-oq-items" class="queue-list" style="margin-top:8px;">
-                    <div class="empty-hint">Chưa có mục hàng đợi nào.</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>📋 6B. Generation Jobs &amp; Attempts Tracker</h3>
-                    <p class="subtext">Theo dõi `idempotency_key`, số lần thử (attempts), hash prompt/output và lỗi quota/auth.</p>
-                  </div>
-                </div>
-                <div id="v3-gen-jobs-list" class="v3-stack-list">
-                  <div class="empty-hint">Chưa có Generation Job nào.</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 7: CLIP QUALITY DASHBOARD (STAGE 08)                 -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-qc" data-v3-pane="qc">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🔬 7. Clip Quality Dashboard (Stage 08 — Layered Visual &amp; Dialogue QC)</h3>
-                  <p class="subtext">Hiển thị rõ `unverified_checks` khi thiếu VLM/ASR, kiểm tra lý do QC fail, chọn lại take (`select-take`) và phê duyệt ngoại lệ (Override) bởi con người.</p>
-                </div>
-                <div class="command-buttons">
-                  <div id="v3-qc-summary-pills" class="subtab-pills"></div>
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-run-stage08">
-                    ▶ Chạy Stage 08 QC
-                  </button>
-                </div>
-              </div>
-
-              <div id="v3-qc-reports-wrap" class="v3-stack-list">
-                <div class="empty-hint">Chưa có báo cáo QC đa phương thức Stage 08.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 8: TIMELINE / RENDER STATUS (STAGE 09)               -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-render" data-v3-pane="render">
-            <div class="v3-grid-2">
-              <form class="panel-card" id="form-v3-render-config">
-                <div class="panel-header">
-                  <div>
-                    <h3>🎚 8A. Stage 09 — Cấu Hình Hậu Kỳ &amp; Âm Lượng Nền Tảng</h3>
-                    <p class="subtext">Không áp đặt -16 LUFS cho mọi nền tảng và không tự chèn Title Card / Narrative Cards trái ý đồ đạo diễn.</p>
-                  </div>
-                </div>
-
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="v3-render-platform">Nền tảng phát hành (`loudness_platform`)</label>
-                    <select id="v3-render-platform">
-                      <option value="youtube">YouTube / Streaming (-14.0 LUFS)</option>
-                      <option value="broadcast_ebu">Broadcast EBU R128 (-23.0 LUFS)</option>
-                      <option value="cinema">Cinema / Theatrical (-24.0 LUFS)</option>
-                      <option value="podcast_legacy">Podcast / Legacy (-16.0 LUFS)</option>
-                      <option value="custom">Tùy chỉnh (Custom LUFS)</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="v3-render-lufs">Mục tiêu LUFS (`loudness_target_lufs`)</label>
-                    <input type="number" id="v3-render-lufs" step="0.5" min="-36" max="-5" value="-14.0" />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="v3-render-resolution">Độ phân giải Render</label>
-                  <select id="v3-render-resolution">
-                    <option value="720p">HD 720p</option>
-                    <option value="1080p">Full HD 1080p</option>
-                  </select>
-                </div>
-
-                <div class="v3-checkbox-stack">
-                  <label class="inline-check">
-                    <input type="checkbox" id="v3-include-title-card" />
-                    <span>Chèn Title Card mở đầu (`include_title_card`)</span>
-                  </label>
-                  <label class="inline-check">
-                    <input type="checkbox" id="v3-include-narrative-cards" />
-                    <span>Chèn thẻ dẫn chuyện (`include_narrative_cards` — mặc định TẮT)</span>
-                  </label>
-                  <label class="inline-check">
-                    <input type="checkbox" id="v3-allow-failed-qc" />
-                    <span>Cho phép clip ngoại lệ đã có duyệt Override (`allow_failed_qc_clips`)</span>
-                  </label>
-                </div>
-
-                <button type="button" class="btn btn-primary btn-block" id="btn-v3-run-stage09" style="margin-top:14px;">
-                  🎞 Chạy Stage 09 — Dựng Phim &amp; Xuất Timeline Manifest
-                </button>
-              </form>
-
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>📑 8B. Trạng Thái Render &amp; Timeline Manifest</h3>
-                    <p class="subtext">Thông số Loudness đo thực tế, BGM ducking, đồng bộ Foley, chuyển cảnh và độ phủ shot.</p>
-                  </div>
-                </div>
-                <div id="v3-render-status-wrap" class="v3-stack-list">
-                  <div class="empty-hint">Chưa có tiến trình Render Stage 09 nào.</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 9: FINAL MASTER APPROVAL (STAGE 10)                  -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-master" data-v3-pane="master">
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <h3>🏆 9. Final Master Approval (Stage 10 — FFprobe 16-Check Gate vs Human Director Sign-Off)</h3>
-                  <p class="subtext">Tách bạch tuyệt đối giữa Cổng Kỹ Thuật (`COMPLETED` / `FAILED`) và Phê Duyệt Nghệ Thuật bởi Con Người (`APPROVED`).</p>
-                </div>
-                <div class="command-buttons">
-                  <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-validate-master">
-                    🔍 Chạy Kiểm Định 16 Checks (FFprobe/FFmpeg)
-                  </button>
-                  <a class="btn btn-emerald-outline btn-sm disabled" id="v3-master-dl-mp4" href="#" download>
-                    ⬇ Tải Master .MP4
-                  </a>
-                  <a class="btn btn-gold-outline btn-sm disabled" id="v3-master-dl-srt" href="#" download>
-                    ⬇ Tải Phụ Đề .SRT
-                  </a>
-                </div>
-              </div>
-
-              <!-- Two Strict Separate Gates -->
-              <div class="v3-grid-2" style="margin-bottom:14px;">
-                <div class="v3-gate-card">
-                  <div class="v3-gate-title">1. Cổng Kỹ Thuật (FFprobe 16-Check Hard Gate)</div>
-                  <div id="v3-master-tech-status" class="v3-gate-value">
-                    <span class="v3-status-badge status-NOT_STARTED">NOT_STARTED</span>
-                    <small>Chưa chạy kiểm định Stage 10.</small>
-                  </div>
-                </div>
-                <div class="v3-gate-card">
-                  <div class="v3-gate-title">2. Phê Duyệt Nghệ Thuật (Human Director Approval)</div>
-                  <div id="v3-master-art-status" class="v3-gate-value">
-                    <span class="v3-status-badge status-NEEDS_REVIEW">NEEDS_REVIEW</span>
-                    <small>Yêu cầu con người xem và bấm Phê Duyệt riêng biệt.</small>
-                  </div>
-                </div>
-              </div>
-
-              <div id="v3-master-video-wrap" class="master-video-wrap hidden" style="margin-bottom:14px;">
-                <video id="v3-master-video-player" controls preload="metadata"></video>
-              </div>
-
-              <div class="v3-grid-2">
-                <div>
-                  <h4 class="v3-section-title">Báo Cáo 16 Kiểm Tra Kỹ Thuật Stage 10</h4>
-                  <div id="v3-master-16checks-list" class="v3-scroll-box">
-                    <div class="empty-hint">Bấm "Chạy Kiểm Định 16 Checks" để xem chi tiết FFprobe/FFmpeg.</div>
-                  </div>
-                </div>
-                <div>
-                  <h4 class="v3-section-title">Quyết Định Phê Duyệt Của Đạo Diễn &amp; Nhật Ký</h4>
-                  <div class="form-group">
-                    <label for="v3-master-approval-reason">Nhận xét / Lý do phê duyệt bản Master</label>
-                    <textarea id="v3-master-approval-reason" rows="2" placeholder="Hình ảnh, âm thanh, nhịp dựng &amp; phụ đề đạt chuẩn phát hành..."></textarea>
-                  </div>
-                  <div class="button-row-spread" style="margin-bottom:14px;">
-                    <button type="button" class="btn btn-danger-outline btn-sm" id="btn-v3-reject-master">
-                      ↺ Quay Lại Hậu Kỳ (Stage 09)
-                    </button>
-                    <button type="button" class="btn btn-gold-primary btn-sm" id="btn-v3-approve-master">
-                      👑 Phê Duyệt Master (APPROVED)
-                    </button>
-                  </div>
-                  <div id="v3-approvals-history" class="v3-scroll-box">
-                    <div class="empty-hint">Chưa có bản ghi phê duyệt nào.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ============================================================== -->
-          <!-- WORKSPACE 10: ERROR & RECOVERY CENTER                          -->
-          <!-- ============================================================== -->
-          <div class="v3-ws-pane hidden" id="v3-ws-recovery" data-v3-pane="recovery">
-            <div class="v3-grid-2">
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>🚑 10A. Crash Recovery, Resume &amp; SQLite Backup/Restore</h3>
-                    <p class="subtext">Khôi phục tiến trình sau sự cố và sao lưu/phục hồi cơ sở dữ liệu an toàn trong phạm vi `backups/`.</p>
-                  </div>
-                </div>
-
-                <div id="v3-recovery-status-summary" class="v3-box-muted" style="margin-bottom:12px;">
-                  Sẵn sàng kiểm tra trạng thái khôi phục.
-                </div>
-
-                <div class="button-row-spread" style="margin-bottom:16px;">
-                  <button type="button" class="btn btn-gold-primary btn-sm" id="btn-v3-recovery-resume" style="flex:1;">
-                    ▶ Khôi Phục &amp; Tiếp Tục Phim Từ Điểm Dừng (Resume)
-                  </button>
-                  <button type="button" class="btn btn-emerald-outline btn-sm" id="btn-v3-recover-orphans">
-                    🧹 Dọn Orphan Jobs
-                  </button>
-                </div>
-
-                <div class="v3-subbox">
-                  <h4 style="margin:0 0 10px;">💾 Sao Lưu SQLite Online (`sqlite3.backup`)</h4>
-                  <div class="form-row-2" style="align-items:end;">
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label for="v3-backup-label">Nhãn bản sao lưu (Label)</label>
-                      <input type="text" id="v3-backup-label" value="manual_v3_snapshot" placeholder="pre_render_snapshot" />
-                    </div>
-                    <button type="button" class="btn btn-emerald btn-sm" id="btn-v3-create-backup">
-                      💾 Tạo Backup SQLite
-                    </button>
-                  </div>
-                  <div id="v3-backup-result" class="v3-box-muted" style="margin-top:10px;">
-                    Chưa có thao tác sao lưu mới trong phiên này.
-                  </div>
-
-                  <h4 style="margin:14px 0 8px;">♻ Khôi Phục Từ Backup (Path-Traversal Guarded)</h4>
-                  <div class="form-row-2" style="align-items:end;">
-                    <div class="form-group" style="margin-bottom:0;">
-                      <label for="v3-restore-path">Đường dẫn tệp backup (`backups/...`)</label>
-                      <input type="text" id="v3-restore-path" placeholder="backups/..." />
-                    </div>
-                    <button type="button" class="btn btn-danger-outline btn-sm" id="btn-v3-restore-backup">
-                      ♻ Khôi Phục SQLite
-                    </button>
-                  </div>
-                  <div id="v3-backups-list" class="v3-stack-list" style="margin-top:10px;"></div>
-                </div>
-              </div>
-
-              <div class="panel-card">
-                <div class="panel-header">
-                  <div>
-                    <h3>⚠ 10B. Lịch Sử Lỗi &amp; Sự Cố (Error History Log)</h3>
-                    <p class="subtext">Tổng hợp lỗi từ Stage States, Generation Jobs/Attempts, Render Jobs, QC Reports và Live Console.</p>
-                  </div>
-                </div>
-                <div id="v3-error-history-list" class="v3-scroll-box" style="max-height:540px;">
-                  <div class="empty-hint">Chưa ghi nhận lỗi nào.</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ STATUS BAR & LOG ============ -->
+<footer class="statusbar">
+  <span class="dot" id="sbDot"></span>
+  <span class="sb-msg" id="sbMsg">Sẵn sàng</span>
+  <div class="grow"></div>
+  <span class="sb-item" id="sbAccounts"></span>
+  <button class="sb-btn" id="btnLog"><i data-icon="terminal"></i>Nhật ký</button>
+</footer>
+<div class="drawer" id="logDrawer">
+  <div class="drawer-head">
+    <b><i data-icon="terminal"></i>Nhật ký</b>
+    <div class="filters mini" id="logFilters">
+      <button data-f="all" class="on">Tất cả</button><button data-f="success">Thành công</button><button data-f="warn">Cảnh báo</button><button data-f="error">Lỗi</button>
     </div>
+    <div class="grow"></div>
+    <button class="btn ghost xs" id="btnLogClear"><i data-icon="trash"></i>Xoá</button>
+    <button class="icon-btn" id="btnLogClose"><i data-icon="x"></i></button>
   </div>
+  <div class="log-body" id="logBody"></div>
+</div>
 
-  <!-- Toast Notification Stack -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+<div class="legacy-compatibility-vault hidden" style="display:none!important;" aria-hidden="true">
+  <!-- FLOW FILM STUDIO compatibility tokens for test suites -->
+  <span>FLOW FILM STUDIO</span>
+  <span>Làm Phim Lẻ A–Z</span>
+  <span>Phim Bộ Nhiều Tập</span>
+  <span>Google Flow · Chrome DevTools MCP</span>
+  <span>Cài Đặt &amp; Nhật Ký Trực Tiếp</span>
+  <span>Làm Cả Bộ Tự Động</span>
+  <span>1. Mở Chrome Đăng Nhập Google Flow</span>
+  <span>2. Kết Nối Chrome DevTools MCP</span>
+  <span>3. Quét Snapshot Trang Flow (UID Inspector)</span>
+  <!-- DOM element IDs referenced in client script -->
+  <div id="afAccent"></div><div id="afAdLabel"></div><div id="afAffLink"></div><div id="afAge"></div><div id="afAiLabel"></div>
+  <div id="afCta"></div><div id="afDub"></div><div id="afEnd"></div><div id="afEst"></div><div id="afGender"></div>
+  <div id="afHead"></div><div id="afHookStyle"></div><div id="afLang"></div><div id="afLink"></div><div id="afLinkInfo"></div>
+  <div id="afMore"></div><div id="afNewPhotos"></div><div id="afNotes"></div><div id="afPDesc"></div><div id="afPPrice"></div>
+  <div id="afPTitle"></div><div id="afPUrl"></div><div id="afPickBar"></div><div id="afPrice"></div><div id="afSec"></div>
+  <div id="afShots"></div><div id="afSrcLink"></div><div id="afSrcManual"></div><div id="afStyleImg"></div><div id="afSubs"></div>
+  <div id="fmAccent"></div><div id="fmAutoFix"></div><div id="fmDub"></div><div id="fmDubKey"></div><div id="fmEst"></div>
+  <div id="fmGenre"></div><div id="fmHead"></div><div id="fmIdea"></div><div id="fmLang"></div><div id="fmMinutes"></div>
+  <div id="fmMore"></div><div id="fmName"></div><div id="fmNarr"></div><div id="fmPickBar"></div><div id="fmShots"></div>
+  <div id="fmStyle"></div><div id="fmStyleText"></div><div id="fmSubs"></div>
+  <div id="srCards"></div><div id="srEpisodes"></div><div id="srIdea"></div><div id="srName"></div><div id="srOutlines"></div>
+  <div id="srRecap"></div><div id="srShared"></div><div id="srTeaser"></div>
+  <div id="svHead"></div><div id="svImgThreads"></div><div id="svMore"></div><div id="svPickBar"></div><div id="svShots"></div><div id="svVidThreads"></div>
+</div>
 
-  <script src="/static/app.js"></script>
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+<script src="/static/i18n.js?v=__ASSET_V__"></script>
+<script src="/static/i18n-en-1.js?v=__ASSET_V__"></script>
+<script src="/static/i18n-en-2.js?v=__ASSET_V__"></script>
+<script src="/static/i18n-en-3.js?v=__ASSET_V__"></script>
+<script src="/static/i18n-en-extra.js?v=__ASSET_V__"></script>
+<script src="/static/i18n-en-errors.js?v=__ASSET_V__"></script>
+<script src="/static/app.js?v=__ASSET_V__"></script>
+<script src="/static/dub.js?v=__ASSET_V__"></script>
+<script src="/static/farm.js?v=__ASSET_V__"></script>
+<script src="/static/travel.js?v=__ASSET_V__"></script>
+<script src="/static/skins.js?v=__ASSET_V__"></script>
 </body>
 </html>

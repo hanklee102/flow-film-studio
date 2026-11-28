@@ -360,8 +360,26 @@ def _detect_sustained_stray_speech(
     return best_span_sec >= 0.65 or total_vocal_sec >= 0.65, total_vocal_sec
 
 
-def _transcribe_faster_whisper(pcm: np.ndarray) -> tuple[str, bool]:
-    """Lazily load faster_whisper base int8 model and transcribe Vietnamese 16kHz PCM."""
+def _normalize_asr_language(language: str | None) -> str | None:
+    """Normalize optional ASR language code (`None`/'auto' -> auto-detect, 'en-US' -> 'en', 'vi' -> 'vi')."""
+    if language is None:
+        return None
+    raw = str(language).strip().lower()
+    if not raw or raw in ("auto", "detect", "none"):
+        return None
+    if raw in ("english", "eng") or raw.startswith(("en-", "en_")):
+        return "en"
+    if raw in ("vietnamese", "vie", "tiếng việt", "tieng viet") or raw.startswith(("vi-", "vi_")):
+        return "vi"
+    base = re.split(r"[-_]", raw)[0].strip()
+    return base or None
+
+
+def _transcribe_faster_whisper(
+    pcm: np.ndarray,
+    language: str | None = None,
+) -> tuple[str, bool]:
+    """Lazily load faster_whisper base int8 model and transcribe 16kHz PCM (`language=None` auto-detects)."""
     global _ASR_MODEL, _ASR_LOAD_FAILED
     if _ASR_LOAD_FAILED:
         return "", False
@@ -385,11 +403,12 @@ def _transcribe_faster_whisper(pcm: np.ndarray) -> tuple[str, bool]:
     if model is None:
         return "", False
 
+    norm_lang = _normalize_asr_language(language)
     try:
         try:
-            segments, _info = model.transcribe(pcm, language="vi", vad_filter=True)
+            segments, _info = model.transcribe(pcm, language=norm_lang, vad_filter=True)
         except Exception:
-            segments, _info = model.transcribe(pcm, language="vi", vad_filter=False)
+            segments, _info = model.transcribe(pcm, language=norm_lang, vad_filter=False)
         text = " ".join(str(getattr(seg, "text", "") or "").strip() for seg in segments).strip()
         return text, True
     except Exception:
@@ -429,6 +448,8 @@ def evaluate_clip_speech_qc(
     speaker_name: str = "",
     character_voiceprints: dict[str, list[float]] | None = None,
     asr_mode: str = "acoustic",  # "acoustic" | "faster_whisper"
+    language: str | None = None,
+    strict_stray_speech: bool = False,
     is_mock: bool = False,
     ffmpeg_bin: str | None = None,
 ) -> dict[str, Any]:
@@ -493,9 +514,10 @@ def evaluate_clip_speech_qc(
         top_mask = frame_db > -36.0
         voiced_sec = float(np.sum(top_mask)) * hop_sec
         active_db = float(np.percentile(frame_db, 90)) if len(frame_db) > 0 else overall_db
+        stray_blocked = bool(stray and strict_stray_speech)
         return {
-            "passed": True,
-            "qa_score": 82.0 if stray else 98.0,
+            "passed": not stray_blocked,
+            "qa_score": 35.0 if stray_blocked else (82.0 if stray else 98.0),
             "reason": "stray_speech" if stray else "ok_silent",
             "stray_speech": bool(stray),
             "voiced_sec": round(stray_sec if stray else voiced_sec, 2),
@@ -614,7 +636,7 @@ def evaluate_clip_speech_qc(
     transcript = ""
     text_recall = 1.0
     if str(asr_mode or "acoustic").strip().lower() == "faster_whisper" and not is_mock:
-        tr_text, asr_ok = _transcribe_faster_whisper(pcm)
+        tr_text, asr_ok = _transcribe_faster_whisper(pcm, language=language)
         if asr_ok:
             transcript = tr_text
             text_recall = _token_recall(expected_text, transcript)

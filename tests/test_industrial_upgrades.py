@@ -426,6 +426,7 @@ def test_film_stage_clips_auto_retake_records_voiceprints_and_stray_burial_and_b
             return _make_harmonic_voiced_mp4(ff, Path(out_path), f0_hz=135.0, duration_sec=2.4)
 
         monkeypatch.setattr(flow_inst, "generate_clip", _fake_generate_clip)
+        monkeypatch.setattr(film_svc, "_generate_clip", _fake_generate_clip)
         await film_svc.run_pipeline(fid, step="clips", force=True)
         detail = film_svc.get_detail(fid)
         assert detail is not None

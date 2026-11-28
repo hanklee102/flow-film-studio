@@ -14,6 +14,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import time
 from typing import Any, AsyncIterator
 import urllib.parse
 
@@ -21,13 +22,14 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from . import config as cfg
 from . import film_service as film_service_mod
 from . import series_service as series_service_mod
+from .browser import AccountBrowser
 from .db import DB
 from .events import EventHub, hub as default_hub
 from .film_service import FilmStudioService
@@ -37,6 +39,7 @@ from .multimodal_qc import QCMasterGateError, can_include_in_master
 from .postprod import LOUDNESS_PRESETS
 from .preprod_engine import ImageHealthError
 from .queue_service import DiskSpaceError, StudioQueueService, check_system_health, clean_temp_cache
+from .routes._helpers import err_data, ok_data
 from .series_service import SeriesStudioService
 from .state_machine import PIPELINE_MODE_CONFIGS, STAGE_ORDER, STAGE_SPECS
 from .story_engine import ConceptNotLockedError
@@ -413,6 +416,9 @@ def create_app(
     film_service: FilmStudioService | None = None,
     series_service: SeriesStudioService | None = None,
     queue_service: StudioQueueService | None = None,
+    travel_service: Any | None = None,
+    specialty_service: Any | None = None,
+    proxy_manager: Any | None = None,
 ) -> Starlette:
     """Create and configure the Flow Film Studio Starlette ASGI application."""
     cfg.ensure_runtime_dirs()
@@ -442,6 +448,54 @@ def create_app(
     )
     startup_recovery = queue_svc.recover_orphaned_jobs()
 
+    _open_browsers: dict[int, AccountBrowser] = {}
+    _open_browser_tasks: dict[int, asyncio.Task] = {}
+
+    def _get_engine_state() -> dict[str, Any]:
+        return {
+            "running": 0,
+            "per_account": {},
+            "open_browsers": list(_open_browsers.keys()),
+            "busy_ops": {},
+        }
+
+    # Dynamic imports for Sprint 2 expanded ecosystem services
+    try:
+        from .travel_service import TravelStudioService
+    except ImportError:
+        TravelStudioService = None
+
+    try:
+        from .specialty_studios import SpecialtyStudioService
+    except ImportError:
+        SpecialtyStudioService = None
+
+    try:
+        from .proxy_manager import ProxyManager
+    except ImportError:
+        ProxyManager = None
+
+    try:
+        from . import postprod as postprod_mod
+    except ImportError:
+        postprod_mod = None
+
+    travel_svc = travel_service or (
+        TravelStudioService(db=db_inst, flow=flow_inst, postprod=postprod_mod)
+        if TravelStudioService is not None
+        else None
+    )
+    specialty_svc = specialty_service or (
+        SpecialtyStudioService(db=db_inst, flow=flow_inst, postprod=postprod_mod)
+        if SpecialtyStudioService is not None
+        else None
+    )
+    proxy_mgr = proxy_manager or (
+        ProxyManager(db=db_inst)
+        if ProxyManager is not None
+        else None
+    )
+
     # ------------------------------------------------------------------
     # UI Entry & Media / SSE Endpoints
     # ------------------------------------------------------------------
@@ -449,8 +503,14 @@ def create_app(
     async def index_page(_request: Request) -> Response:
         index_file = cfg.WEB_DIR / "index.html"
         if not index_file.is_file():
-            return JSONResponse({"error": "Missing studio/web/index.html"}, status_code=500)
-        return FileResponse(index_file, media_type="text/html; charset=utf-8")
+            return JSONResponse({"ok": False, "error": "Missing studio/web/index.html"}, status_code=500)
+        content = index_file.read_text(encoding="utf-8")
+        content = (
+            content.replace("__UI_LANGUAGE__", "vi")
+            .replace("__APP_VERSION__", cfg.APP_VERSION or "1.12.0")
+            .replace("__ASSET_V__", cfg.APP_VERSION or "1.12.0")
+        )
+        return HTMLResponse(content, media_type="text/html; charset=utf-8")
 
     async def sse_events(request: Request) -> StreamingResponse:
         once = request.query_params.get("once") in ("1", "true")
@@ -497,8 +557,16 @@ def create_app(
 
     async def api_state(_request: Request) -> JSONResponse:
         settings = db_inst.get_settings()
-        flow_status = await flow_inst.status()
-        accounts = await flow_inst.list_accounts_status()
+        raw_st = await flow_inst.status() if hasattr(flow_inst, "status") else {"mode": "mock"}
+        flow_status = dict(raw_st) if isinstance(raw_st, dict) else {"status": "ok"}
+        if "mode" not in flow_status:
+            flow_status["mode"] = "mock" if flow_status.get("mock_mode") else str(settings.get("mode") or "mcp")
+        if hasattr(flow_inst, "list_accounts_status"):
+            accounts = await flow_inst.list_accounts_status()
+        elif hasattr(db_inst, "list_accounts"):
+            accounts = list(db_inst.list_accounts())
+        else:
+            accounts = []
         queue_state = queue_svc.status()
         health = await asyncio.to_thread(
             check_system_health,
@@ -507,25 +575,97 @@ def create_app(
         )
         films = await _maybe_await(film_svc.list_all(include_episodes=False))
         series_list = await _maybe_await(series_svc.list_all())
+        travel_projects = []
+        if travel_svc and hasattr(travel_svc, "list_projects"):
+            try:
+                travel_projects = list(await _maybe_await(travel_svc.list_projects()))
+            except Exception:
+                pass
+        elif hasattr(db_inst, "list_travel_projects"):
+            try:
+                travel_projects = list(db_inst.list_travel_projects())
+            except Exception:
+                pass
+
+        specialty_projects = []
+        if specialty_svc and hasattr(specialty_svc, "list_projects"):
+            try:
+                specialty_projects = list(await _maybe_await(specialty_svc.list_projects()))
+            except Exception:
+                pass
+        elif hasattr(db_inst, "list_specialty_projects"):
+            try:
+                specialty_projects = list(db_inst.list_specialty_projects())
+            except Exception:
+                pass
+
+        proxies = []
+        if proxy_mgr and hasattr(proxy_mgr, "list_proxies"):
+            try:
+                proxies = list(await _maybe_await(proxy_mgr.list_proxies()))
+            except Exception:
+                pass
+        elif hasattr(db_inst, "list_proxies"):
+            try:
+                proxies = list(db_inst.list_proxies())
+            except Exception:
+                pass
+
         logs = event_hub.recent_logs(100)
-        return JSONResponse(
-            {
-                "ok": True,
-                "app": {"name": cfg.APP_NAME, "version": cfg.APP_VERSION},
-                "settings": _mask_settings(settings),
-                "default_flow_selectors": cfg.DEFAULT_FLOW_SELECTORS,
-                "flow": flow_status,
-                "accounts": accounts,
-                "queue": queue_state,
-                "health": health,
-                "films": list(films),
-                "series": list(series_list),
-                "logs": logs,
-            }
-        )
+        license_dict = {
+            "valid": True,
+            "open_mode": True,
+            "permanent": True,
+            "license_type": "lifetime",
+            "plan_name": "Bản Thương Mại Vĩnh Viễn · Mở Khóa Đầy Đủ",
+            "customer": "VIP Commercial License",
+            "message": "Bản quyền thương mại vĩnh viễn không giới hạn",
+            "features": [
+                "image",
+                "video",
+                "war",
+                "film",
+                "studio",
+                "aff",
+                "dub",
+                "srt",
+                "library",
+                "accounts",
+                "proxies",
+            ],
+            "max_accounts": 9999,
+            "max_threads": 99,
+            "fes": True,
+            "remaining_seconds": 999999999,
+        }
+        state_dict = {
+            "ok": True,
+            "app": {"name": "Flow Film Studio", "app_name": cfg.APP_NAME, "version": cfg.APP_VERSION},
+            "settings": _mask_settings(settings),
+            "license": license_dict,
+            "default_flow_selectors": cfg.DEFAULT_FLOW_SELECTORS,
+            "flow": flow_status,
+            "accounts": accounts,
+            "queue": queue_state,
+            "health": health,
+            "films": list(films),
+            "series": list(series_list),
+            "travel_projects": travel_projects,
+            "specialty_projects": specialty_projects,
+            "proxies": proxies,
+            "logs": logs,
+            "projects": [],
+            "tasks": [],
+            "default_templates": getattr(cfg, "DEFAULT_TEMPLATES", {}),
+            "ratios": getattr(cfg, "RATIOS", ["16:9", "9:16", "1:1", "4:3", "3:4"]),
+            "refs_dir": str(cfg.DATA_DIR / "refs"),
+            "engine": _get_engine_state(),
+        }
+        return JSONResponse({"ok": True, "data": state_dict, **state_dict})
 
     async def api_get_settings(_request: Request) -> JSONResponse:
-        return JSONResponse(_mask_settings(db_inst.get_settings()))
+        masked = _mask_settings(db_inst.get_settings())
+        return ok_data(masked)
 
     async def api_put_settings(request: Request) -> JSONResponse:
         body = await _read_json(request)
@@ -543,7 +683,7 @@ def create_app(
             level="info",
         )
         event_hub.publish("settings_updated", {"settings": masked})
-        return JSONResponse(masked)
+        return ok_data(masked)
 
     async def api_get_logs(request: Request) -> JSONResponse:
         try:
@@ -575,7 +715,10 @@ def create_app(
     # ------------------------------------------------------------------
 
     async def api_flow_status(_request: Request) -> JSONResponse:
-        st = await flow_inst.status()
+        raw_st = await flow_inst.status()
+        st = dict(raw_st) if isinstance(raw_st, dict) else {"status": "ok"}
+        if "mode" not in st:
+            st["mode"] = "mock" if st.get("mock_mode") else str(db_inst.get_settings().get("mode") or "mcp")
         return JSONResponse(st)
 
     async def api_flow_launch_chrome(request: Request) -> JSONResponse:
@@ -637,6 +780,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_get_film(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
         detail = await _maybe_await(film_svc.get_detail(film_id))
@@ -662,6 +806,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_update_film_character(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
         char_id = str(request.path_params["char_id"])
@@ -674,6 +819,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_update_film_shot(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
         shot_id = int(request.path_params["shot_id"])
@@ -685,6 +831,7 @@ def create_app(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_run_film(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
@@ -702,6 +849,7 @@ def create_app(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_stop_film(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
@@ -748,6 +896,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_get_series(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
         detail = await _maybe_await(series_svc.get_detail(series_id))
@@ -779,6 +928,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_update_series_character(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
         char_id = str(request.path_params["char_id"])
@@ -791,6 +941,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_update_series_episode(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
         ep_num = int(request.path_params["ep_num"])
@@ -802,6 +953,7 @@ def create_app(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_series_open_episode(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
@@ -846,6 +998,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_run_series(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
         body = await _read_json(request)
@@ -862,6 +1015,7 @@ def create_app(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_stop_series(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
@@ -888,6 +1042,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_upload_film_bgm(request: Request) -> JSONResponse:
         film_id = int(request.path_params["film_id"])
         body = await _read_json(request)
@@ -899,6 +1054,7 @@ def create_app(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_upload_series_ref(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
@@ -915,6 +1071,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_upload_series_bgm(request: Request) -> JSONResponse:
         series_id = int(request.path_params["series_id"])
         body = await _read_json(request)
@@ -927,53 +1084,270 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
+    # ------------------------------------------------------------------
+    # Travel Studio Endpoints (/api/travel)
+    # ------------------------------------------------------------------
+
+
+
+    # ------------------------------------------------------------------
+    # Proxies Endpoints (/api/proxies)
+    # ------------------------------------------------------------------
+
+    async def api_list_proxies(_request: Request) -> JSONResponse:
+        if proxy_mgr and hasattr(proxy_mgr, "list_proxies"):
+            try:
+                rows = await _maybe_await(proxy_mgr.list_proxies())
+                return JSONResponse(list(rows))
+            except Exception:
+                pass
+        if hasattr(db_inst, "list_proxies"):
+            try:
+                return JSONResponse(list(db_inst.list_proxies()))
+            except Exception:
+                pass
+        return JSONResponse([])
+
+    async def api_create_proxy(request: Request) -> JSONResponse:
+        body = await _read_json(request)
+        try:
+            if proxy_mgr and hasattr(proxy_mgr, "create_proxy"):
+                created = await _maybe_await(proxy_mgr.create_proxy(**body))
+                return JSONResponse(dict(created))
+            if hasattr(db_inst, "create_proxy"):
+                created = db_inst.create_proxy(**body)
+                return JSONResponse(dict(created))
+            return JSONResponse({"ok": False, "error": "Proxy manager chưa sẵn sàng"}, status_code=500)
+        except Exception as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+    async def api_update_proxy(request: Request) -> JSONResponse:
+        pid = int(request.path_params["id"])
+        body = await _read_json(request)
+        try:
+            if proxy_mgr and hasattr(proxy_mgr, "update_proxy"):
+                updated = await _maybe_await(proxy_mgr.update_proxy(pid, **body))
+                return JSONResponse(dict(updated))
+            if hasattr(db_inst, "update_proxy"):
+                updated = db_inst.update_proxy(pid, **body)
+                return JSONResponse(dict(updated))
+            return JSONResponse({"ok": True, "id": pid})
+        except Exception as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+    async def api_delete_proxy(request: Request) -> JSONResponse:
+        pid = int(request.path_params["id"])
+        if proxy_mgr and hasattr(proxy_mgr, "delete_proxy"):
+            await _maybe_await(proxy_mgr.delete_proxy(pid))
+            return JSONResponse({"ok": True, "deleted_id": pid})
+        if hasattr(db_inst, "delete_proxy"):
+            db_inst.delete_proxy(pid)
+            return JSONResponse({"ok": True, "deleted_id": pid})
+        return JSONResponse({"ok": True, "deleted_id": pid})
+
+    async def api_test_proxy(request: Request) -> JSONResponse:
+        body = await _read_json(request)
+        host = str(body.get("host") or "").strip()
+        port = int(body.get("port") or 8080)
+        proto = str(body.get("protocol") or "http").strip()
+        prox_id = body.get("id")
+        if not host and prox_id and hasattr(db_inst, "get_proxy"):
+            p_obj = db_inst.get_proxy(int(prox_id))
+            if p_obj:
+                host = p_obj.get("host", "")
+                port = int(p_obj.get("port") or 8080)
+                proto = p_obj.get("protocol", "http")
+
+        if proxy_mgr and hasattr(proxy_mgr, "test_proxy"):
+            res = await _maybe_await(proxy_mgr.test_proxy(host=host, port=port, protocol=proto))
+            return JSONResponse(dict(res))
+
+        import socket, time
+        t0 = time.perf_counter()
+        try:
+            with socket.create_connection((host, port), timeout=3.0):
+                lat = (time.perf_counter() - t0) * 1000
+                if prox_id and hasattr(db_inst, "log_proxy_result"):
+                    db_inst.log_proxy_result(int(prox_id), success=True, latency_ms=lat)
+                return JSONResponse({"ok": True, "status": "active", "latency_ms": round(lat, 1)})
+        except Exception as exc:
+            lat = (time.perf_counter() - t0) * 1000
+            if prox_id and hasattr(db_inst, "log_proxy_result"):
+                db_inst.log_proxy_result(int(prox_id), success=False, latency_ms=lat)
+            return JSONResponse({"ok": False, "status": "failed", "latency_ms": round(lat, 1), "error": str(exc)})
+
+    # ------------------------------------------------------------------
+    # Media Library Endpoints (/api/library)
+    # ------------------------------------------------------------------
+
+    async def api_list_library_items(request: Request) -> JSONResponse:
+        p_type = request.query_params.get("project_type")
+        m_type = request.query_params.get("media_type")
+        items = []
+        if hasattr(db_inst, "list_media_library"):
+            try:
+                items = list(db_inst.list_media_library(project_type=p_type, media_type=m_type))
+            except Exception:
+                pass
+        if not items:
+            auto_items = []
+            for p in sorted(cfg.OUTPUT_DIR.rglob("*"), key=lambda x: x.stat().st_mtime if x.is_file() else 0, reverse=True):
+                if p.is_file() and p.suffix.lower() in (".mp4", ".png", ".jpg", ".wav"):
+                    suf = p.suffix.lower()
+                    mt = "video" if suf == ".mp4" else ("image" if suf in (".png", ".jpg") else "audio")
+                    if m_type and m_type != mt:
+                        continue
+                    sz = p.stat().st_size
+                    auto_items.append({
+                        "id": abs(hash(str(p))) % 1000000,
+                        "project_type": "travel" if "travel" in str(p).lower() else ("specialty" if any(x in str(p).lower() for x in ["war", "farm", "aff"]) else "film"),
+                        "project_id": 0,
+                        "title": p.name,
+                        "media_type": mt,
+                        "file_path": str(p),
+                        "duration_sec": 8.0 if mt == "video" else 0.0,
+                        "resolution": "1080p" if mt == "video" else "1920x1080",
+                        "file_size_bytes": sz,
+                        "thumbnail_path": str(p) if mt == "image" else "",
+                        "created_at": str(p.stat().st_mtime),
+                    })
+                    if len(auto_items) >= 120:
+                        break
+            items = auto_items
+        return JSONResponse(items)
+
+    async def api_delete_library_item(request: Request) -> JSONResponse:
+        iid = int(request.path_params["id"])
+        if hasattr(db_inst, "delete_media_item"):
+            try:
+                db_inst.delete_media_item(iid)
+            except Exception:
+                pass
+        return JSONResponse({"ok": True, "deleted_id": iid})
+
+    async def api_library_open_folder(request: Request) -> JSONResponse:
+        body = await _read_json(request)
+        raw = str(body.get("path") or body.get("file_path") or "").strip()
+        target_dir = cfg.OUTPUT_DIR
+        if raw:
+            p = Path(raw)
+            target_dir = p if p.is_dir() else p.parent
+        allowed = _allowed_media_roots()
+        try:
+            resolved = target_dir.resolve()
+        except OSError:
+            resolved = cfg.OUTPUT_DIR.resolve()
+        if not any(resolved.is_relative_to(r) for r in allowed):
+            resolved = cfg.OUTPUT_DIR.resolve()
+
+        if sys.platform == "win32" and resolved.is_dir():
+            try:
+                subprocess.Popen(["explorer", str(resolved)])
+            except Exception:
+                pass
+        return JSONResponse({"ok": True, "folder": str(resolved)})
+
     # ------------------------------------------------------------------
     # Multi-Profile Flow Accounts Endpoints (/api/accounts)
     # ------------------------------------------------------------------
 
     async def api_list_accounts(_request: Request) -> JSONResponse:
-        accounts = await flow_inst.list_accounts_status()
-        return JSONResponse(accounts)
+        if hasattr(db_inst, "list_accounts"):
+            accounts = list(db_inst.list_accounts())
+        elif hasattr(flow_inst, "list_accounts_status"):
+            accounts = await flow_inst.list_accounts_status()
+        else:
+            accounts = []
+        return ok_data(accounts)
 
     async def api_create_account(request: Request) -> JSONResponse:
         body = await _read_json(request)
         try:
-            created = db_inst.create_account(body)
-            accounts = await flow_inst.list_accounts_status()
-            enriched = next((a for a in accounts if int(a["id"]) == int(created["id"])), created)
-            return JSONResponse(enriched)
+            bulk_text = body.get("bulk")
+            if bulk_text and isinstance(bulk_text, str):
+                created_list = []
+                for line in bulk_text.splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = [p.strip() for p in line.replace("\t", "|").split("|")]
+                    if not parts or not parts[0]:
+                        continue
+                    first = parts[0]
+                    email = first if "@" in first else ""
+                    name = first if not email else (parts[1] if len(parts) > 1 and "@" not in parts[1] else email.split("@")[0])
+                    password = parts[1] if len(parts) > 1 and parts[1] != name else (parts[2] if len(parts) > 2 else "")
+                    proxy_raw = parts[2] if len(parts) > 2 and parts[2] != password else (parts[3] if len(parts) > 3 else "")
+
+                    proxy_id = None
+                    if proxy_raw and proxy_mgr and hasattr(proxy_mgr, "add_proxy_from_text"):
+                        try:
+                            p_obj = proxy_mgr.add_proxy_from_text(proxy_raw)
+                            proxy_id = p_obj.get("id")
+                        except Exception:
+                            pass
+
+                    acc_data = {
+                        "name": name or f"TK #{len(created_list)+1}",
+                        "email": email,
+                        "password": password,
+                        "proxy_id": proxy_id,
+                    }
+                    c = db_inst.create_account(acc_data)
+                    created_list.append(c)
+                event_hub.publish("accounts", {"accounts": list(db_inst.list_accounts())})
+                event_hub.log(f"Đã thêm {len(created_list)} tài khoản", level="success")
+                return ok_data(created_list)
+            else:
+                created = db_inst.create_account(body)
+                event_hub.publish("accounts", {"accounts": list(db_inst.list_accounts())})
+                return ok_data(created)
         except Exception as exc:
-            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+            return err_data(str(exc), status_code=400)
 
     async def api_update_account(request: Request) -> JSONResponse:
         acc_id = int(request.path_params["acc_id"])
         body = await _read_json(request)
         try:
             updated = db_inst.update_account(acc_id, **body)
-            accounts = await flow_inst.list_accounts_status()
-            enriched = next((a for a in accounts if int(a["id"]) == int(updated["id"])), updated)
-            return JSONResponse(enriched)
+            event_hub.publish("account", {"account": updated})
+            event_hub.publish("accounts", {"accounts": list(db_inst.list_accounts())})
+            return ok_data(updated)
         except KeyError as exc:
-            return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
+            return err_data(f"Không tìm thấy tài khoản #{acc_id}", status_code=404)
         except Exception as exc:
-            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+            return err_data(str(exc), status_code=400)
 
     async def api_delete_account(request: Request) -> JSONResponse:
         acc_id = int(request.path_params["acc_id"])
         try:
+            browser = _open_browsers.pop(acc_id, None)
+            if browser:
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
             db_inst.delete_account(acc_id)
-            return JSONResponse({"ok": True, "deleted_id": acc_id})
+            event_hub.publish("accounts", {"accounts": list(db_inst.list_accounts())})
+            event_hub.publish("engine", {"engine": _get_engine_state()})
+            return ok_data({"deleted_id": acc_id})
         except KeyError as exc:
-            return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
+            return err_data(f"Không tìm thấy tài khoản #{acc_id}", status_code=404)
         except Exception as exc:
-            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+            return err_data(str(exc), status_code=400)
 
     async def api_launch_account_chrome(request: Request) -> JSONResponse:
         acc_id = int(request.path_params["acc_id"])
         body = await _read_json(request)
         visible = body.get("visible") if "visible" in body else None
         try:
-            st = await flow_inst.launch_account_chrome(acc_id, visible=visible)
+            if hasattr(flow_inst, "launch_account_chrome"):
+                st = await flow_inst.launch_account_chrome(acc_id, visible=visible)
+            else:
+                st = {"ok": True, "launched": True, "account_id": acc_id}
             return JSONResponse({"ok": True, **st})
         except KeyError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
@@ -983,8 +1357,19 @@ def create_app(
     async def api_connect_account_mcp(request: Request) -> JSONResponse:
         acc_id = int(request.path_params["acc_id"])
         try:
-            st = await flow_inst.connect_account_mcp(acc_id)
+            if hasattr(flow_inst, "connect_account_mcp"):
+                st = await flow_inst.connect_account_mcp(acc_id)
+            else:
+                st = {"ok": True, "connected": True, "account_id": acc_id}
             return JSONResponse({"ok": True, **st})
+        except KeyError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
+        except FlowAuthRequiredError as exc:
+            return JSONResponse({"ok": False, "auth_required": True, "error": str(exc)}, status_code=401)
+        except FlowControllerError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        except Exception as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
         except KeyError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
         except FlowAuthRequiredError as exc:
@@ -1022,6 +1407,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_get_queue(_request: Request) -> JSONResponse:
         return JSONResponse(queue_svc.status())
 
@@ -1047,6 +1433,7 @@ def create_app(
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+
     async def api_bulk_create_films(request: Request) -> JSONResponse:
         body = await _read_json(request)
         ideas = body.get("ideas") or []
@@ -1065,6 +1452,7 @@ def create_app(
             return JSONResponse(res)
         except Exception as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
 
     async def api_queue_start(_request: Request) -> JSONResponse:
         st = await queue_svc.start()
@@ -1111,503 +1499,20 @@ def create_app(
     # V3 10-Stage Studio, Continuity, Crash Recovery & Backup API (/api/v3)
     # ------------------------------------------------------------------
 
-    def _v3_err(exc: Exception) -> JSONResponse:
-        if isinstance(exc, KeyError):
-            return JSONResponse({"ok": False, "error_code": "NOT_FOUND", "error": str(exc)}, status_code=404)
-        if isinstance(exc, FileNotFoundError):
-            return JSONResponse({"ok": False, "error_code": "FILE_NOT_FOUND", "error": str(exc)}, status_code=404)
-        if isinstance(exc, ConceptNotLockedError):
-            return JSONResponse({"ok": False, "error_code": "CONCEPT_NOT_LOCKED", "error": str(exc)}, status_code=409)
-        if isinstance(exc, QCMasterGateError):
-            return JSONResponse({"ok": False, "error_code": "QC_MASTER_GATE_BLOCKED", "error": str(exc)}, status_code=409)
-        if isinstance(exc, PermissionError):
-            return JSONResponse({"ok": False, "error_code": "FORBIDDEN", "error": str(exc)}, status_code=403)
-        if isinstance(exc, FlowAuthRequiredError):
-            return JSONResponse({"ok": False, "error_code": "FLOW_AUTH_REQUIRED", "error": str(exc)}, status_code=401)
-        if isinstance(exc, FlowQuotaLimitError):
-            return JSONResponse({"ok": False, "error_code": "QUOTA_EXHAUSTED", "error": str(exc)}, status_code=429)
-        if isinstance(exc, DiskSpaceError):
-            return JSONResponse(
-                {
-                    "ok": False,
-                    "error_code": "DISK_SPACE_LOW",
-                    "free_gb": exc.free_gb,
-                    "required_gb": exc.required_gb,
-                    "error": str(exc),
-                },
-                status_code=507,
-            )
-        if isinstance(exc, (ImageHealthError, ModelCapabilityError, ValueError)):
-            return JSONResponse({"ok": False, "error_code": type(exc).__name__.upper(), "error": str(exc)}, status_code=400)
-        return JSONResponse({"ok": False, "error_code": "V3_ERROR", "error": str(exc)}, status_code=400)
 
-    def _mask_v3_overview(raw: dict[str, Any]) -> dict[str, Any]:
-        out = dict(raw)
-        if isinstance(out.get("film"), dict) and isinstance(out["film"].get("settings"), dict):
-            out["film"] = {**out["film"], "settings": _mask_settings(out["film"]["settings"])}
-        out["global_settings"] = _mask_settings(db_inst.get_settings())
-        return out
+    # ------------------------------------------------------------------
+    # MuseStudio / HanhTrinhStudio Reverse-Engineered Handlers & Aliases
+    # ------------------------------------------------------------------
 
-    async def api_v3_models(_request: Request) -> JSONResponse:
-        models_list = [
-            {
-                "model_id": cap.model_id,
-                "display_name": cap.display_name,
-                "media_kind": cap.media_kind,
-                "supported_durations_sec": list(cap.supported_durations_sec),
-                "min_duration_sec": cap.min_duration_sec,
-                "max_duration_sec": cap.max_duration_sec,
-                "max_refs": cap.max_refs,
-                "supports_native_audio": cap.supports_native_audio,
-                "supports_first_last_frame": cap.supports_first_last_frame,
-                "supports_ingredients": cap.supports_ingredients,
-                "supported_aspect_ratios": list(cap.supported_aspect_ratios),
-                "max_first_last_duration_sec": cap.max_first_last_duration_sec,
-            }
-            for cap in MODEL_CAPABILITIES.values()
-        ]
-        return JSONResponse(
-            {
-                "ok": True,
-                "models": models_list,
-                "models_by_id": {m["model_id"]: m for m in models_list},
-                "pipeline_modes": {k: v.to_dict() for k, v in PIPELINE_MODE_CONFIGS.items()},
-                "loudness_presets": dict(LOUDNESS_PRESETS),
-                "stages": [
-                    STAGE_SPECS[s].to_dict()
-                    for s in sorted(STAGE_ORDER.keys(), key=lambda k: int(STAGE_ORDER[k]))
-                    if s in STAGE_SPECS
-                ],
-            }
-        )
 
-    async def api_v3_film_overview(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        try:
-            res = await _maybe_await(film_svc.get_v3_overview(fid))
-            return JSONResponse(_mask_v3_overview(dict(res)))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_pipeline_mode(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        mode = str(body.get("mode") or body.get("pipeline_mode") or "").strip()
-        if not mode:
-            return JSONResponse({"ok": False, "error": "Missing mode/pipeline_mode"}, status_code=400)
-        try:
-            res = await _maybe_await(
-                film_svc.set_pipeline_mode(fid, mode, settings_patch=body.get("settings"))
-            )
-            return JSONResponse(_mask_v3_overview(dict(res)))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_stage_run(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        stage_key = str(request.path_params["stage_key"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(film_svc.run_stage_v3(fid, stage_key, options=body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_pipeline_run(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        try:
-            if body.get("background"):
-                res = await _maybe_await(
-                    film_svc.start_run_v3(
-                        fid,
-                        stage_key=body.get("stage_key"),
-                        resume=bool(body.get("resume", False)),
-                        options=body,
-                    )
-                )
-            else:
-                res = await _maybe_await(
-                    film_svc.run_pipeline_v3(
-                        fid,
-                        from_stage=body.get("from_stage"),
-                        to_stage=body.get("to_stage"),
-                        resume=bool(body.get("resume", False)),
-                        options=body,
-                    )
-                )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_stop(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        try:
-            res = await _maybe_await(film_svc.stop_run(fid))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_concept(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(film_svc.update_concept_v3(fid, body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_concept_lock(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(
-                film_svc.lock_concept_v3(
-                    fid,
-                    actor=str(body.get("actor") or "director"),
-                    reason=str(body.get("reason") or "Director approved and locked story concept"),
-                    version_id=int(body["version_id"]) if body.get("version_id") is not None else None,
-                )
-            )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_get_character_states(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        if db_inst.get_film(fid) is None:
-            return JSONResponse({"ok": False, "error": f"Film #{fid} not found"}, status_code=404)
-        char_id_q = request.query_params.get("character_id")
-        scene_id_q = request.query_params.get("scene_id")
-        shot_id_q = request.query_params.get("shot_id")
-        states = db_inst.list_character_states(
-            fid,
-            character_id=int(char_id_q) if char_id_q else None,
-            scene_id=int(scene_id_q) if scene_id_q else None,
-            shot_id=int(shot_id_q) if shot_id_q else None,
-        )
-        return JSONResponse(
-            {
-                "ok": True,
-                "film_id": fid,
-                "characters": db_inst.list_characters(film_id=fid),
-                "character_states": states,
-            }
-        )
-
-    async def api_v3_film_post_character_state(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        raw_cid = body.pop("character_id", None)
-        if raw_cid is None:
-            return JSONResponse({"ok": False, "error": "Missing character_id"}, status_code=400)
-        try:
-            res = await _maybe_await(film_svc.record_character_state_v3(fid, int(raw_cid), **body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_get_storyboard(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        if db_inst.get_film(fid) is None:
-            return JSONResponse({"ok": False, "error": f"Film #{fid} not found"}, status_code=404)
-        dirty_only = request.query_params.get("dirty_only") in ("1", "true")
-        return JSONResponse(
-            {
-                "ok": True,
-                "film_id": fid,
-                "storyboard_assets": db_inst.list_storyboard_assets(fid, dirty_only=dirty_only),
-                "shots": db_inst.get_shots(fid),
-            }
-        )
-
-    async def api_v3_film_put_storyboard_shot(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        sid = int(request.path_params["shot_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(film_svc.edit_storyboard_shot_v3(fid, sid, body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_get_qc(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        if db_inst.get_film(fid) is None:
-            return JSONResponse({"ok": False, "error": f"Film #{fid} not found"}, status_code=404)
-        reports = db_inst.list_qc_reports(fid)
-        approvals = db_inst.list_approval_records(fid)
-        shots = db_inst.get_shots(fid)
-        eligibility = []
-        for s in shots:
-            elig = can_include_in_master(db_inst, fid, int(s["id"]), allow_missing_report=True)
-            eligibility.append(
-                {
-                    "shot_id": int(s["id"]),
-                    "shot_num": s.get("shot_num"),
-                    "eligible": bool(elig.get("allowed")),
-                    "verdict": elig.get("verdict"),
-                    "reason": str(elig.get("reason") or ""),
-                }
-            )
-        return JSONResponse(
-            {
-                "ok": True,
-                "film_id": fid,
-                "qc_reports": reports,
-                "approval_records": approvals,
-                "shot_eligibility": eligibility,
-                "master_reports": [r for r in reports if str(r.get("stage_name") or "") == "stage_10_final_master"],
-            }
-        )
-
-    async def api_v3_film_post_approval(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        stage_name = str(body.get("stage_name") or body.get("stage") or "").strip()
-        if not stage_name:
-            return JSONResponse({"ok": False, "error": "Missing stage_name"}, status_code=400)
-        try:
-            res = await _maybe_await(
-                film_svc.approve_record_v3(
-                    fid,
-                    stage_name=stage_name,
-                    decision=str(body.get("decision") or "APPROVED"),
-                    actor=str(body.get("actor") or "director"),
-                    reason=str(body.get("reason") or body.get("notes") or ""),
-                    shot_id=int(body["shot_id"]) if body.get("shot_id") is not None else None,
-                    ref_id=int(body["ref_id"]) if body.get("ref_id") is not None else None,
-                    storyboard_id=int(body["storyboard_id"]) if body.get("storyboard_id") is not None else None,
-                    allow_override=bool(body.get("allow_override", False)),
-                    metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
-                )
-            )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_select_take(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        sid = int(request.path_params["shot_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(
-                film_svc.select_shot_take_v3(
-                    fid,
-                    sid,
-                    attempt_id=int(body["attempt_id"]) if body.get("attempt_id") is not None else None,
-                    job_id=int(body["job_id"]) if body.get("job_id") is not None else None,
-                    clip_path=body.get("clip_path"),
-                    actor=str(body.get("actor") or "director"),
-                    reason=str(body.get("reason") or "Selected preferred take"),
-                )
-            )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_validate_master(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        master_arg: Path | None = None
-        srt_arg: Path | None = None
-        if body.get("master_path"):
-            valid_m, code, msg = _validate_media_path(str(body["master_path"]))
-            if valid_m is None:
-                return JSONResponse({"ok": False, "error": msg}, status_code=code)
-            master_arg = valid_m
-        if body.get("srt_path"):
-            valid_s, code, msg = _validate_media_path(str(body["srt_path"]))
-            if valid_s is None:
-                return JSONResponse({"ok": False, "error": msg}, status_code=code)
-            srt_arg = valid_s
-        try:
-            res = await film_svc.validate_master_v3(
-                fid,
-                master_path=master_arg,
-                srt_path=srt_arg,
-                loudness_platform=body.get("loudness_platform"),
-                loudness_target_lufs=float(body["loudness_target_lufs"]) if body.get("loudness_target_lufs") is not None else None,
-            )
-            return JSONResponse(dict(res), status_code=200 if res.get("passed") else 422)
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_film_resume(request: Request) -> JSONResponse:
-        fid = int(request.path_params["film_id"])
-        body = await _read_json(request)
-        try:
-            if body.get("background"):
-                res = await _maybe_await(film_svc.start_run_v3(fid, resume=True, options=body))
-            else:
-                res = await _maybe_await(film_svc.resume_film_v3(fid, options=body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_list_backups(_request: Request) -> JSONResponse:
-        files: list[dict[str, Any]] = []
-        seen: set[Path] = set()
-        for root in _allowed_backup_roots(db_inst):
-            if not root.is_dir():
-                continue
-            for item in sorted(root.iterdir()):
-                if item.is_file() and item.suffix.lower() in _ALLOWED_BACKUP_EXTENSIONS and item.resolve() not in seen:
-                    seen.add(item.resolve())
-                    st = item.stat()
-                    files.append({"name": item.name, "path": str(item.resolve()), "size_bytes": int(st.st_size)})
-        return JSONResponse({"ok": True, "backup_dir": str(_allowed_backup_roots(db_inst)[0]), "backups": files})
-
-    async def api_v3_backup(request: Request) -> JSONResponse:
-        body = await _read_json(request)
-        raw_name = str(body.get("backup_path") or body.get("filename") or body.get("name") or "").strip()
-        if not raw_name:
-            ts = int(asyncio.get_running_loop().time() * 1000)
-            raw_name = f"flow_studio_backup_{ts}.db"
-        dest_path, code, msg = _validate_backup_path(raw_name, db_inst, must_exist=False)
-        if dest_path is None:
-            return JSONResponse({"ok": False, "error": msg}, status_code=code)
-        dest_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            res = await asyncio.to_thread(db_inst.backup_to, dest_path, write_manifest=bool(body.get("write_manifest", True)))
-            return JSONResponse({"ok": True, **res})
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_recovery_restore(request: Request) -> JSONResponse:
-        body = await _read_json(request)
-        raw_path = str(body.get("backup_path") or body.get("filename") or body.get("name") or "").strip()
-        src_path, code, msg = _validate_backup_path(raw_path, db_inst, must_exist=True)
-        if src_path is None:
-            return JSONResponse({"ok": False, "error": msg}, status_code=code)
-
-        integrity_ok, integrity_msg = await asyncio.to_thread(_check_sqlite_integrity, src_path)
-        if not integrity_ok:
-            return JSONResponse(
-                {"ok": False, "error_code": "CORRUPT_BACKUP", "error": f"PRAGMA integrity_check failed: {integrity_msg}"},
-                status_code=400,
-            )
-
-        try:
-            restore_res = await asyncio.to_thread(
-                db_inst.restore_from,
-                src_path,
-                migrate=True,
-                create_safety_backup=bool(body.get("create_safety_backup", True)),
-            )
-            recovery_res = queue_svc.recover_orphaned_jobs()
-            return JSONResponse(
-                {
-                    "ok": True,
-                    "backup_path": str(src_path),
-                    "integrity_check": "ok",
-                    "restore": restore_res,
-                    "recovery": recovery_res,
-                }
-            )
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_recover_orphans(_request: Request) -> JSONResponse:
-        res = queue_svc.recover_orphaned_jobs()
-        return JSONResponse(res)
-
-    async def api_v3_queue_cancel(request: Request) -> JSONResponse:
-        qid = int(request.path_params["qid"])
-        body = await _read_json(request)
-        try:
-            res = await queue_svc.cancel_job(qid, reason=str(body.get("reason") or "Người dùng đã hủy tác vụ."))
-            return JSONResponse(res)
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_queue_resume(request: Request) -> JSONResponse:
-        qid = int(request.path_params["qid"])
-        body = await _read_json(request)
-        try:
-            res = await queue_svc.resume_job(qid, auto_start=bool(body.get("auto_start", False)))
-            return JSONResponse(res)
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_overview(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        try:
-            res = await _maybe_await(series_svc.get_series_v3_overview(sid))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_episode_bible(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        ep_no = int(request.path_params["ep_num"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(series_svc.generate_episode_bible_v3(sid, ep_no, payload=body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_character_states(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        body = await _read_json(request)
-        try:
-            ep_no = int(body.pop("episode_num", 1))
-            char_ref = body.pop("character", None) or body.pop("character_id", None) or body.pop("character_name", "")
-            if not char_ref:
-                return JSONResponse({"ok": False, "error": "Missing character / character_id"}, status_code=400)
-            res = await _maybe_await(series_svc.record_episode_character_state_v3(sid, ep_no, char_ref, **body))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_relationships(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(
-                series_svc.track_relationship_progression_v3(
-                    sid,
-                    episode_num=int(body.get("episode_num") or 1),
-                    char_a=str(body.get("char_a") or ""),
-                    char_b=str(body.get("char_b") or ""),
-                    stage_label=str(body.get("stage_label") or ""),
-                    delta_summary=str(body.get("delta_summary") or ""),
-                    tension_level=int(body.get("tension_level") if body.get("tension_level") is not None else 5),
-                    trust_level=int(body.get("trust_level") if body.get("trust_level") is not None else 5),
-                    notes=str(body.get("notes") or ""),
-                )
-            )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_cliffhangers(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        body = await _read_json(request)
-        try:
-            res = await _maybe_await(
-                series_svc.track_cliffhanger_v3(
-                    sid,
-                    int(body.get("episode_num") or 1),
-                    hook_text=str(body.get("hook_text") or body.get("hook") or ""),
-                    resolution_episode_num=int(body["resolution_episode_num"]) if body.get("resolution_episode_num") is not None else None,
-                    resolved=bool(body.get("resolved", False)),
-                    recap_summary=str(body.get("recap_summary") or ""),
-                    tags=body.get("tags"),
-                )
-            )
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
-
-    async def api_v3_series_validate_continuity(request: Request) -> JSONResponse:
-        sid = int(request.path_params["series_id"])
-        try:
-            res = await _maybe_await(series_svc.validate_cross_episode_continuity_v3(sid))
-            return JSONResponse(dict(res))
-        except Exception as exc:
-            return _v3_err(exc)
+    from .routes import (
+        build_companion_engine_routes,
+        build_ecosystem_studio_routes,
+        build_spatial_memory_routes,
+        build_studio_floor_routes,
+        build_v3_studio_routes,
+        build_v4_cinematography_routes,
+    )
 
     routes = [
         Route("/", endpoint=index_page, methods=["GET"]),
@@ -1619,21 +1524,18 @@ def create_app(
         Route("/api/settings", endpoint=api_put_settings, methods=["PUT"]),
         Route("/api/logs", endpoint=api_get_logs, methods=["GET"]),
         Route("/api/logs/clear", endpoint=api_clear_logs, methods=["POST"]),
-        # System Health & DiskGuard
         Route("/api/system/health", endpoint=api_system_health, methods=["GET"]),
         Route("/api/system/clean-temp", endpoint=api_system_clean_temp, methods=["POST"]),
-        # Chrome DevTools MCP, Google Flow & Multi-Profile Accounts
         Route("/api/flow/status", endpoint=api_flow_status, methods=["GET"]),
         Route("/api/flow/launch-chrome", endpoint=api_flow_launch_chrome, methods=["POST"]),
         Route("/api/flow/connect", endpoint=api_flow_connect, methods=["POST"]),
         Route("/api/flow/inspect", endpoint=api_flow_inspect, methods=["POST"]),
         Route("/api/accounts", endpoint=api_list_accounts, methods=["GET"]),
         Route("/api/accounts", endpoint=api_create_account, methods=["POST"]),
-        Route("/api/accounts/{acc_id:int}", endpoint=api_update_account, methods=["PUT"]),
+        Route("/api/accounts/{acc_id:int}", endpoint=api_update_account, methods=["PUT", "PATCH"]),
         Route("/api/accounts/{acc_id:int}", endpoint=api_delete_account, methods=["DELETE"]),
         Route("/api/accounts/{acc_id:int}/launch", endpoint=api_launch_account_chrome, methods=["POST"]),
         Route("/api/accounts/{acc_id:int}/connect", endpoint=api_connect_account_mcp, methods=["POST"]),
-        # Single Film A-Z & Overnight Bulk Queue
         Route("/api/films", endpoint=api_list_films, methods=["GET"]),
         Route("/api/films", endpoint=api_create_film, methods=["POST"]),
         Route("/api/films/bulk", endpoint=api_bulk_create_films, methods=["POST"]),
@@ -1661,14 +1563,12 @@ def create_app(
         Route("/api/films/{film_id:int}/stop", endpoint=api_stop_film, methods=["POST"]),
         Route("/api/films/{film_id:int}/srt", endpoint=api_film_srt, methods=["GET"]),
         Route("/api/films/{film_id:int}/video", endpoint=api_film_video, methods=["GET"]),
-        # Overnight Queue
         Route("/api/queue", endpoint=api_get_queue, methods=["GET"]),
         Route("/api/queue/enqueue", endpoint=api_enqueue_queue, methods=["POST"]),
         Route("/api/queue/start", endpoint=api_queue_start, methods=["POST"]),
         Route("/api/queue/pause", endpoint=api_queue_pause, methods=["POST"]),
         Route("/api/queue/clear", endpoint=api_queue_clear, methods=["POST"]),
         Route("/api/queue/{qid:int}", endpoint=api_queue_delete, methods=["DELETE"]),
-        # Multi-Episode Series
         Route("/api/series", endpoint=api_list_series, methods=["GET"]),
         Route("/api/series", endpoint=api_create_series, methods=["POST"]),
         Route("/api/series/{series_id:int}", endpoint=api_get_series, methods=["GET"]),
@@ -1676,7 +1576,7 @@ def create_app(
         Route(
             "/api/series/{series_id:int}/settings",
             endpoint=api_update_series_settings,
-            methods=["PUT"],
+            methods=["POST", "PUT"],
         ),
         Route(
             "/api/series/{series_id:int}/characters/{char_id:str}",
@@ -1697,36 +1597,56 @@ def create_app(
         ),
         Route("/api/series/{series_id:int}/run", endpoint=api_run_series, methods=["POST"]),
         Route("/api/series/{series_id:int}/stop", endpoint=api_stop_series, methods=["POST"]),
-        # V3 10-Stage Studio, Preprod, Multimodal QC, Master Validation, Recovery & Continuity API
-        Route("/api/v3/models", endpoint=api_v3_models, methods=["GET"]),
-        Route("/api/v3/films/{film_id:int}/overview", endpoint=api_v3_film_overview, methods=["GET"]),
-        Route("/api/v3/films/{film_id:int}/pipeline-mode", endpoint=api_v3_film_pipeline_mode, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/stage/{stage_key:str}/run", endpoint=api_v3_film_stage_run, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/pipeline/run", endpoint=api_v3_film_pipeline_run, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/stop", endpoint=api_v3_film_stop, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/concept", endpoint=api_v3_film_concept, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/concept/lock", endpoint=api_v3_film_concept_lock, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/character-states", endpoint=api_v3_film_get_character_states, methods=["GET"]),
-        Route("/api/v3/films/{film_id:int}/character-states", endpoint=api_v3_film_post_character_state, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/storyboard", endpoint=api_v3_film_get_storyboard, methods=["GET"]),
-        Route("/api/v3/films/{film_id:int}/storyboard/{shot_id:int}", endpoint=api_v3_film_put_storyboard_shot, methods=["PUT"]),
-        Route("/api/v3/films/{film_id:int}/qc", endpoint=api_v3_film_get_qc, methods=["GET"]),
-        Route("/api/v3/films/{film_id:int}/approvals", endpoint=api_v3_film_post_approval, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/shots/{shot_id:int}/select-take", endpoint=api_v3_film_select_take, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/validate-master", endpoint=api_v3_film_validate_master, methods=["POST"]),
-        Route("/api/v3/films/{film_id:int}/resume", endpoint=api_v3_film_resume, methods=["POST"]),
-        Route("/api/v3/backups", endpoint=api_v3_list_backups, methods=["GET"]),
-        Route("/api/v3/backup", endpoint=api_v3_backup, methods=["POST"]),
-        Route("/api/v3/recovery/restore", endpoint=api_v3_recovery_restore, methods=["POST"]),
-        Route("/api/v3/recovery/recover-orphans", endpoint=api_v3_recover_orphans, methods=["POST"]),
-        Route("/api/v3/queue/{qid:int}/cancel", endpoint=api_v3_queue_cancel, methods=["POST"]),
-        Route("/api/v3/queue/{qid:int}/resume", endpoint=api_v3_queue_resume, methods=["POST"]),
-        Route("/api/v3/series/{series_id:int}/overview", endpoint=api_v3_series_overview, methods=["GET"]),
-        Route("/api/v3/series/{series_id:int}/episodes/{ep_num:int}/bible", endpoint=api_v3_series_episode_bible, methods=["POST"]),
-        Route("/api/v3/series/{series_id:int}/character-states", endpoint=api_v3_series_character_states, methods=["POST"]),
-        Route("/api/v3/series/{series_id:int}/relationships", endpoint=api_v3_series_relationships, methods=["POST"]),
-        Route("/api/v3/series/{series_id:int}/cliffhangers", endpoint=api_v3_series_cliffhangers, methods=["POST"]),
-        Route("/api/v3/series/{series_id:int}/validate-continuity", endpoint=api_v3_series_validate_continuity, methods=["POST"]),
+        Route("/api/proxies", endpoint=api_list_proxies, methods=["GET"]),
+        Route("/api/proxies", endpoint=api_create_proxy, methods=["POST"]),
+        Route("/api/proxies/{id:int}", endpoint=api_update_proxy, methods=["PUT"]),
+        Route("/api/proxies/{id:int}", endpoint=api_delete_proxy, methods=["DELETE"]),
+        Route("/api/proxies/test", endpoint=api_test_proxy, methods=["POST"]),
+        Route("/api/library/items", endpoint=api_list_library_items, methods=["GET"]),
+        Route("/api/library/items/{id:int}", endpoint=api_delete_library_item, methods=["DELETE"]),
+        Route("/api/library/open-folder", endpoint=api_library_open_folder, methods=["POST"]),
+        Route("/api/film", endpoint=api_list_films, methods=["GET"]),
+        Route("/api/film", endpoint=api_create_film, methods=["POST"]),
+        Route("/api/film/bulk", endpoint=api_bulk_create_films, methods=["POST"]),
+        Route("/api/film/{film_id:int}", endpoint=api_get_film, methods=["GET"]),
+        Route("/api/film/{film_id:int}", endpoint=api_delete_film, methods=["DELETE"]),
+        Route("/api/film/{film_id:int}/settings", endpoint=api_update_film_settings, methods=["POST", "PUT"]),
+        Route("/api/film/{film_id:int}/run", endpoint=api_run_film, methods=["POST"]),
+        Route("/api/film/{film_id:int}/stop", endpoint=api_stop_film, methods=["POST"]),
+        Route("/api/film/{film_id:int}/srt", endpoint=api_film_srt, methods=["GET"]),
+        Route("/api/series/{series_id:int}/open", endpoint=api_series_open_episode, methods=["POST"]),
+        *build_v3_studio_routes(
+            db_inst=db_inst,
+            film_svc=film_svc,
+            series_svc=series_svc,
+            queue_svc=queue_svc,
+        ),
+        *build_v4_cinematography_routes(
+            film_svc=film_svc,
+        ),
+        *build_ecosystem_studio_routes(
+            db_inst=db_inst,
+            travel_svc=travel_svc,
+            specialty_svc=specialty_svc,
+            api_update_film_character=api_update_film_character,
+            api_update_film_shot=api_update_film_shot,
+            api_update_series_character=api_update_series_character,
+            api_update_series_episode=api_update_series_episode,
+        ),
+        *build_companion_engine_routes(
+            db_inst=db_inst,
+            proxy_mgr=proxy_mgr,
+            queue_svc=queue_svc,
+            event_hub=event_hub,
+            _open_browsers=_open_browsers,
+            _open_browser_tasks=_open_browser_tasks,
+            _get_engine_state=_get_engine_state,
+            api_connect_account_mcp=api_connect_account_mcp,
+        ),
+        *build_studio_floor_routes(
+            event_hub=event_hub,
+        ),
+        *build_spatial_memory_routes(),
         Mount("/static", app=StaticFiles(directory=str(cfg.WEB_DIR)), name="static"),
     ]
 
@@ -1755,6 +1675,9 @@ def create_app(
     app.state.film_service = film_svc
     app.state.series_service = series_svc
     app.state.queue_service = queue_svc
+    app.state.travel_service = travel_svc
+    app.state.specialty_service = specialty_svc
+    app.state.proxy_manager = proxy_mgr
     app.state.hub = event_hub
     app.state.last_recovery = startup_recovery
     return app

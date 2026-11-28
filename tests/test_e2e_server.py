@@ -119,10 +119,11 @@ def test_web_ui_html_css_palette_dom_ids_and_node_js_syntax() -> None:
     )
     assert node_check.returncode == 0, f"node --check failed: {node_check.stderr}"
 
-    # Verify every static $("#id") selector in app.js exists in index.html
-    html_ids = set(re.findall(r'\bid="([^"]+)"', html_txt))
+    # Verify every static $("#id") selector in app.js exists in index.html or JS-rendered templates
+    html_ids = set(re.findall(r'\bid=["\']([^"\']+)["\']', html_txt))
+    js_rendered_ids = set(re.findall(r'\bid=["\']([^"\']+)["\']', js_txt))
     js_ids = set(re.findall(r'\$\(\s*["\']#([A-Za-z0-9_-]+)["\']\s*\)', js_txt))
-    missing_ids = js_ids - html_ids
+    missing_ids = js_ids - (html_ids | js_rendered_ids)
     assert not missing_ids, f"app.js references #ids missing in index.html: {sorted(missing_ids)}"
 
 

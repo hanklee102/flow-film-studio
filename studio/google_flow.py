@@ -62,6 +62,17 @@ class FlowQuotaLimitError(FlowControllerError):
     """Raised when Google Flow / Gemini quota or rate limit is reached."""
 
 
+class FlowUIPollingTimeoutError(FlowControllerError):
+    """
+    Raised when the UI DOM poll times out without locating a new media tile.
+    Explicitly distinct from a generation rejection: the video may have already
+    finished rendering off-viewport. Callers MUST NOT auto-resubmit the prompt
+    (to prevent duplicate generation & credit waste).
+    """
+    error_category: str = "UI_POLLING_TIMEOUT"
+    safe_to_resubmit: bool = False
+
+
 _AUTH_URL_PATTERNS: tuple[str, ...] = (
     "accounts.google.com",
     "/servicelogin",
@@ -85,6 +96,14 @@ _CAPTCHA_TEXT_PATTERNS: tuple[str, ...] = (
     "lưu lượng truy cập bất thường",
     "i'm not a robot",
     "tôi không phải là người máy",
+)
+
+_UNUSUAL_ACTIVITY_TEXT_PATTERNS: tuple[str, ...] = (
+    "hoạt động bất thường",
+    "unusual activity",
+    "public_error_unusual_activity",
+    "tiện ích trình duyệt sửa đổi trang",
+    "browser extensions that modify",
 )
 
 _LOGIN_GATE_TEXT_PATTERNS: tuple[str, ...] = (
@@ -278,6 +297,8 @@ class GoogleFlowController:
         url: str = "",
         snapshot_text: str = "",
         pages: list[dict[str, Any]] | None = None,
+        *,
+        include_unusual_activity: bool = True,
     ) -> None:
         """Detect Google login walls or CAPTCHA challenges and halt immediately."""
         urls_to_check = [url] if url else []
@@ -301,12 +322,18 @@ class GoogleFlowController:
 
         if snapshot_text:
             low_snap = snapshot_text.lower()
-            for cpat in _CAPTCHA_TEXT_PATTERNS:
+            patterns = (
+                _CAPTCHA_TEXT_PATTERNS + _UNUSUAL_ACTIVITY_TEXT_PATTERNS
+                if include_unusual_activity
+                else _CAPTCHA_TEXT_PATTERNS
+            )
+            for cpat in patterns:
                 if cpat in low_snap:
                     self._auth_required = True
                     msg = (
-                        "Phát hiện cổng xác minh CAPTCHA / chống bot trên trình duyệt. "
-                        "Đã dừng tự động hóa ngay lập tức — vui lòng kiểm tra trực tiếp trên cửa sổ Chrome."
+                        f"Phát hiện cổng xác minh CAPTCHA / chống bot / hoạt động bất thường ({cpat}) trên trình duyệt. "
+                        "Đã dừng tự động hóa ngay lập tức — vui lòng kiểm tra trực tiếp trên cửa sổ Chrome "
+                        "(xóa dữ liệu trang web flow.google.com, tắt tiện ích mở rộng chỉnh sửa trang/VPN và đăng nhập lại)."
                     )
                     self._last_error = msg
                     self.hub.log(msg, level="warning", auth_required=True)
@@ -787,6 +814,7 @@ class GoogleFlowController:
         self,
         account_id: int,
         visible: bool | None = None,
+        start_url: str | None = None,
     ) -> dict[str, Any]:
         """Launch dedicated Chrome profile & remote debugging port for a specific account."""
         acc = self.db.get_account(account_id)
@@ -806,12 +834,13 @@ class GoogleFlowController:
                 f"Đang mở Chrome tài khoản '{acc['name']}' (cổng {port}, offscreen={offscreen})...",
                 level="info",
             )
+            target_url = start_url or MUSE_URL or FLOW_URL
             proc = await asyncio.to_thread(
                 launch_debug_chrome,
                 port,
                 profile_dir,
                 use_visible,
-                FLOW_URL,
+                target_url,
                 proxy_server,
                 offscreen,
             )
@@ -942,7 +971,16 @@ class GoogleFlowController:
         self.check_auth_or_challenge(url=active_url, pages=pages)
 
         snapshot_text = await mcp.take_snapshot()
-        self.check_auth_or_challenge(url=active_url, snapshot_text=snapshot_text, pages=pages)
+        is_project_gallery = (
+            "flow.google.com/project/" in active_url.lower()
+            or "flow.google.com/project/" in snapshot_text.lower()
+        )
+        self.check_auth_or_challenge(
+            url=active_url,
+            snapshot_text=snapshot_text,
+            pages=pages,
+            include_unusual_activity=(not is_project_gallery),
+        )
 
         elements = parse_a11y_snapshot(snapshot_text)
         interactive_roles = {
@@ -1604,12 +1642,12 @@ class GoogleFlowController:
                 pass
 
         cameras = [
-            "gentle pan",
+            "locked-off static",
             "over-the-shoulder drift",
-            "slow push-in",
-            "subtle handheld",
+            "gentle pan",
+            "subtle rack focus",
             "slow pull-back",
-            "static locked-off",
+            "subtle handheld",
         ]
 
         shots: list[dict[str, Any]] = []
@@ -1654,7 +1692,7 @@ class GoogleFlowController:
                     {
                         "beat_type": "climax",
                         "framing": "medium close-up",
-                        "camera": "slow push-in",
+                        "camera": "locked-off static",
                         "characters": chars,
                         "prop_ids": [],
                         "action": f"Cao trào bất ngờ: {char_b} nắm chặt tay, đối mặt {char_a} khi bí mật hé lộ!",
@@ -1864,7 +1902,13 @@ class GoogleFlowController:
         selectors = settings.get("flow_selectors") or DEFAULT_FLOW_SELECTORS
         tab = await self._select_or_open_tab(mcp, "labs.google|flow.google.com", FLOW_URL)
         snap = await mcp.take_snapshot()
-        self.check_auth_or_challenge(url=str(tab.get("url") or ""), snapshot_text=snap)
+        tab_url = str(tab.get("url") or "")
+        is_gallery = "flow.google.com/project/" in tab_url.lower() or "flow.google.com/project/" in snap.lower()
+        self.check_auth_or_challenge(
+            url=tab_url,
+            snapshot_text=snap,
+            include_unusual_activity=(not is_gallery),
+        )
 
         elements = parse_a11y_snapshot(snap)
         # Enter project workspace if currently on Flow landing/project list
@@ -1879,11 +1923,16 @@ class GoogleFlowController:
                 await mcp.click(proj_btns[0]["uid"])
                 await asyncio.sleep(2.0)
                 snap = await mcp.take_snapshot()
-                self.check_auth_or_challenge(snapshot_text=snap)
+                is_gallery2 = "flow.google.com/project/" in tab_url.lower() or "flow.google.com/project/" in snap.lower()
+                self.check_auth_or_challenge(
+                    snapshot_text=snap,
+                    include_unusual_activity=(not is_gallery2),
+                )
                 elements = parse_a11y_snapshot(snap)
 
         # Clear stale attachments / composer text from previous shots before configuring next shot
         await self._reset_flow_composer(mcp, selectors)
+        await self._ensure_flow_agent_mode_off(mcp)
 
         # Switch to Image mode + aspect ratio + x1 output inside Flow settings popover
         settings_btns = find_snapshot_elements(
@@ -1973,6 +2022,7 @@ class GoogleFlowController:
         ref_images: list[Path] | None = None,
         duration_sec: int = 8,
         allow_quota_rotation: bool = True,
+        last_frame: Path | None = None,
     ) -> Path:
         """Generate an 8-second Veo video clip with spoken Vietnamese lip-sync audio."""
         target = Path(out_path)
@@ -2005,6 +2055,7 @@ class GoogleFlowController:
                 settings=settings,
                 mcp_client=(slot.mcp if slot is not None else self._mcp),
                 account=acc,
+                last_frame=last_frame,
             ),
             allow_quota_rotation=allow_quota_rotation,
         )
@@ -2161,6 +2212,7 @@ class GoogleFlowController:
         *,
         mcp_client: McpChromeDevToolsClient | None = None,
         account: dict[str, Any] | None = None,
+        last_frame: Path | None = None,
     ) -> Path:
         if mcp_client is not None:
             mcp = mcp_client
@@ -2171,7 +2223,13 @@ class GoogleFlowController:
         selectors = settings.get("flow_selectors") or DEFAULT_FLOW_SELECTORS
         tab = await self._select_or_open_tab(mcp, "labs.google|flow.google.com", FLOW_URL)
         snap = await mcp.take_snapshot()
-        self.check_auth_or_challenge(url=str(tab.get("url") or ""), snapshot_text=snap)
+        tab_url = str(tab.get("url") or "")
+        is_gallery = "flow.google.com/project/" in tab_url.lower() or "flow.google.com/project/" in snap.lower()
+        self.check_auth_or_challenge(
+            url=tab_url,
+            snapshot_text=snap,
+            include_unusual_activity=(not is_gallery),
+        )
 
         elements = parse_a11y_snapshot(snap)
         composer = find_snapshot_elements(
@@ -2185,22 +2243,37 @@ class GoogleFlowController:
                 await mcp.click(proj_btns[0]["uid"])
                 await asyncio.sleep(2.0)
                 snap = await mcp.take_snapshot()
-                self.check_auth_or_challenge(snapshot_text=snap)
+                is_gallery2 = "flow.google.com/project/" in tab_url.lower() or "flow.google.com/project/" in snap.lower()
+                self.check_auth_or_challenge(
+                    snapshot_text=snap,
+                    include_unusual_activity=(not is_gallery2),
+                )
                 elements = parse_a11y_snapshot(snap)
 
         await self._reset_flow_composer(mcp, selectors)
+        await self._ensure_flow_agent_mode_off(mcp)
 
         has_first = first_frame is not None and Path(first_frame).is_file()
+        has_last = last_frame is not None and Path(last_frame).is_file()
         max_refs = max(1, min(6, int(settings.get("max_ingredients") or 6)))
         valid_refs = [Path(p) for p in (ref_images or []) if p and Path(p).is_file()]
         ref_mode_cfg = str(settings.get("video_ref_mode") or "").strip().lower()
         expected_outputs = max(1, min(4, int(settings.get("outputs_count") or 1)))
         force_upload = bool(settings.get("force_upload", False))
 
+        if last_frame is not None and not has_first:
+            raise FlowControllerError(
+                "Xung đột chế độ khung hình trên Google Flow Web: last_frame yêu cầu phải có first_frame."
+            )
+        if has_last and int(duration_sec or 8) > 10:
+            raise FlowControllerError(
+                f"Google Flow Web Start+End Frames chỉ hỗ trợ tối đa 10 giây (nhận {duration_sec}s)."
+            )
+
         # Strict Flow slot discipline:
         # Frames to Video accepts First/End frames ONLY; Ingredients to Video accepts 1..6 reference assets.
         if ref_mode_cfg == "auto":
-            if has_first and valid_refs:
+            if (has_first or has_last) and valid_refs:
                 raise FlowControllerError(
                     "Xung đột chế độ tham chiếu trên Google Flow Web: không thể đồng thời nạp cả "
                     "first_frame lẫn ref_images ở chế độ 'auto'. Hãy chọn rõ video_ref_mode='frames', "
@@ -2221,16 +2294,36 @@ class GoogleFlowController:
                 target_mode_hint = selectors.get("mode_text_to_video", "Text to Video")
                 uploads = []
                 use_first_frame_slot = False
-        elif ref_mode_cfg == "ingredients" and valid_refs:
-            target_mode_kind = "ingredients"
-            target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video|Thành phần")
-            uploads = valid_refs[:max_refs]
-            use_first_frame_slot = False
-        elif ref_mode_cfg == "frames" and has_first and first_frame is not None:
-            target_mode_kind = "frames"
-            target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
-            uploads = [Path(first_frame)]
-            use_first_frame_slot = True
+        elif ref_mode_cfg == "ingredients":
+            if has_first or has_last:
+                raise FlowControllerError(
+                    "Xung đột chế độ tham chiếu trên Google Flow Web: chế độ 'ingredients' không nhận first_frame/last_frame."
+                )
+            if valid_refs:
+                target_mode_kind = "ingredients"
+                target_mode_hint = selectors.get("mode_ingredients", "Ingredients to Video|Thành phần")
+                uploads = valid_refs[:max_refs]
+                use_first_frame_slot = False
+            else:
+                target_mode_kind = "text"
+                target_mode_hint = selectors.get("mode_text_to_video", "Text to Video")
+                uploads = []
+                use_first_frame_slot = False
+        elif ref_mode_cfg == "frames":
+            if valid_refs:
+                raise FlowControllerError(
+                    "Xung đột chế độ tham chiếu trên Google Flow Web: chế độ 'frames' không nhận ref_images."
+                )
+            if has_first and first_frame is not None:
+                target_mode_kind = "frames"
+                target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
+                uploads = [Path(first_frame)]
+                use_first_frame_slot = True
+            else:
+                target_mode_kind = "text"
+                target_mode_hint = selectors.get("mode_text_to_video", "Text to Video")
+                uploads = []
+                use_first_frame_slot = False
         elif has_first and first_frame is not None:
             target_mode_kind = "frames"
             target_mode_hint = selectors.get("mode_frames", "Frames to Video|Khung hình")
@@ -2247,7 +2340,14 @@ class GoogleFlowController:
             uploads = []
             use_first_frame_slot = False
 
-        # Configure & strictly verify Video + Mode + Aspect Ratio + Model + Resolution + Outputs xN inside popover
+        end_frame_path = (
+            Path(last_frame)
+            if (target_mode_kind == "frames" and has_last and last_frame is not None)
+            else None
+        )
+        use_end_frame_slot = end_frame_path is not None
+
+        # Configure & strictly verify Video + Mode + Aspect Ratio + Model + Resolution + Outputs xN + Duration inside popover
         settings_btns = find_snapshot_elements(
             elements, ("button", "combobox"), selectors.get("settings_button", "Điều kiện kích hoạt cài đặt|Settings")
         )
@@ -2261,6 +2361,7 @@ class GoogleFlowController:
                 target_mode_hint=target_mode_hint,
                 aspect_ratio=aspect_ratio,
                 expected_outputs=expected_outputs,
+                duration_sec=duration_sec,
             )
         else:
             await self._try_switch_flow_mode(mcp, elements, selectors.get("mode_switcher", ""), target_mode_hint)
@@ -2275,8 +2376,19 @@ class GoogleFlowController:
                 first_frame_slot=use_first_frame_slot,
                 force_upload=force_upload,
             )
+        if end_frame_path is not None:
+            await self._upload_refs_to_flow(
+                mcp,
+                [end_frame_path],
+                selectors,
+                first_frame_slot=False,
+                end_frame_slot=True,
+                force_upload=force_upload,
+            )
 
+        await self._ensure_video_gallery_tab(mcp)
         baseline_urls = await self._collect_dom_media_urls(mcp, kind="video")
+        baseline_tiles = await self._snapshot_video_tiles(mcp)
 
         snap = await mcp.take_snapshot()
         elements = parse_a11y_snapshot(snap)
@@ -2311,12 +2423,14 @@ class GoogleFlowController:
             await asyncio.sleep(0.25)
         except Exception:
             pass
+        total_attachments = len(uploads) + (1 if use_end_frame_slot else 0)
         await self._verify_pre_generate_guard(
             mcp,
             kind="video",
-            require_attachment=bool(uploads),
-            min_attachments=len(uploads),
+            require_attachment=bool(total_attachments),
+            min_attachments=total_attachments,
             first_frame_slot=use_first_frame_slot,
+            end_frame_slot=use_end_frame_slot,
             aspect_ratio=aspect_ratio,
             selectors=selectors,
             expected_outputs=expected_outputs,
@@ -2334,6 +2448,7 @@ class GoogleFlowController:
             kind="video",
             baseline_urls=baseline_urls,
             timeout_sec=240.0,
+            baseline_tiles=baseline_tiles,
         )
         out_path.write_bytes(video_bytes)
         return out_path
@@ -2341,6 +2456,59 @@ class GoogleFlowController:
     # ------------------------------------------------------------------
     # Shared Google Flow DOM / Media Helpers
     # ------------------------------------------------------------------
+
+    async def _ensure_flow_agent_mode_off(
+        self,
+        mcp: McpChromeDevToolsClient,
+    ) -> bool:
+        """PRE-RENDER HARD GATE: enforce Google Flow Agent ('Tác nhân Flow') mode is 100% OFF.
+
+        If Agent mode toggle is active (aria-pressed='true' or spark icon),
+        clicks it to turn it off and closes any open agent side panel.
+        Raises FlowControllerError if Agent mode cannot be disabled.
+        """
+        agent_js = """(() => {
+            const agentBtn = document.querySelector(
+                'button[aria-label*="Tác nhân Flow" i], button[aria-label*="Flow Agent" i], button[aria-label*="Tác nhân" i], button.switch:has([class*="spark"])'
+            );
+            if (!agentBtn) return {found: false, ok: true};
+            const isPressed = agentBtn.getAttribute('aria-pressed') === 'true';
+            const isChecked = agentBtn.getAttribute('aria-checked') === 'true' ||
+                agentBtn.classList.contains('mat-mdc-slide-toggle-checked');
+            const iconText = (agentBtn.innerText || '').trim().toLowerCase();
+            const isOn = isPressed || isChecked || (iconText === 'spark' || iconText === 'sparkle');
+            if (isOn) {
+                agentBtn.click();
+                return {found: true, was_on: true, turned_off: true};
+            }
+            return {found: true, was_on: false, ok: true};
+        })()"""
+        try:
+            raw = await mcp.evaluate_script(agent_js)
+            cleaned = self._unwrap_eval_string(raw)
+            if cleaned and cleaned.startswith("{"):
+                st = json.loads(cleaned)
+                if st.get("was_on"):
+                    self.hub.log(
+                        "PRE-RENDER HARD GATE: Phát hiện Flow Agent (Tác nhân Flow) đang BẬT. Đã tự động tắt trước khi tạo.",
+                        level="warning",
+                    )
+                    await asyncio.sleep(0.3)
+                    raw2 = await mcp.evaluate_script(agent_js)
+                    cleaned2 = self._unwrap_eval_string(raw2)
+                    if cleaned2 and cleaned2.startswith("{"):
+                        st2 = json.loads(cleaned2)
+                        if st2.get("was_on"):
+                            raise FlowControllerError(
+                                "PRE-RENDER HARD GATE: Không thể tắt chế độ Tác nhân Flow (Flow Agent)! "
+                                "Đã chặn toàn bộ tiến trình tạo để tuân thủ quy định an toàn tuyệt đối."
+                            )
+            return True
+        except FlowControllerError:
+            raise
+        except Exception as exc:
+            self.hub.log(f"Kiểm tra Agent toggle: {exc}", level="debug")
+            return True
 
     async def _reset_flow_composer(
         self,
@@ -2351,10 +2519,10 @@ class GoogleFlowController:
         clear_dom_js = """() => {
             const box = document.querySelector('.ProseMirror, [role="textbox"][contenteditable="true"], textarea:not(.g-recaptcha-response), [role="textbox"]');
             let removed = 0;
-            // Remove existing Flow ingredient chips cleanly
-            const chips = document.querySelectorAll('flow-ingredient-chip');
+            // Remove existing Flow ingredient chips cleanly (supporting legacy and new Flow UI)
+            const chips = document.querySelectorAll('flow-ingredient-chip, flow-image-ingredient-chip, .reference-ingredient-chip');
             chips.forEach((chip) => {
-                const btn = chip.querySelector('button, .hover-icon-overlay, mat-icon');
+                const btn = chip.querySelector('button, .hover-icon-overlay, mat-icon, button[aria-label*="xóa" i], button[aria-label*="remove" i]');
                 if (btn) { btn.click(); removed++; }
             });
             if (box) {
@@ -2429,9 +2597,9 @@ class GoogleFlowController:
         mcp: McpChromeDevToolsClient,
         fallback_els: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Read live checked radios and selected model text directly from Flow settings popover."""
+        """Read live checked radios, duration, and selected model text directly from Flow settings popover."""
         read_js = """() => {
-            const overlay = document.querySelector('.cdk-overlay-container');
+            const overlay = document.querySelector('.cdk-overlay-container, flow-prompt-box-settings');
             if (!overlay) return JSON.stringify({open: false});
             const radios = Array.from(overlay.querySelectorAll('[role="radio"], [role="tab"]'))
                 .map(el => ({
@@ -2444,10 +2612,14 @@ class GoogleFlowController:
                 return a.includes('chọn nhóm mô hình') || a.includes('model family') || a.includes('select model');
             });
             const modelText = modelBtn ? (modelBtn.innerText || modelBtn.textContent || '').replace(/arrow_drop_down/gi, '').trim() : '';
+            const sliderInput = overlay.querySelector('mat-slider.duration-slider input, input[aria-label*="Độ dài"], input[aria-label*="Duration"]');
+            const sliderVal = sliderInput ? parseInt(sliderInput.value, 10) : null;
+            const durationSec = (sliderVal !== null && !isNaN(sliderVal)) ? sliderVal + 3 : null;
             return JSON.stringify({
                 open: radios.length > 0 || Boolean(modelBtn),
                 radios,
-                modelText
+                modelText,
+                durationSec
             });
         }"""
         try:
@@ -2477,10 +2649,23 @@ class GoogleFlowController:
         model_text = ""
         if model_btns:
             model_text = str(model_btns[0].get("text") or model_btns[0].get("value") or model_btns[0].get("name") or "").strip()
+        slider_els = [
+            el for el in els
+            if str(el.get("role", "")).lower() == "slider" or "độ dài" in str(el.get("name", "")).lower()
+        ]
+        duration_sec = None
+        if slider_els:
+            try:
+                v = slider_els[0].get("value")
+                if v is not None:
+                    duration_sec = int(v) + 3
+            except Exception:
+                pass
         return {
             "open": bool(radios or model_btns),
             "radios": radios,
             "modelText": model_text,
+            "durationSec": duration_sec,
         }
 
     def _evaluate_popover_mismatches(
@@ -2493,8 +2678,9 @@ class GoogleFlowController:
         veo_hints: str,
         res_hint: str,
         expected_outputs: int,
+        expected_duration_sec: int | None = None,
     ) -> dict[str, Any]:
-        """Compare live popover controls against all 5 required video settings."""
+        """Compare live popover controls against all required video settings."""
         radios = state.get("radios") or []
         checked_texts = [str(r.get("text") or "").strip() for r in radios if r.get("checked")]
         all_texts = [str(r.get("text") or "").strip() for r in radios]
@@ -2557,6 +2743,15 @@ class GoogleFlowController:
             if not out_ok:
                 mismatches.append(f"outputs={exp_tag} chưa được chọn (checked={checked_texts})")
 
+        # 7. Duration (Omni 1.2: 3..15s)
+        dur_val = state.get("durationSec")
+        dur_ok = True
+        if expected_duration_sec is not None and 3 <= expected_duration_sec <= 15:
+            if dur_val is not None:
+                dur_ok = dur_val == expected_duration_sec
+                if not dur_ok:
+                    mismatches.append(f"duration={dur_val}s chưa khớp yêu cầu ({expected_duration_sec}s)")
+
         return {
             "open": bool(state.get("open")),
             "video_ok": video_ok,
@@ -2565,6 +2760,8 @@ class GoogleFlowController:
             "model_ok": model_ok,
             "resolution_ok": res_ok,
             "outputs_ok": out_ok,
+            "duration_ok": dur_ok,
+            "duration_sec": dur_val,
             "model_text": model_text,
             "checked": checked_texts,
             "mismatches": mismatches,
@@ -2580,9 +2777,11 @@ class GoogleFlowController:
         target_mode_hint: str,
         aspect_ratio: str,
         expected_outputs: int = 1,
+        duration_sec: int = 8,
         max_attempts: int = 2,
     ) -> dict[str, Any]:
-        """Configure and strictly verify all 5 video settings inside Flow's settings popover."""
+        """Configure and strictly verify all video settings inside Flow's settings popover."""
+        await self._ensure_flow_agent_mode_off(mcp)
         veo_hints = selectors.get("veo_audio_model", "Omni 1.2 Flash|Omni 1.2|Veo 3.1")
         res_hint = str(selectors.get("video_resolution", "360p")).strip()
         exp_out_tag = f"x{expected_outputs}"
@@ -2659,7 +2858,28 @@ class GoogleFlowController:
                     await asyncio.sleep(0.25)
                     cur_els = parse_a11y_snapshot(await mcp.take_snapshot())
 
-                # 7. Verify all 5 settings directly inside open popover
+                # 7. Duration slider (3..15s)
+                if 3 <= int(duration_sec) <= 15:
+                    set_slider_js = f"""() => {{
+                        const input = document.querySelector('mat-slider.duration-slider input, input[aria-label*="Độ dài"], input[aria-label*="Duration"]');
+                        if (!input) return false;
+                        const target = String(Math.max(0, Math.min(12, {int(duration_sec)} - 3)));
+                        if (input.value !== target) {{
+                            const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+                            if (setter) setter.call(input, target);
+                            else input.value = target;
+                            input.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                            input.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                        }}
+                        return true;
+                    }}"""
+                    try:
+                        await mcp.evaluate_script(set_slider_js)
+                        await asyncio.sleep(0.2)
+                    except Exception:
+                        pass
+
+                # 8. Verify all settings directly inside open popover
                 post_state = await self._read_video_popover_state(mcp, fallback_els=cur_els)
                 last_eval = self._evaluate_popover_mismatches(
                     post_state,
@@ -2669,6 +2889,7 @@ class GoogleFlowController:
                     veo_hints=veo_hints,
                     res_hint=res_hint,
                     expected_outputs=expected_outputs,
+                    expected_duration_sec=duration_sec,
                 )
                 if not last_eval["open"] or not last_eval["mismatches"]:
                     break
@@ -2832,7 +3053,26 @@ class GoogleFlowController:
                             await mcp.click(exact_one[0]["uid"])
                             await asyncio.sleep(0.25)
 
-            # Select duration hint (e.g. 8s) if Flow exposes an explicit duration selector
+            # Select duration (3..15s slider in new UI, fallback to option/button)
+            if 3 <= int(duration_sec) <= 15:
+                slider_js = f"""() => {{
+                    const input = document.querySelector('mat-slider.duration-slider input, input[aria-label*="Độ dài"], input[aria-label*="Duration"]');
+                    if (!input) return false;
+                    const target = String(Math.max(0, Math.min(12, {int(duration_sec)} - 3)));
+                    if (input.value !== target) {{
+                        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+                        if (setter) setter.call(input, target);
+                        else input.value = target;
+                        input.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                        input.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    }}
+                    return true;
+                }}"""
+                try:
+                    await mcp.evaluate_script(slider_js)
+                    await asyncio.sleep(0.2)
+                except Exception:
+                    pass
             dur_label = f"{int(duration_sec)}s|{int(duration_sec)} sec"
             dur_opts = find_snapshot_elements(cur_els, ("option", "menuitem", "radio", "button"), dur_label)
             if dur_opts:
@@ -3016,7 +3256,7 @@ class GoogleFlowController:
         for _ in range(30):
             await asyncio.sleep(0.5)
             pick_js = f"""() => {{
-                const opts = Array.from(document.querySelectorAll('[role="option"]'));
+                const opts = Array.from(document.querySelectorAll('[role="option"], .asset-item, button.asset-item'));
                 if (!opts.length) return 'NO_OPTS';
                 const matching = opts.filter(o => (o.innerText || o.getAttribute('aria-label') || '').includes({json.dumps(file_name)}));
                 if (!matching.length) return 'WAITING';
@@ -3036,11 +3276,19 @@ class GoogleFlowController:
                 add_btns = find_snapshot_elements(
                     els,
                     ("button",),
-                    "Thêm vào câu lệnh|Add to prompt|Confirm|Xác nhận",
+                    "Thêm vào câu lệnh|Add to prompt|detail-add-to-prompt-btn|Confirm|Xác nhận",
                 )
                 if add_btns:
                     await mcp.click(add_btns[0]["uid"])
                     await asyncio.sleep(0.8)
+                else:
+                    try:
+                        await mcp.evaluate_script(
+                            "() => { const b = document.querySelector('.detail-add-to-prompt-btn'); if (b) b.click(); }"
+                        )
+                        await asyncio.sleep(0.8)
+                    except Exception:
+                        pass
                 return True
             if state == "NO_OPTS":
                 return False
@@ -3051,22 +3299,24 @@ class GoogleFlowController:
         mcp: McpChromeDevToolsClient,
         *,
         first_frame_slot: bool = False,
+        end_frame_slot: bool = False,
     ) -> int | None:
-        """Count real attached image chips or filled first-frame slot in Flow composer.
+        """Count real attached image chips or filled first/end-frame slot in Flow composer.
 
         Returns None when running against a stub MCP without a live Flow DOM.
         """
         count_js = """() => {
             const composer = document.querySelector('.ProseMirror, [role="textbox"], textarea, [contenteditable="true"]');
             if (!composer) return JSON.stringify({live: false});
-            const chipCount = document.querySelectorAll('flow-ingredient-chip').length;
+            const chipCount = document.querySelectorAll('flow-ingredient-chip, flow-image-ingredient-chip, .reference-ingredient-chip').length;
             const emptyChips = Array.from(document.querySelectorAll('button.empty-chip'))
                 .map(b => (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase());
             const hasEmptyFirst = emptyChips.some(c => c.includes('bắt đầu') || c.includes('first frame') || c.includes('start frame'));
+            const hasEmptyEnd = emptyChips.some(c => c.includes('kết thúc') || c.includes('end frame') || c.includes('last frame'));
             // Real attachment preview imgs (exclude small icons/avatars <= 28px)
             let scope = composer.parentElement;
             for (let i = 0; i < 4 && scope && scope.parentElement; i++) {
-                if (scope.querySelectorAll('flow-ingredient-chip, button.empty-chip, img').length >= 2) break;
+                if (scope.querySelectorAll('flow-ingredient-chip, flow-image-ingredient-chip, .reference-ingredient-chip, button.empty-chip, img').length >= 2) break;
                 scope = scope.parentElement;
             }
             const realImgs = scope
@@ -3075,7 +3325,7 @@ class GoogleFlowController:
                     return (r.width >= 30 || img.naturalWidth >= 48) && !String(img.className || '').toLowerCase().includes('avatar');
                 }).length
                 : 0;
-            return JSON.stringify({live: true, chipCount, hasEmptyFirst, realImgs});
+            return JSON.stringify({live: true, chipCount, hasEmptyFirst, hasEmptyEnd, realImgs});
         }"""
         try:
             raw = await mcp.evaluate_script(count_js)
@@ -3092,6 +3342,10 @@ class GoogleFlowController:
             return None
         chip_count = int(data.get("chipCount") or 0)
         real_imgs = int(data.get("realImgs") or 0)
+        if end_frame_slot:
+            if data.get("hasEmptyEnd"):
+                return 0
+            return max(chip_count, real_imgs, 0)
         if first_frame_slot:
             if data.get("hasEmptyFirst"):
                 return 0
@@ -3106,13 +3360,21 @@ class GoogleFlowController:
         selectors: dict[str, str],
         *,
         first_frame_slot: bool = False,
+        end_frame_slot: bool = False,
         allow_reuse_existing: bool = True,
     ) -> None:
-        """Execute one upload/pick attempt for a single reference or first-frame file."""
+        """Execute one upload/pick attempt for a single reference, first-frame, or end-frame file."""
         upload_hints = selectors.get("file_upload_input", "Bắt đầu|Upload|Add image|First frame")
         snap = await mcp.take_snapshot()
         elements = parse_a11y_snapshot(snap)
-        if first_frame_slot:
+        if end_frame_slot:
+            upload_btns = [
+                el
+                for el in find_snapshot_elements(elements, ("button",), "Kết thúc|End frame|Last frame")
+                if str(el.get("name", "")).strip().lower() not in ("bắt đầu tạo",)
+                and "tạo" not in str(el.get("name", "")).strip().lower()
+            ]
+        elif first_frame_slot:
             start_btns = [
                 el
                 for el in find_snapshot_elements(elements, ("button",), "Bắt đầu|First frame|Start frame")
@@ -3129,6 +3391,11 @@ class GoogleFlowController:
                 upload_hints,
             )
         if not upload_btns:
+            if end_frame_slot:
+                raise FlowControllerError(
+                    f"Không tìm thấy nút 'Kết thúc' trống để tải khung hình cuối ({file_path.name}). "
+                    "Có thể khung hình cũ chưa được xóa hoặc chưa chọn chế độ Khung hình."
+                )
             if first_frame_slot:
                 raise FlowControllerError(
                     f"Không tìm thấy nút 'Bắt đầu' trống để tải khung hình đầu ({file_path.name}). "
@@ -3140,7 +3407,11 @@ class GoogleFlowController:
         target_uid = upload_btns[0]["uid"]
         target_name = str(upload_btns[0].get("name", "")).strip().lower()
 
-        if first_frame_slot or target_name in ("bắt đầu", "thêm thành phần vào ô nhập câu lệnh"):
+        if (
+            first_frame_slot
+            or end_frame_slot
+            or target_name in ("bắt đầu", "kết thúc", "end frame", "last frame", "thêm thành phần vào ô nhập câu lệnh")
+        ):
             try:
                 already_open = [
                     b for b in find_snapshot_elements(
@@ -3252,22 +3523,32 @@ class GoogleFlowController:
         selectors: dict[str, str],
         *,
         first_frame_slot: bool = False,
+        end_frame_slot: bool = False,
         force_upload: bool = False,
     ) -> None:
         """Attach every required image with per-file +1 chip verification and 1x upload retry."""
         for idx, file_path in enumerate(files, start=1):
-            before = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            before = await self._count_composer_attachments(
+                mcp,
+                first_frame_slot=first_frame_slot,
+                end_frame_slot=end_frame_slot,
+            )
             await self._attach_single_ref_attempt(
                 mcp,
                 file_path,
                 selectors,
                 first_frame_slot=first_frame_slot,
+                end_frame_slot=end_frame_slot,
                 allow_reuse_existing=(not force_upload),
             )
             if before is None:
                 continue  # Stub/non-live DOM in unit tests
 
-            after = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            after = await self._count_composer_attachments(
+                mcp,
+                first_frame_slot=first_frame_slot,
+                end_frame_slot=end_frame_slot,
+            )
             if after is not None and after > before:
                 continue
 
@@ -3282,9 +3563,14 @@ class GoogleFlowController:
                 file_path,
                 selectors,
                 first_frame_slot=first_frame_slot,
+                end_frame_slot=end_frame_slot,
                 allow_reuse_existing=False,
             )
-            after_retry = await self._count_composer_attachments(mcp, first_frame_slot=first_frame_slot)
+            after_retry = await self._count_composer_attachments(
+                mcp,
+                first_frame_slot=first_frame_slot,
+                end_frame_slot=end_frame_slot,
+            )
             if after_retry is not None and after_retry <= before:
                 raise FlowControllerError(
                     f"THIẾU ẢNH THAM CHIẾU: Đã thử 2 lần nhưng tệp #{idx} ({file_path.name}) không xuất hiện "
@@ -3304,8 +3590,10 @@ class GoogleFlowController:
         expected_outputs: int = 1,
         target_mode_kind: str = "",
         verified_popover: dict[str, Any] | None = None,
+        end_frame_slot: bool = False,
     ) -> None:
         """HARD PRE-GENERATE GUARD: verify attachments & all 5 locked video settings before spending credits."""
+        await self._ensure_flow_agent_mode_off(mcp)
         if verified_popover and verified_popover.get("open") and verified_popover.get("mismatches"):
             raise FlowControllerError(
                 "PRE-GENERATE GUARD (Popover): Lệch cấu hình video ("
@@ -3317,12 +3605,12 @@ class GoogleFlowController:
             const composer = document.querySelector('[role="textbox"], textarea, [contenteditable="true"]');
             let scope = composer ? composer.parentElement : null;
             for (let i = 0; i < 4 && scope && scope.parentElement; i++) {
-                if (scope.querySelectorAll('flow-ingredient-chip, img, button').length >= 3) break;
+                if (scope.querySelectorAll('flow-ingredient-chip, flow-image-ingredient-chip, .reference-ingredient-chip, img, button').length >= 3) break;
                 scope = scope.parentElement;
             }
             const emptyChips = Array.from(document.querySelectorAll('button.empty-chip'))
                 .map(b => (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase());
-            const ingredientChipCount = document.querySelectorAll('flow-ingredient-chip').length;
+            const ingredientChipCount = document.querySelectorAll('flow-ingredient-chip, flow-image-ingredient-chip, .reference-ingredient-chip').length;
             const composerImgs = scope
                 ? Array.from(scope.querySelectorAll('img')).filter(img => {
                     const r = img.getBoundingClientRect();
@@ -3331,7 +3619,7 @@ class GoogleFlowController:
                 : [];
             const triggerBtn = Array.from(document.querySelectorAll('button')).find(b => {
                 const a = (b.getAttribute('aria-label') || '').toLowerCase();
-                return a.includes('điều kiện kích hoạt cài đặt') || a.includes('settings');
+                return a.includes('điều kiện kích hoạt cài đặt') || a.includes('settings') || b.classList.contains('settings-trigger-button');
             });
             const triggerText = triggerBtn ? (triggerBtn.innerText || triggerBtn.textContent || '').trim() : '';
             return JSON.stringify({
@@ -3368,16 +3656,30 @@ class GoogleFlowController:
 
         if require_attachment:
             expected_min = max(1, int(min_attachments or 1))
-            if first_frame_slot:
-                if any("bắt đầu" in c or "first frame" in c or "start frame" in c for c in empty_chips):
+            if first_frame_slot or end_frame_slot:
+                has_empty_first = any(
+                    "bắt đầu" in c or "first frame" in c or "start frame" in c
+                    for c in empty_chips
+                )
+                has_empty_end = any(
+                    "kết thúc" in c or "end frame" in c or "last frame" in c
+                    for c in empty_chips
+                )
+                if first_frame_slot and has_empty_first:
                     raise FlowControllerError(
                         "PRE-GENERATE GUARD: Khung hình đầu tiên ('Bắt đầu') CHƯA được đính kèm vào ô nhập! "
                         "Đã chặn nút Tạo để không lãng phí credit."
                     )
-                if max(chip_count, img_count) < 1:
+                if end_frame_slot and has_empty_end:
                     raise FlowControllerError(
-                        "PRE-GENERATE GUARD: Không phát hiện ảnh khung hình đầu tiên trong composer! "
+                        "PRE-GENERATE GUARD: Khung hình cuối ('Kết thúc' / End frame) CHƯA được đính kèm vào ô nhập! "
                         "Đã chặn nút Tạo để không lãng phí credit."
+                    )
+                req_frames = max(expected_min, 2 if (first_frame_slot and end_frame_slot) else 1)
+                if max(chip_count, img_count) < req_frames:
+                    raise FlowControllerError(
+                        f"PRE-GENERATE GUARD: Phát hiện {max(chip_count, img_count)}/{req_frames} khung hình "
+                        "trong composer! Đã chặn nút Tạo để không lãng phí credit."
                     )
             else:
                 effective_count = chip_count if (chip_count > 0 or target_mode_kind == "ingredients") else img_count
@@ -3429,34 +3731,37 @@ class GoogleFlowController:
             if not still_enabled:
                 return
 
+    async def _ensure_video_gallery_tab(self, mcp: McpChromeDevToolsClient) -> None:
+        """Select the left-nav 'Video' filter once before baseline capture (not on every poll tick)."""
+        try:
+            switched = self._unwrap_eval_string(
+                await mcp.evaluate_script(
+                    """() => {
+                        const navBtns = Array.from(document.querySelectorAll('nav button, button'));
+                        const vidBtn = navBtns.find(b => {
+                            const t = (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase();
+                            return t === 'video' || t === 'videocam\\nvideo';
+                        });
+                        if (!vidBtn) return 'NO_BTN';
+                        const pressed = vidBtn.getAttribute('aria-pressed') === 'true' || vidBtn.classList.contains('active') || vidBtn.classList.contains('selected');
+                        if (pressed) return 'ALREADY';
+                        vidBtn.click();
+                        return 'SWITCHED';
+                    }"""
+                )
+            ).strip('"')
+            if switched == "SWITCHED":
+                await asyncio.sleep(0.5)
+        except McpError:
+            raise
+        except Exception:
+            pass
+
     async def _collect_dom_media_urls(
         self,
         mcp: McpChromeDevToolsClient,
         kind: str,
     ) -> list[str]:
-        if kind == "video":
-            # Ensure left-nav gallery filter is on 'Video' (not 'Tệp tải lên' / Uploads) so new videos appear
-            try:
-                switched = self._unwrap_eval_string(
-                    await mcp.evaluate_script(
-                        """() => {
-                            const navBtns = Array.from(document.querySelectorAll('nav button, button'));
-                            const vidBtn = navBtns.find(b => {
-                                const t = (b.innerText || b.getAttribute('aria-label') || '').trim().toLowerCase();
-                                return t === 'video' || t === 'videocam\\nvideo';
-                            });
-                            if (!vidBtn) return 'NO_BTN';
-                            const pressed = vidBtn.getAttribute('aria-pressed') === 'true' || vidBtn.classList.contains('active') || vidBtn.classList.contains('selected');
-                            if (pressed) return 'ALREADY';
-                            vidBtn.click();
-                            return 'SWITCHED';
-                        }"""
-                    )
-                ).strip('"')
-                if switched == "SWITCHED":
-                    await asyncio.sleep(0.5)
-            except Exception:
-                pass
         js = (
             """() => {
                 const seen = new Set();
@@ -3467,21 +3772,6 @@ class GoogleFlowController:
                         urls.push(u);
                     }
                 };
-                // Scroll gallery containers to top so newly generated videos at top are mounted
-                try {
-                    window.scrollTo(0, 0);
-                    for (const sc of document.querySelectorAll('cdk-virtual-scroll-viewport, main, [role="main"], [class*="scroll" i], [class*="gallery" i]')) {
-                        if (sc.scrollTop > 0) sc.scrollTop = 0;
-                    }
-                } catch (_) {}
-                // Gently hover/scroll video cards so lazy-loaded <video> populates src
-                for (const card of document.querySelectorAll('video, flow-grid-tile-container, flow-tile-container, [data-tile-id], [class*="tile" i], [class*="card" i]')) {
-                    try {
-                        card.scrollIntoView({ block: 'nearest' });
-                        card.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-                        card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-                    } catch (_) {}
-                }
                 for (const v of document.querySelectorAll('video')) {
                     push(v.currentSrc);
                     push(v.src);
@@ -3492,22 +3782,9 @@ class GoogleFlowController:
                 for (const a of document.querySelectorAll('a[href*="/asb/"], a[download*=".mp4"]')) {
                     push(a.href);
                 }
-                // Flow renders generated videos in gallery tiles as <img alt="Hình thu nhỏ của video đã tạo"> with play_circle
-                for (const tile of document.querySelectorAll('flow-grid-tile-container, flow-tile-container')) {
-                    const txt = (tile.innerText || '').toLowerCase();
-                    const imgs = Array.from(tile.querySelectorAll('img'));
-                    const isVideoTile = txt.includes('play_circle') || imgs.some(i => (i.alt || '').toLowerCase().includes('video'));
-                    if (isVideoTile) {
-                        for (const img of imgs) {
-                            if (img.src) {
-                                if (img.src.includes('/asb/')) {
-                                    push(img.src.split('=')[0] + '=mm,18,15');
-                                }
-                                push(img.src);
-                            }
-                        }
-                    }
-                }
+                // Note: Do NOT push raw <img src> thumbnails into video media URLs (they are JPEG/WebP
+                // and fail MP4 'ftyp' validation, causing 240s false UI_POLLING_TIMEOUT!).
+                // Only collect real <video> / MP4 links here; tile completion is checked passively via _snapshot_video_tiles.
                 return JSON.stringify(urls);
             }"""
             if kind == "video"
@@ -3539,6 +3816,59 @@ class GoogleFlowController:
             raise
         except Exception:
             return []
+
+    async def _snapshot_video_tiles(self, mcp: McpChromeDevToolsClient) -> dict[str, Any]:
+        """Read-only inspection of top Flow Angular video tiles without synthetic hovers or clicks."""
+        js = """() => {
+            const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container, flow-tile-container'));
+            const items = tiles.slice(0, 12).map((t, idx) => {
+                const isVideoTile = Boolean(t.querySelector('flow-video-tile') || t.querySelector('video'));
+                const v = t.querySelector('video');
+                const img = t.querySelector('img');
+                const vSrc = v ? (v.currentSrc || v.src || (v.querySelector('source') && v.querySelector('source').src) || '') : '';
+                const imgSrc = img ? (img.currentSrc || img.src || img.getAttribute('src') || '') : '';
+                const mediaSrc = vSrc || imgSrc || '';
+                const baseMedia = mediaSrc ? mediaSrc.split('=')[0] : '';
+                const hasMoreBtn = Boolean(
+                    t.querySelector('button[aria-label*="Tuỳ chọn khác" i], button[aria-label*="Tùy chọn khác" i], button[aria-label*="More options" i]')
+                );
+                const text = (t.innerText || t.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+                const hasError = Boolean(
+                    t.querySelector('.retry-button, [class*="error" i]')
+                ) || /không thành công|failed|hoạt động bất thường|unusual activity/i.test(text);
+                const hasSpinner = Boolean(
+                    t.querySelector('[role="progressbar"], mat-progress-spinner, mat-spinner, [aria-busy="true"]')
+                );
+                const isPlaceholder = !mediaSrc || mediaSrc.includes('media.html') || mediaSrc.endsWith('.html');
+                let status = 'processing';
+                if (hasError) {
+                    status = 'failed';
+                } else if (isVideoTile && !hasSpinner && (mediaSrc.startsWith('http') || mediaSrc.startsWith('blob:')) && !isPlaceholder) {
+                    status = 'ready';
+                }
+                return { idx, isVideoTile, mediaSrc, baseMedia, hasMoreBtn, text, status };
+            });
+            return JSON.stringify({ total: tiles.length, items });
+        }"""
+        try:
+            raw = await mcp.evaluate_script(js)
+            cleaned = self._unwrap_eval_string(raw)
+            if not cleaned:
+                return {"total": 0, "items": []}
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, str):
+                parsed = json.loads(parsed)
+            if isinstance(parsed, dict):
+                items = parsed.get("items")
+                return {
+                    "total": int(parsed.get("total") or 0),
+                    "items": items if isinstance(items, list) else [],
+                }
+        except McpError:
+            raise
+        except Exception:
+            pass
+        return {"total": 0, "items": []}
 
     @staticmethod
     def _parse_eval_json_list(raw: str) -> list[str]:
@@ -3573,6 +3903,7 @@ class GoogleFlowController:
             const sels = '[role="alert"], [aria-live="assertive"], [data-sonner-toast], .snackbar, .toast, [class*="error" i], [class*="alert" i]';
             const texts = [];
             for (const el of document.querySelectorAll(sels)) {
+                if (el.closest('flow-grid-tile-container, flow-tile-container')) continue;
                 const t = (el.innerText || el.textContent || '').trim();
                 if (t && t.length <= 500) texts.push(t);
             }
@@ -3598,7 +3929,11 @@ class GoogleFlowController:
         except Exception:
             return
 
-        self.check_auth_or_challenge(snapshot_text=snap)
+        is_project_gallery = "flow.google.com/project/" in snap.lower()
+        self.check_auth_or_challenge(
+            snapshot_text=snap,
+            include_unusual_activity=(not is_project_gallery),
+        )
         elements = parse_a11y_snapshot(snap)
         for el in elements:
             role = str(el.get("role", "")).lower()
@@ -3617,22 +3952,90 @@ class GoogleFlowController:
                     err_cls = FlowQuotaLimitError if self._is_quota_or_rate_text(low_c) else FlowControllerError
                     raise err_cls(f"Google Flow từ chối hoặc báo lỗi: {combined[:240]}")
 
+    async def _scroll_grid_to_top(self, mcp: McpChromeDevToolsClient) -> None:
+        """Scroll Google Flow virtualized media grid back to top so newly rendered tiles mount in DOM."""
+        js = (
+            "() => {"
+            "  let scrolled = 0;"
+            "  document.querySelectorAll('*').forEach(el => {"
+            "    if (el.scrollHeight > el.clientHeight + 50 && el.scrollTop > 0) {"
+            "      el.scrollTop = 0; scrolled++;"
+            "    }"
+            "  });"
+            "  if (window.scrollY > 0) { window.scrollTo(0, 0); scrolled++; }"
+            "  return scrolled;"
+            "}"
+        )
+        try:
+            await mcp.evaluate_script(js)
+        except Exception:
+            pass
+
     async def _poll_new_media_bytes(
         self,
         mcp: McpChromeDevToolsClient,
         kind: str,
         baseline_urls: list[str] | set[str],
         timeout_sec: float,
+        *,
+        baseline_tiles: dict[str, Any] | None = None,
     ) -> bytes:
         baseline_set = set(baseline_urls)
+        base_items = list((baseline_tiles or {}).get("items") or [])
+        baseline_total = int((baseline_tiles or {}).get("total") or 0)
+        baseline_tile_keys = {
+            str(it.get("baseMedia") or it.get("mediaSrc") or "")
+            for it in base_items
+            if it.get("baseMedia") or it.get("mediaSrc")
+        }
+        baseline_top_failed_text = (
+            str(base_items[0].get("text") or "")
+            if (base_items and base_items[0].get("status") == "failed")
+            else ""
+        )
         seen_hashes: set[str] | None = getattr(self, "_seen_media_hashes", None)
         if seen_hashes is None:
             seen_hashes = set()
             self._seen_media_hashes = seen_hashes
         deadline = asyncio.get_running_loop().time() + timeout_sec
         first_tick = True
+
+        # Always reset scroll position to top once before polling (fixes --force-upload bottom-scroll bug)
+        await self._scroll_grid_to_top(mcp)
+
+        async def _try_tile_download_and_check_errors() -> bytes | None:
+            if kind != "video":
+                return None
+            tile_state = await self._snapshot_video_tiles(mcp)
+            items = tile_state.get("items") or []
+            total_tiles = int(tile_state.get("total") or 0)
+            if items and items[0].get("status") == "failed":
+                top_txt = str(items[0].get("text") or "")
+                if (total_tiles > baseline_total) or (top_txt and top_txt != baseline_top_failed_text):
+                    self.check_auth_or_challenge(snapshot_text=top_txt)
+                    low_top = top_txt.lower()
+                    err_cls = FlowQuotaLimitError if self._is_quota_or_rate_text(low_top) else FlowControllerError
+                    raise err_cls(f"Google Flow từ chối hoặc báo lỗi: {top_txt[:240]}")
+            for tile in items:
+                if tile.get("isVideoTile") and tile.get("status") == "ready":
+                    tile_key = str(tile.get("baseMedia") or tile.get("mediaSrc") or "")
+                    if tile_key and tile_key not in baseline_tile_keys:
+                        data = await self._download_video_via_flow_tile_menu(
+                            mcp, str(tile.get("mediaSrc") or tile_key)
+                        )
+                        if data and len(data) > 1024 and self._is_valid_media_bytes(data, kind="video"):
+                            if len(data) >= 32768:
+                                digest = hashlib.sha256(data).hexdigest()
+                                if digest in seen_hashes:
+                                    baseline_tile_keys.add(tile_key)
+                                    continue
+                                seen_hashes.add(digest)
+                            self._last_media_url = str(tile.get("mediaSrc") or tile_key)
+                            return data
+            return None
+
         while asyncio.get_running_loop().time() < deadline:
-            await asyncio.sleep((4.0 if kind == "video" else 1.0) if first_tick else 2.5)
+            await asyncio.sleep((3.5 if kind == "video" else 1.0) if first_tick else (8.0 if kind == "video" else 2.5))
             first_tick = False
             await self._check_flow_errors_and_auth(mcp)
 
@@ -3648,10 +4051,30 @@ class GoogleFlowController:
                             baseline_set.add(media_url)
                             continue
                         seen_hashes.add(digest)
+                    self._last_media_url = media_url
                     return data
 
-        raise FlowControllerError(
-            f"Hết thời gian chờ ({int(timeout_sec)}s) kết quả {kind} mới trên Google Flow."
+            tile_data = await _try_tile_download_and_check_errors()
+            if tile_data is not None:
+                return tile_data
+
+        # Final top-of-grid safety sweep before declaring UI_POLLING_TIMEOUT
+        await self._scroll_grid_to_top(mcp)
+        await asyncio.sleep(0.8)
+        final_urls = await self._collect_dom_media_urls(mcp, kind=kind)
+        for media_url in reversed([u for u in final_urls if u not in baseline_set]):
+            data = await self._download_media_from_page(mcp, media_url, kind=kind)
+            if data and len(data) > 1024 and self._is_valid_media_bytes(data, kind=kind):
+                self._last_media_url = media_url
+                return data
+
+        final_tile_data = await _try_tile_download_and_check_errors()
+        if final_tile_data is not None:
+            return final_tile_data
+
+        raise FlowUIPollingTimeoutError(
+            f"[UI_POLLING_TIMEOUT] Hết thời gian chờ ({int(timeout_sec)}s) tìm tile {kind} mới trên Google Flow. "
+            f"KHÔNG tự động gửi lại prompt (video có thể đã render xong ngoài viewport; kiểm tra tab trước khi retry)."
         )
 
     @staticmethod
@@ -3775,17 +4198,27 @@ class GoogleFlowController:
         mcp: McpChromeDevToolsClient,
         media_url: str,
     ) -> bytes | None:
-        """Download a generated Flow video via the tile's 'Tuỳ chọn khác -> Tải xuống -> 360p' menu."""
+        """Download a generated Flow video via the tile's 'Tuỳ chọn khác -> Tải xuống -> 720p/Kích thước gốc' menu."""
         dl_dir = Path.home() / "Downloads"
-        before_files = set(dl_dir.glob("*")) if dl_dir.is_dir() else set()
-        base_id = media_url.split("=", 1)[0]
+        dl_exts = (".mp4", ".webm", ".mov")
+        before_files = (
+            {p for p in dl_dir.iterdir() if p.is_file() and p.suffix.lower() in dl_exts}
+            if dl_dir.is_dir()
+            else set()
+        )
+        base_id = (media_url or "").split("=", 1)[0]
 
-        open_menu_js = f"""() => {{
+        trigger_js = f"""async () => {{
+            const sleep = (ms) => new Promise(r => setTimeout(r, ms));
             const base = {json.dumps(base_id)};
             const tiles = Array.from(document.querySelectorAll('flow-grid-tile-container, flow-tile-container'));
-            let target = tiles.find(t =>
-                Array.from(t.querySelectorAll('img, video')).some(el => (el.src || el.currentSrc || '').startsWith(base))
-            );
+            let target = base
+                ? tiles.find(t => Array.from(t.querySelectorAll('img, video')).some(el => (el.src || el.currentSrc || '').startsWith(base)))
+                : null;
+            if (!target) {{
+                const vts = tiles.filter(t => t.querySelector('flow-video-tile') || t.querySelector('video'));
+                if (vts.length) target = vts[0];
+            }}
             if (!target && tiles.length) target = tiles[0];
             if (!target) return 'NO_TILE';
             target.scrollIntoView({{ block: 'center' }});
@@ -3794,43 +4227,50 @@ class GoogleFlowController:
             );
             if (!moreBtn) return 'NO_MORE_BTN';
             moreBtn.click();
-            return 'OPENED';
+            await sleep(450);
+
+            const btns = Array.from(document.querySelectorAll('.cdk-overlay-container [role="menuitem"], .mat-mdc-menu-panel [role="menuitem"]'));
+            const dl = btns.find(x => (x.innerText || '').includes('Tải xuống') || (x.innerText || '').includes('Download'));
+            if (!dl) return 'NO_DL';
+
+            dl.dispatchEvent(new MouseEvent('mouseenter', {{ bubbles: true }}));
+            dl.click();
+            await sleep(450);
+
+            const subBtns = Array.from(document.querySelectorAll('.cdk-overlay-container [role="menuitem"], .mat-mdc-menu-panel [role="menuitem"]'));
+            const opt = subBtns.find(x => {{
+                const t = (x.innerText || '').toLowerCase();
+                return t.includes('720p') || t.includes('kích thước gốc') || t.includes('kích thước gốc') || t.includes('original') || t.includes('mp4');
+            }});
+            if (!opt) return 'NO_720P_OPTION';
+            opt.click();
+            return 'TRIGGERED';
         }}"""
         try:
-            opened = self._unwrap_eval_string(await mcp.evaluate_script(open_menu_js)).strip('"')
-            if opened != "OPENED":
+            triggered = self._unwrap_eval_string(await mcp.evaluate_script(trigger_js)).strip('"')
+            if triggered != "TRIGGERED":
                 return None
-            await asyncio.sleep(0.45)
-            els = parse_a11y_snapshot(await mcp.take_snapshot())
-            dl_items = find_snapshot_elements(els, ("menuitem", "button"), "Tải xuống|Download")
-            if not dl_items:
-                return None
-            await mcp.click(dl_items[0]["uid"])
-            await asyncio.sleep(0.45)
-            els2 = parse_a11y_snapshot(await mcp.take_snapshot())
-            sub_items = find_snapshot_elements(
-                els2,
-                ("menuitem", "button"),
-                "360p|Kích thước gốc|Kích thước gốc|Original|720p|MP4",
-            )
-            non_gif = [s for s in sub_items if "gif" not in str(s.get("name", "")).lower()]
-            if not non_gif:
-                return None
-            await mcp.click(non_gif[0]["uid"])
 
             for _ in range(60):
                 await asyncio.sleep(0.5)
                 if not dl_dir.is_dir():
                     continue
-                after_files = set(dl_dir.glob("*"))
-                new_files = [
-                    p for p in (after_files - before_files)
+                after_files = {
+                    p for p in dl_dir.iterdir()
                     if p.is_file()
-                    and p.suffix.lower() in (".mp4", ".webm", ".mov")
+                    and p.suffix.lower() in dl_exts
                     and not p.name.endswith((".crdownload", ".tmp"))
-                ]
+                }
+                new_files = list(after_files - before_files)
                 if new_files:
                     newest = max(new_files, key=lambda p: p.stat().st_mtime)
+                    size1 = newest.stat().st_size
+                    await asyncio.sleep(0.25)
+                    if not newest.is_file():
+                        continue
+                    size2 = newest.stat().st_size
+                    if size1 != size2 or size2 <= 1024:
+                        continue
                     data = newest.read_bytes()
                     if self._is_valid_media_bytes(data, kind="video"):
                         try:

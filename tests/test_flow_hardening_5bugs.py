@@ -18,7 +18,7 @@ import pytest
 
 from studio.db import DB
 from studio.events import EventHub
-from studio.google_flow import FlowControllerError, GoogleFlowController
+from studio.google_flow import FlowAuthRequiredError, FlowControllerError, GoogleFlowController
 
 
 EXECUTOR_PATH = Path(
@@ -507,3 +507,229 @@ def test_case5_blocks_mode_mismatch_in_popover_and_preflight_conflicts(tmp_path:
         duration=8,
     )
     assert errs_six_ok == []
+
+
+# ---------------------------------------------------------------------------
+# Case 6: Unusual-Activity Immediate Halt & Passive Tile-Menu Video Polling
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "alert_text",
+    [
+        "Không thành công — Chúng tôi nhận thấy có hoạt động bất thường nào đó. Xin lưu ý rằng các tiện ích trình duyệt sửa đổi trang có thể gây ra vấn đề.",
+        "Something went wrong: unusual activity detected (PUBLIC_ERROR_UNUSUAL_ACTIVITY). Browser extensions that modify the page can cause issues.",
+    ],
+)
+def test_unusual_activity_halts_immediately_with_flow_auth_required_error(
+    tmp_path: Path,
+    alert_text: str,
+) -> None:
+    db = DB(tmp_path / "unusual_halt.db")
+    db.set_settings({"mode": "mcp"})
+    ctrl = GoogleFlowController(db=db, hub=EventHub())
+
+    with pytest.raises(FlowAuthRequiredError) as exc_info:
+        ctrl.check_auth_or_challenge(snapshot_text=alert_text)
+
+    assert "hoạt động bất thường" in str(exc_info.value).lower()
+    assert ctrl._auth_required is True
+
+    # Historical tile text on an existing project gallery snapshot must NOT false-trigger when include_unusual_activity=False
+    ctrl.check_auth_or_challenge(
+        url="https://flow.google.com/project/abc-123",
+        snapshot_text=alert_text,
+        include_unusual_activity=False,
+    )
+    assert ctrl._auth_required is False
+
+
+def test_video_polling_detects_new_flow_video_tile_and_downloads_via_tile_menu_without_hover_spam(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_home = tmp_path / "fake_home"
+    dl_dir = fake_home / "Downloads"
+    dl_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+
+    recorded_sleeps: list[float] = []
+    orig_sleep = asyncio.sleep
+
+    async def _fast_sleep(delay: float, *args: Any, **kwargs: Any) -> Any:
+        recorded_sleeps.append(float(delay))
+        return await orig_sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep", _fast_sleep)
+
+    valid_mp4 = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"V" * 2048
+
+    class _TilePollingMcp:
+        def __init__(self) -> None:
+            self.snapshot_calls = 0
+            self.dom_scripts: list[str] = []
+            self.menu_scripts: list[str] = []
+
+        async def take_snapshot(self) -> str:
+            return 'uid=1_0 RootWebArea "Flow" url="https://flow.google.com/project/tile-test"'
+
+        async def evaluate_script(self, function: str) -> str:
+            if 'role="alert"' in function:
+                return "[]"
+            if "document.querySelectorAll('video')" in function:
+                self.dom_scripts.append(function)
+                return "[]"
+            if "flow-grid-tile-container, flow-tile-container" in function and "isVideoTile" in function:
+                self.snapshot_calls += 1
+                if self.snapshot_calls == 1:
+                    return json.dumps(
+                        {
+                            "total": 2,
+                            "items": [
+                                {
+                                    "idx": 0,
+                                    "isVideoTile": True,
+                                    "mediaSrc": "",
+                                    "baseMedia": "",
+                                    "hasMoreBtn": False,
+                                    "text": "Generating...",
+                                    "status": "processing",
+                                },
+                                {
+                                    "idx": 1,
+                                    "isVideoTile": True,
+                                    "mediaSrc": "https://flow.google.com/asb/old=w512",
+                                    "baseMedia": "https://flow.google.com/asb/old",
+                                    "hasMoreBtn": True,
+                                    "text": "Old",
+                                    "status": "ready",
+                                },
+                            ],
+                        }
+                    )
+                return json.dumps(
+                    {
+                        "total": 2,
+                        "items": [
+                            {
+                                "idx": 0,
+                                "isVideoTile": True,
+                                "mediaSrc": "https://flow.google.com/asb/new123=w512",
+                                "baseMedia": "https://flow.google.com/asb/new123",
+                                "hasMoreBtn": True,
+                                "text": "New Rendered Shot",
+                                "status": "ready",
+                            },
+                            {
+                                "idx": 1,
+                                "isVideoTile": True,
+                                "mediaSrc": "https://flow.google.com/asb/old=w512",
+                                "baseMedia": "https://flow.google.com/asb/old",
+                                "hasMoreBtn": True,
+                                "text": "Old",
+                                "status": "ready",
+                            },
+                        ],
+                    }
+                )
+            if "Tuỳ chọn khác" in function and "Tải xuống" in function:
+                self.menu_scripts.append(function)
+                (dl_dir / "flow_new123.mp4").write_bytes(valid_mp4)
+                return '"TRIGGERED"'
+            return "0"
+
+    db = DB(tmp_path / "tile_poll.db")
+    db.set_settings({"mode": "mcp"})
+    ctrl = GoogleFlowController(db=db, hub=EventHub())
+    sim = _TilePollingMcp()
+
+    baseline_tiles = {
+        "total": 1,
+        "items": [
+            {
+                "idx": 0,
+                "isVideoTile": True,
+                "mediaSrc": "https://flow.google.com/asb/old=w512",
+                "baseMedia": "https://flow.google.com/asb/old",
+                "status": "ready",
+                "text": "Old",
+            }
+        ],
+    }
+
+    async def _run() -> bytes:
+        urls = await ctrl._collect_dom_media_urls(sim, kind="video")  # type: ignore[arg-type]
+        assert urls == []
+        return await ctrl._poll_new_media_bytes(
+            sim,  # type: ignore[arg-type]
+            kind="video",
+            baseline_urls=[],
+            timeout_sec=120.0,
+            baseline_tiles=baseline_tiles,
+        )
+
+    out_bytes = asyncio.run(_run())
+    assert out_bytes == valid_mp4
+    assert not (dl_dir / "flow_new123.mp4").exists()
+    assert sim.dom_scripts
+    assert all("MouseEvent('mouseenter'" not in s for s in sim.dom_scripts)
+    assert all("vidBtn.click()" not in s for s in sim.dom_scripts)
+    assert sim.menu_scripts and sim.menu_scripts[0].lstrip().startswith("async () =>")
+    assert recorded_sleeps[:2] == [3.5, 8.0]
+
+
+def test_video_polling_fails_fast_when_new_top_tile_shows_failed_card(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded_sleeps: list[float] = []
+    orig_sleep = asyncio.sleep
+
+    async def _fast_sleep(delay: float, *args: Any, **kwargs: Any) -> Any:
+        recorded_sleeps.append(float(delay))
+        return await orig_sleep(0)
+
+    monkeypatch.setattr(asyncio, "sleep", _fast_sleep)
+
+    class _FailedTileMcp:
+        async def take_snapshot(self) -> str:
+            return 'uid=1_0 RootWebArea "Flow" url="https://flow.google.com/project/tile-fail"'
+
+        async def evaluate_script(self, function: str) -> str:
+            if 'role="alert"' in function:
+                return "[]"
+            if "isVideoTile" in function:
+                return json.dumps(
+                    {
+                        "total": 2,
+                        "items": [
+                            {
+                                "idx": 0,
+                                "isVideoTile": False,
+                                "mediaSrc": "",
+                                "baseMedia": "",
+                                "hasMoreBtn": False,
+                                "text": "Không thành công — Chúng tôi nhận thấy có hoạt động bất thường nào đó. Xin lưu ý rằng các tiện ích trình duyệt sửa đổi trang có thể gây ra vấn đề.",
+                                "status": "failed",
+                            }
+                        ],
+                    }
+                )
+            return "[]"
+
+    db = DB(tmp_path / "tile_fail.db")
+    db.set_settings({"mode": "mcp"})
+    ctrl = GoogleFlowController(db=db, hub=EventHub())
+
+    async def _run() -> None:
+        with pytest.raises(FlowAuthRequiredError):
+            await ctrl._poll_new_media_bytes(
+                _FailedTileMcp(),  # type: ignore[arg-type]
+                kind="video",
+                baseline_urls=[],
+                timeout_sec=120.0,
+                baseline_tiles={"total": 1, "items": []},
+            )
+
+    asyncio.run(_run())
+    assert recorded_sleeps == [3.5]

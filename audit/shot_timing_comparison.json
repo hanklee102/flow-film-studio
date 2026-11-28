@@ -1,0 +1,281 @@
+[
+  {
+    "shot_id": 1,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 2,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 3,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 4,
+    "planned_sec": 8.0,
+    "actual_sec": 6.0,
+    "diff_sec": -2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 5,
+    "planned_sec": 8.0,
+    "actual_sec": 6.0,
+    "diff_sec": -2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 6,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 7,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 8,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 9,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 10,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 11,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 12,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 13,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 14,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 15,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 16,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 17,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 18,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 19,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 20,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 21,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 22,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 23,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 24,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 25,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 26,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 27,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 28,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 29,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 30,
+    "planned_sec": 8.0,
+    "actual_sec": 10.0,
+    "diff_sec": 2.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  },
+  {
+    "shot_id": 31,
+    "planned_sec": 8.0,
+    "actual_sec": 8.0,
+    "diff_sec": 0.0,
+    "speaker": "UNKNOWN",
+    "word_count": 0,
+    "dialogue": ""
+  }
+]

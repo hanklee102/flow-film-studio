@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <path id="a" d="M-150 -20C-140 -100 -30 -140 60 -115C160 -88 190 -10 150 60C112 130 -10 150 -90 112C-150 82 -160 30 -150 -20Z"/>
+    <g id="hill">
+      <use href="#a" transform="scale(.18) rotate(40)"/>
+      <use href="#a" transform="scale(.32) rotate(32)"/>
+      <use href="#a" transform="scale(.47) rotate(24)"/>
+      <use href="#a" transform="scale(.64) rotate(16)"/>
+      <use href="#a" transform="scale(.82) rotate(8)"/>
+      <use href="#a"/>
+      <use href="#a" transform="scale(1.2) rotate(-6)"/>
+      <use href="#a" transform="scale(1.45) rotate(-12)"/>
+      <use href="#a" transform="scale(1.75) rotate(-18)"/>
+      <use href="#a" transform="scale(2.1) rotate(-24)"/>
+      <use href="#a" transform="scale(2.5) rotate(-30)"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#5ef2c8" stroke-opacity=".24" stroke-width="1.2">
+    <use href="#hill" transform="translate(1230 230)"/>
+    <use href="#hill" transform="translate(300 820) rotate(150) scale(.9)"/>
+    <use href="#hill" transform="translate(760 520) rotate(70) scale(.55)"/>
+  </g>
+  <g stroke="#5ef2c8" stroke-opacity=".07" stroke-width="1">
+    <path d="M0 250H1600M0 500H1600M0 750H1600M400 0V1000M800 0V1000M1200 0V1000"/>
+  </g>
+  <g fill="#5ef2c8" fill-opacity=".38" font-family="Consolas, monospace" font-size="11" letter-spacing="2">
+    <text x="408" y="244">22°49′N</text><text x="808" y="494">104°59′E</text><text x="1208" y="744">1 540 M</text>
+  </g>
+</svg>

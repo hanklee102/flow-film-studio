@@ -689,6 +689,62 @@ _SERIES_SCALAR_COLS: frozenset[str] = frozenset(
     }
 )
 
+_TRAVEL_JSON_PAIRS: tuple[tuple[str, str, Any], ...] = (
+    ("bible_json", "bible", {}),
+    ("scenes_json", "scenes", []),
+    ("settings_json", "settings", {}),
+)
+
+_TRAVEL_SCALAR_COLS: frozenset[str] = frozenset(
+    {
+        "name",
+        "slug",
+        "status",
+        "destination",
+    }
+)
+
+_SPECIALTY_JSON_PAIRS: tuple[tuple[str, str, Any], ...] = (
+    ("script_json", "script", {}),
+    ("settings_json", "settings", {}),
+)
+
+_SPECIALTY_SCALAR_COLS: frozenset[str] = frozenset(
+    {
+        "name",
+        "genre",
+        "status",
+    }
+)
+
+_PROXY_SCALAR_COLS: frozenset[str] = frozenset(
+    {
+        "host",
+        "port",
+        "protocol",
+        "username",
+        "password",
+        "status",
+        "latency_ms",
+        "fail_count",
+        "assigned_account_id",
+    }
+)
+
+_MEDIA_LIB_SCALAR_COLS: frozenset[str] = frozenset(
+    {
+        "project_type",
+        "project_id",
+        "title",
+        "media_type",
+        "file_path",
+        "duration_sec",
+        "resolution",
+        "file_size_bytes",
+        "thumbnail_path",
+    }
+)
+
 
 class DB:
     """Thread-safe SQLite database with WAL mode, versioned migrations, and JSON helpers."""
@@ -699,6 +755,11 @@ class DB:
         self._lock = threading.RLock()
         self._busy_timeout_ms = max(0, int(busy_timeout_ms))
         self._init_schema()
+
+    @property
+    def _conn(self) -> sqlite3.Connection:
+        """Compatibility property for legacy direct connection access."""
+        return self._connect_and_configure()
 
     def _connect_and_configure(self) -> sqlite3.Connection:
         timeout_sec = 30.0 if self._busy_timeout_ms >= 5000 else max(0.05, self._busy_timeout_ms / 1000.0)
@@ -903,6 +964,71 @@ class DB:
 
                     CREATE INDEX IF NOT EXISTS idx_queue_status_prio
                         ON studio_queue(status, priority DESC, id ASC);
+
+                    CREATE TABLE IF NOT EXISTS travel_projects (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT NOT NULL,
+                        slug TEXT NOT NULL DEFAULT '',
+                        status TEXT NOT NULL DEFAULT 'idle',
+                        destination TEXT NOT NULL DEFAULT '',
+                        bible_json TEXT NOT NULL DEFAULT '{}',
+                        scenes_json TEXT NOT NULL DEFAULT '[]',
+                        settings_json TEXT NOT NULL DEFAULT '{}',
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_travel_status
+                        ON travel_projects(status, id DESC);
+
+                    CREATE TABLE IF NOT EXISTS specialty_projects (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT NOT NULL,
+                        genre TEXT NOT NULL DEFAULT 'war',
+                        status TEXT NOT NULL DEFAULT 'idle',
+                        script_json TEXT NOT NULL DEFAULT '{}',
+                        settings_json TEXT NOT NULL DEFAULT '{}',
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_specialty_genre
+                        ON specialty_projects(genre, id DESC);
+
+                    CREATE TABLE IF NOT EXISTS proxies (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        host TEXT NOT NULL,
+                        port INTEGER NOT NULL,
+                        protocol TEXT NOT NULL DEFAULT 'http',
+                        username TEXT NOT NULL DEFAULT '',
+                        password TEXT NOT NULL DEFAULT '',
+                        status TEXT NOT NULL DEFAULT 'active',
+                        latency_ms REAL NOT NULL DEFAULT 0.0,
+                        fail_count INTEGER NOT NULL DEFAULT 0,
+                        assigned_account_id INTEGER,
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_proxies_status
+                        ON proxies(status, latency_ms ASC);
+
+                    CREATE TABLE IF NOT EXISTS media_library (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        project_type TEXT NOT NULL DEFAULT 'film',
+                        project_id INTEGER NOT NULL DEFAULT 0,
+                        title TEXT NOT NULL DEFAULT '',
+                        media_type TEXT NOT NULL DEFAULT 'video',
+                        file_path TEXT NOT NULL DEFAULT '',
+                        duration_sec REAL NOT NULL DEFAULT 0.0,
+                        resolution TEXT NOT NULL DEFAULT '',
+                        file_size_bytes INTEGER NOT NULL DEFAULT 0,
+                        thumbnail_path TEXT NOT NULL DEFAULT '',
+                        created_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_media_proj
+                        ON media_library(project_type, project_id, id DESC);
                     """
                 )
                 acc_cnt_row = conn.execute("SELECT COUNT(*) AS cnt FROM flow_accounts").fetchone()
@@ -919,6 +1045,35 @@ class DB:
                         ("Tài khoản chính #1", now, now),
                     )
                 apply_migrations(conn)
+
+                # Ensure all Muse Studio columns exist on flow_accounts
+                cur_schema = conn.cursor()
+                existing_flow_cols = {
+                    row[1] for row in cur_schema.execute("PRAGMA table_info(flow_accounts)").fetchall()
+                }
+                needed_flow_cols = [
+                    ("email", "TEXT DEFAULT ''"),
+                    ("password", "TEXT DEFAULT ''"),
+                    ("img_threads", "INTEGER DEFAULT 5"),
+                    ("vid_threads", "INTEGER DEFAULT 5"),
+                    ("proxy_id", "INTEGER"),
+                    ("cookie_status", "TEXT DEFAULT 'unknown'"),
+                    ("cookie_count", "INTEGER DEFAULT 0"),
+                    ("cookie_checked_at", "REAL"),
+                    ("viewer_id", "TEXT"),
+                    ("quota_percent", "REAL"),
+                    ("quota_reset", "TEXT"),
+                    ("quota_text", "TEXT"),
+                    ("quota_checked_at", "REAL"),
+                    ("quota_exhausted", "INTEGER DEFAULT 0"),
+                    ("stats_done", "INTEGER DEFAULT 0"),
+                    ("stats_error", "INTEGER DEFAULT 0"),
+                    ("profile_path", "TEXT DEFAULT ''"),
+                    ("cookies_json", "TEXT DEFAULT '[]'"),
+                ]
+                for col_name, col_type in needed_flow_cols:
+                    if col_name not in existing_flow_cols:
+                        cur_schema.execute(f"ALTER TABLE flow_accounts ADD COLUMN {col_name} {col_type}")
 
             self._run_session(True, _apply_init)
 
@@ -967,6 +1122,32 @@ class DB:
 
     def _hydrate_series(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
         return self._hydrate_row(row, _SERIES_JSON_PAIRS)
+
+    def _hydrate_travel_project(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
+        return self._hydrate_row(row, _TRAVEL_JSON_PAIRS)
+
+    def _hydrate_specialty_project(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
+        return self._hydrate_row(row, _SPECIALTY_JSON_PAIRS)
+
+    @staticmethod
+    def _hydrate_proxy(row: sqlite3.Row | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        d = dict(row)
+        d["latency_ms"] = float(d.get("latency_ms") or 0.0)
+        d["fail_count"] = int(d.get("fail_count") or 0)
+        d["port"] = int(d.get("port") or 8080)
+        return d
+
+    @staticmethod
+    def _hydrate_media_item(row: sqlite3.Row | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        d = dict(row)
+        d["duration_sec"] = float(d.get("duration_sec") or 0.0)
+        d["file_size_bytes"] = int(d.get("file_size_bytes") or 0)
+        d["project_id"] = int(d.get("project_id") or 0)
+        return d
 
     @staticmethod
     def _split_updates(
@@ -1450,7 +1631,15 @@ class DB:
                 "UPDATE studio_queue SET status = 'queued', updated_at = ? WHERE status IN ('running', 'waiting_network')",
                 (now,),
             )
-            return int((c1.rowcount or 0) + (c2.rowcount or 0) + (c3.rowcount or 0))
+            c4 = conn.execute(
+                "UPDATE travel_projects SET status = 'stopped', updated_at = ? WHERE status = 'running'",
+                (now,),
+            )
+            c5 = conn.execute(
+                "UPDATE specialty_projects SET status = 'stopped', updated_at = ? WHERE status = 'running'",
+                (now,),
+            )
+            return int((c1.rowcount or 0) + (c2.rowcount or 0) + (c3.rowcount or 0) + (c4.rowcount or 0) + (c5.rowcount or 0))
 
     # ------------------------------------------------------------------
     # Multi-Profile Flow Accounts & 24h Quota Log
@@ -1466,19 +1655,58 @@ class DB:
             prof_dir = Path(cfg_mod.DATA_DIR) / "profiles" / slug
         daily_limit = max(1, int(raw.get("daily_limit") or 150))
         used = max(0, int(used_24h))
+
+        # Full Muse Studio UI fields
+        email = str(raw.get("email") or "")
+        password = str(raw.get("password") or "")
+        note = str(raw.get("notes") or raw.get("note") or "")
+        img_threads = int(raw.get("img_threads") or 5)
+        vid_threads = int(raw.get("vid_threads") or 5)
+        proxy_id = raw.get("proxy_id")
+        cookie_status = str(raw.get("cookie_status") or "unknown")
+        cookie_count = int(raw.get("cookie_count") or 0)
+        cookie_checked_at = raw.get("cookie_checked_at")
+        quota_percent = raw.get("quota_percent")
+        quota_reset = raw.get("quota_reset")
+        quota_text = raw.get("quota_text")
+        quota_checked_at = raw.get("quota_checked_at")
+        quota_exhausted = int(raw.get("quota_exhausted") or 0)
+        stats_done = int(raw.get("stats_done") or used)
+        stats_error = int(raw.get("stats_error") or 0)
+        profile_path = str(raw.get("profile_path") or prof_dir)
+
         return {
             "id": int(raw["id"]),
+            "stt": int(raw.get("stt") or raw["id"]),
             "name": str(raw.get("name") or f"Tài khoản #{raw['id']}"),
+            "email": email,
+            "password": password,
+            "note": note,
             "profile_slug": slug,
             "profile_dir": str(prof_dir),
+            "profile_path": profile_path,
             "debug_port": int(raw.get("debug_port") or 9222),
             "proxy_server": str(raw.get("proxy_server") or ""),
+            "proxy_id": proxy_id,
             "daily_limit": daily_limit,
             "used_24h": used,
             "remaining_24h": max(0, daily_limit - used),
             "enabled": bool(raw.get("enabled", 1)),
             "offscreen": bool(raw.get("offscreen", 0)),
-            "notes": str(raw.get("notes") or ""),
+            "img_threads": img_threads,
+            "vid_threads": vid_threads,
+            "cookie_status": cookie_status,
+            "cookie_count": cookie_count,
+            "cookie_checked_at": cookie_checked_at,
+            "viewer_id": raw.get("viewer_id"),
+            "quota_percent": quota_percent,
+            "quota_reset": quota_reset,
+            "quota_text": quota_text,
+            "quota_checked_at": quota_checked_at,
+            "quota_exhausted": quota_exhausted,
+            "stats_done": stats_done,
+            "stats_error": stats_error,
+            "notes": note,
             "created_at": str(raw.get("created_at") or ""),
             "updated_at": str(raw.get("updated_at") or ""),
         }
@@ -1539,7 +1767,12 @@ class DB:
             daily_limit = 150
         enabled = 1 if bool(src.get("enabled", True)) else 0
         offscreen = 1 if bool(src.get("offscreen", False)) else 0
-        notes = str(src.get("notes") or "").strip()
+        notes = str(src.get("notes") or src.get("note") or "").strip()
+        email = str(src.get("email") or "").strip()
+        password = str(src.get("password") or "").strip()
+        img_threads = int(src.get("img_threads") or 5)
+        vid_threads = int(src.get("vid_threads") or 5)
+        proxy_id = src.get("proxy_id")
 
         with self._session(write=True) as conn:
             self._ensure_default_account_unlocked(conn)
@@ -1575,11 +1808,16 @@ class DB:
                 """
                 INSERT INTO flow_accounts (
                     name, profile_slug, debug_port, proxy_server, daily_limit,
-                    enabled, offscreen, notes, created_at, updated_at
+                    enabled, offscreen, notes, email, password, img_threads,
+                    vid_threads, proxy_id, cookie_status, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?)
                 """,
-                (name, slug, debug_port, proxy_server, daily_limit, enabled, offscreen, notes, now, now),
+                (
+                    name, slug, debug_port, proxy_server, daily_limit,
+                    enabled, offscreen, notes, email, password, img_threads,
+                    vid_threads, proxy_id, now, now
+                ),
             )
             aid = int(cur.lastrowid)
         acc = self.get_account(aid)
@@ -1607,6 +1845,49 @@ class DB:
                 updates["offscreen"] = 1 if bool(fields["offscreen"]) else 0
             if "notes" in fields and fields["notes"] is not None:
                 updates["notes"] = str(fields["notes"]).strip()
+            if "note" in fields and fields["note"] is not None:
+                updates["notes"] = str(fields["note"]).strip()
+            if "email" in fields and fields["email"] is not None:
+                updates["email"] = str(fields["email"]).strip()
+            if "password" in fields and fields["password"] is not None:
+                updates["password"] = str(fields["password"]).strip()
+            if "img_threads" in fields and fields["img_threads"] is not None:
+                try:
+                    updates["img_threads"] = max(0, min(50, int(fields["img_threads"])))
+                except (TypeError, ValueError):
+                    pass
+            if "vid_threads" in fields and fields["vid_threads"] is not None:
+                try:
+                    updates["vid_threads"] = max(0, min(50, int(fields["vid_threads"])))
+                except (TypeError, ValueError):
+                    pass
+            if "proxy_id" in fields:
+                pid = fields["proxy_id"]
+                updates["proxy_id"] = int(pid) if pid not in (None, "") else None
+            if "cookie_status" in fields and fields["cookie_status"] is not None:
+                updates["cookie_status"] = str(fields["cookie_status"]).strip()
+            if "cookie_count" in fields and fields["cookie_count"] is not None:
+                updates["cookie_count"] = max(0, int(fields["cookie_count"]))
+            if "cookie_checked_at" in fields and fields["cookie_checked_at"] is not None:
+                updates["cookie_checked_at"] = float(fields["cookie_checked_at"])
+            if "quota_percent" in fields and fields["quota_percent"] is not None:
+                updates["quota_percent"] = float(fields["quota_percent"])
+            if "quota_reset" in fields:
+                updates["quota_reset"] = str(fields["quota_reset"] or "")
+            if "quota_text" in fields:
+                updates["quota_text"] = str(fields["quota_text"] or "")
+            if "quota_checked_at" in fields and fields["quota_checked_at"] is not None:
+                updates["quota_checked_at"] = float(fields["quota_checked_at"])
+            if "quota_exhausted" in fields and fields["quota_exhausted"] is not None:
+                updates["quota_exhausted"] = 1 if bool(fields["quota_exhausted"]) else 0
+            if "stats_done" in fields and fields["stats_done"] is not None:
+                updates["stats_done"] = max(0, int(fields["stats_done"]))
+            if "stats_error" in fields and fields["stats_error"] is not None:
+                updates["stats_error"] = max(0, int(fields["stats_error"]))
+            if "profile_path" in fields and fields["profile_path"] is not None:
+                updates["profile_path"] = str(fields["profile_path"]).strip()
+            if "cookies_json" in fields and fields["cookies_json"] is not None:
+                updates["cookies_json"] = str(fields["cookies_json"])
 
             if updates:
                 updates["updated_at"] = _utc_now()
@@ -1742,6 +2023,452 @@ class DB:
                 "DELETE FROM studio_queue WHERE status IN ('completed', 'error', 'cancelled')"
             )
             return int(cur.rowcount or 0)
+
+    # ------------------------------------------------------------------
+    # Travel Projects CRUD
+    # ------------------------------------------------------------------
+
+    @retry_on_db_lock()
+    def create_travel_project(
+        self,
+        name: str,
+        destination: str = "",
+        bible: dict[str, Any] | None = None,
+        scenes: list[dict[str, Any]] | None = None,
+        settings: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        clean_name = (name or "").strip() or "Hành trình mới"
+        slug = slugify(clean_name, fallback="travel")
+        now = _utc_now()
+        bible_dict = copy.deepcopy(bible) if isinstance(bible, dict) else {}
+        scenes_list = copy.deepcopy(scenes) if isinstance(scenes, list) else []
+        settings_dict = copy.deepcopy(settings) if isinstance(settings, dict) else {}
+        with self._session(write=True) as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO travel_projects (
+                    name, slug, status, destination,
+                    bible_json, scenes_json, settings_json,
+                    created_at, updated_at
+                )
+                VALUES (?, ?, 'idle', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    clean_name,
+                    slug,
+                    destination.strip(),
+                    json_dumps(bible_dict, {}),
+                    json_dumps(scenes_list, []),
+                    json_dumps(settings_dict, {}),
+                    now,
+                    now,
+                ),
+            )
+            pid = int(cur.lastrowid)
+            row = conn.execute("SELECT * FROM travel_projects WHERE id = ?", (pid,)).fetchone()
+            project = self._hydrate_travel_project(row)
+            assert project is not None
+            return project
+
+    def get_travel_project(self, project_id: int) -> dict[str, Any] | None:
+        with self._session(write=False) as conn:
+            row = conn.execute(
+                "SELECT * FROM travel_projects WHERE id = ?", (int(project_id),)
+            ).fetchone()
+        return self._hydrate_travel_project(row)
+
+    def list_travel_projects(self) -> list[dict[str, Any]]:
+        with self._session(write=False) as conn:
+            rows = conn.execute(
+                "SELECT * FROM travel_projects ORDER BY id DESC"
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = self._hydrate_travel_project(r)
+            if item is not None:
+                out.append(item)
+        return out
+
+    @retry_on_db_lock()
+    def update_travel_project(self, project_id: int, **fields: Any) -> dict[str, Any]:
+        pid = int(project_id)
+        with self._session(write=True) as conn:
+            raw_row = conn.execute(
+                "SELECT * FROM travel_projects WHERE id = ?", (pid,)
+            ).fetchone()
+            if raw_row is None:
+                raise KeyError(f"Travel project {project_id} not found")
+
+            col_updates: dict[str, Any] = {}
+            for k, v in fields.items():
+                if k in ("id", "created_at", "updated_at"):
+                    continue
+                if k in ("bible", "bible_json"):
+                    col_updates["bible_json"] = json_dumps(v, {})
+                elif k in ("scenes", "scenes_json"):
+                    col_updates["scenes_json"] = json_dumps(v, [])
+                elif k in ("settings", "settings_json"):
+                    col_updates["settings_json"] = json_dumps(v, {})
+                elif k in _TRAVEL_SCALAR_COLS:
+                    col_updates[k] = v
+
+            col_updates["updated_at"] = _utc_now()
+            assignments = ", ".join(f"{col} = ?" for col in col_updates)
+            params = list(col_updates.values()) + [pid]
+            conn.execute(f"UPDATE travel_projects SET {assignments} WHERE id = ?", params)
+            row = conn.execute("SELECT * FROM travel_projects WHERE id = ?", (pid,)).fetchone()
+            updated = self._hydrate_travel_project(row)
+            assert updated is not None
+            return updated
+
+    @retry_on_db_lock()
+    def delete_travel_project(self, project_id: int) -> None:
+        pid = int(project_id)
+        with self._session(write=True) as conn:
+            conn.execute("DELETE FROM travel_projects WHERE id = ?", (pid,))
+
+    # ------------------------------------------------------------------
+    # Specialty Projects CRUD (War / Farm / Affiliate)
+    # ------------------------------------------------------------------
+
+    @retry_on_db_lock()
+    def create_specialty_project(
+        self,
+        name: str,
+        genre: str = "war",
+        script: dict[str, Any] | None = None,
+        settings: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        clean_name = (name or "").strip() or f"Dự án {genre}"
+        now = _utc_now()
+        script_dict = copy.deepcopy(script) if isinstance(script, dict) else {}
+        settings_dict = copy.deepcopy(settings) if isinstance(settings, dict) else {}
+        with self._session(write=True) as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO specialty_projects (
+                    name, genre, status,
+                    script_json, settings_json,
+                    created_at, updated_at
+                )
+                VALUES (?, ?, 'idle', ?, ?, ?, ?)
+                """,
+                (
+                    clean_name,
+                    genre.strip().lower(),
+                    json_dumps(script_dict, {}),
+                    json_dumps(settings_dict, {}),
+                    now,
+                    now,
+                ),
+            )
+            pid = int(cur.lastrowid)
+            row = conn.execute("SELECT * FROM specialty_projects WHERE id = ?", (pid,)).fetchone()
+            project = self._hydrate_specialty_project(row)
+            assert project is not None
+            return project
+
+    def get_specialty_project(self, project_id: int) -> dict[str, Any] | None:
+        with self._session(write=False) as conn:
+            row = conn.execute(
+                "SELECT * FROM specialty_projects WHERE id = ?", (int(project_id),)
+            ).fetchone()
+        return self._hydrate_specialty_project(row)
+
+    def list_specialty_projects(self, genre: str | None = None) -> list[dict[str, Any]]:
+        with self._session(write=False) as conn:
+            if genre:
+                rows = conn.execute(
+                    "SELECT * FROM specialty_projects WHERE genre = ? ORDER BY id DESC",
+                    (str(genre).strip().lower(),),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM specialty_projects ORDER BY id DESC"
+                ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = self._hydrate_specialty_project(r)
+            if item is not None:
+                out.append(item)
+        return out
+
+    @retry_on_db_lock()
+    def update_specialty_project(self, project_id: int, **fields: Any) -> dict[str, Any]:
+        pid = int(project_id)
+        with self._session(write=True) as conn:
+            raw_row = conn.execute(
+                "SELECT * FROM specialty_projects WHERE id = ?", (pid,)
+            ).fetchone()
+            if raw_row is None:
+                raise KeyError(f"Specialty project {project_id} not found")
+
+            col_updates: dict[str, Any] = {}
+            for k, v in fields.items():
+                if k in ("id", "created_at", "updated_at"):
+                    continue
+                if k in ("script", "script_json"):
+                    col_updates["script_json"] = json_dumps(v, {})
+                elif k in ("settings", "settings_json"):
+                    col_updates["settings_json"] = json_dumps(v, {})
+                elif k in _SPECIALTY_SCALAR_COLS:
+                    col_updates[k] = v
+
+            col_updates["updated_at"] = _utc_now()
+            assignments = ", ".join(f"{col} = ?" for col in col_updates)
+            params = list(col_updates.values()) + [pid]
+            conn.execute(f"UPDATE specialty_projects SET {assignments} WHERE id = ?", params)
+            row = conn.execute("SELECT * FROM specialty_projects WHERE id = ?", (pid,)).fetchone()
+            updated = self._hydrate_specialty_project(row)
+            assert updated is not None
+            return updated
+
+    @retry_on_db_lock()
+    def delete_specialty_project(self, project_id: int) -> None:
+        pid = int(project_id)
+        with self._session(write=True) as conn:
+            conn.execute("DELETE FROM specialty_projects WHERE id = ?", (pid,))
+
+    # ------------------------------------------------------------------
+    # Proxies CRUD
+    # ------------------------------------------------------------------
+
+    @retry_on_db_lock()
+    def create_proxy(
+        self,
+        host: str,
+        port: int,
+        protocol: str = "http",
+        username: str = "",
+        password: str = "",
+        assigned_account_id: int | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        now = _utc_now()
+        status = kwargs.get("status", "active")
+        with self._session(write=True) as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO proxies (
+                    host, port, protocol, username, password,
+                    status, latency_ms, fail_count, assigned_account_id,
+                    created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, 0.0, 0, ?, ?, ?)
+                """,
+                (
+                    str(host).strip(),
+                    int(port),
+                    str(protocol).strip().lower() or "http",
+                    str(username or "").strip(),
+                    str(password or "").strip(),
+                    status,
+                    int(assigned_account_id) if assigned_account_id is not None else None,
+                    now,
+                    now,
+                ),
+            )
+            proxy_id = int(cur.lastrowid)
+            row = conn.execute("SELECT * FROM proxies WHERE id = ?", (proxy_id,)).fetchone()
+            proxy = self._hydrate_proxy(row)
+            assert proxy is not None
+            return proxy
+
+    def get_proxy(self, proxy_id: int) -> dict[str, Any] | None:
+        with self._session(write=False) as conn:
+            row = conn.execute(
+                "SELECT * FROM proxies WHERE id = ?", (int(proxy_id),)
+            ).fetchone()
+        return self._hydrate_proxy(row)
+
+    def list_proxies(self, status: str | None = None) -> list[dict[str, Any]]:
+        with self._session(write=False) as conn:
+            if status:
+                rows = conn.execute(
+                    "SELECT * FROM proxies WHERE status = ? ORDER BY id DESC",
+                    (str(status).strip(),),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM proxies ORDER BY id DESC"
+                ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            p = self._hydrate_proxy(r)
+            if p is not None:
+                out.append(p)
+        return out
+
+    @retry_on_db_lock()
+    def update_proxy(self, proxy_id: int, **fields: Any) -> dict[str, Any]:
+        pid = int(proxy_id)
+        with self._session(write=True) as conn:
+            raw_row = conn.execute(
+                "SELECT * FROM proxies WHERE id = ?", (pid,)
+            ).fetchone()
+            if raw_row is None:
+                raise KeyError(f"Proxy {proxy_id} not found")
+
+            col_updates: dict[str, Any] = {}
+            for k, v in fields.items():
+                if k in ("id", "created_at", "updated_at"):
+                    continue
+                if k in _PROXY_SCALAR_COLS:
+                    if k == "port":
+                        col_updates[k] = int(v)
+                    elif k == "latency_ms":
+                        col_updates[k] = float(v)
+                    elif k == "fail_count":
+                        col_updates[k] = int(v)
+                    elif k == "assigned_account_id":
+                        col_updates[k] = int(v) if v is not None else None
+                    else:
+                        col_updates[k] = v
+
+            col_updates["updated_at"] = _utc_now()
+            assignments = ", ".join(f"{col} = ?" for col in col_updates)
+            params = list(col_updates.values()) + [pid]
+            conn.execute(f"UPDATE proxies SET {assignments} WHERE id = ?", params)
+            row = conn.execute("SELECT * FROM proxies WHERE id = ?", (pid,)).fetchone()
+            updated = self._hydrate_proxy(row)
+            assert updated is not None
+            return updated
+
+    @retry_on_db_lock()
+    def delete_proxy(self, proxy_id: int) -> None:
+        pid = int(proxy_id)
+        with self._session(write=True) as conn:
+            conn.execute("DELETE FROM proxies WHERE id = ?", (pid,))
+
+    @retry_on_db_lock()
+    def log_proxy_result(self, proxy_id: int, success: bool, latency_ms: float = 0.0) -> dict[str, Any]:
+        pid = int(proxy_id)
+        now = _utc_now()
+        with self._session(write=True) as conn:
+            raw_row = conn.execute(
+                "SELECT * FROM proxies WHERE id = ?", (pid,)
+            ).fetchone()
+            if raw_row is None:
+                raise KeyError(f"Proxy {proxy_id} not found")
+
+            fail_count = int(raw_row["fail_count"] or 0)
+            if success:
+                fail_count = 0
+                status = "active"
+            else:
+                fail_count += 1
+                status = "error" if fail_count >= 3 else str(raw_row["status"] or "active")
+
+            conn.execute(
+                """
+                UPDATE proxies
+                SET latency_ms = ?, fail_count = ?, status = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (float(latency_ms), fail_count, status, now, pid),
+            )
+            row = conn.execute("SELECT * FROM proxies WHERE id = ?", (pid,)).fetchone()
+            updated = self._hydrate_proxy(row)
+            assert updated is not None
+            return updated
+
+    # ------------------------------------------------------------------
+    # Media Library CRUD
+    # ------------------------------------------------------------------
+
+    @retry_on_db_lock()
+    def index_media_item(
+        self,
+        project_type: str,
+        project_id: int,
+        title: str,
+        media_type: str,
+        file_path: str,
+        duration_sec: float = 0.0,
+        resolution: str = "",
+        file_size_bytes: int = 0,
+        thumbnail_path: str = "",
+    ) -> dict[str, Any]:
+        now = _utc_now()
+        resolved_path = str(file_path or "").strip()
+        sz = int(file_size_bytes or 0)
+        if sz <= 0 and resolved_path and Path(resolved_path).is_file():
+            try:
+                sz = Path(resolved_path).stat().st_size
+            except OSError:
+                sz = 0
+
+        with self._session(write=True) as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO media_library (
+                    project_type, project_id, title, media_type,
+                    file_path, duration_sec, resolution, file_size_bytes,
+                    thumbnail_path, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(project_type or "film").strip(),
+                    int(project_id or 0),
+                    str(title or (Path(resolved_path).name if resolved_path else "Untitled")).strip(),
+                    str(media_type or "video").strip().lower(),
+                    resolved_path,
+                    float(duration_sec or 0.0),
+                    str(resolution or "").strip(),
+                    sz,
+                    str(thumbnail_path or "").strip(),
+                    now,
+                ),
+            )
+            item_id = int(cur.lastrowid)
+            row = conn.execute("SELECT * FROM media_library WHERE id = ?", (item_id,)).fetchone()
+            item = self._hydrate_media_item(row)
+            assert item is not None
+            return item
+
+    def get_media_item(self, item_id: int) -> dict[str, Any] | None:
+        with self._session(write=False) as conn:
+            row = conn.execute(
+                "SELECT * FROM media_library WHERE id = ?", (int(item_id),)
+            ).fetchone()
+        return self._hydrate_media_item(row)
+
+    def list_media_library(
+        self,
+        project_type: str | None = None,
+        project_id: int | None = None,
+        media_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if project_type is not None:
+            clauses.append("project_type = ?")
+            params.append(str(project_type).strip())
+        if project_id is not None:
+            clauses.append("project_id = ?")
+            params.append(int(project_id))
+        if media_type is not None:
+            clauses.append("media_type = ?")
+            params.append(str(media_type).strip().lower())
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        query = f"SELECT * FROM media_library {where_sql} ORDER BY id DESC"
+
+        with self._session(write=False) as conn:
+            rows = conn.execute(query, params).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = self._hydrate_media_item(r)
+            if item is not None:
+                out.append(item)
+        return out
+
+    @retry_on_db_lock()
+    def delete_media_item(self, item_id: int) -> None:
+        iid = int(item_id)
+        with self._session(write=True) as conn:
+            conn.execute("DELETE FROM media_library WHERE id = ?", (iid,))
 
     # ------------------------------------------------------------------
     # Safe Online SQLite Backup, Restore & Integrity Verification

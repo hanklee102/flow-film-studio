@@ -32,25 +32,43 @@ VOICE_NUANCE_POOL: list[tuple[str, str]] = [
 ]
 
 CAMERA_MOVES: list[str] = [
-    "slow push-in",
-    "slow pull-back",
-    "gentle pan left",
-    "gentle pan right",
+    "locked-off static",
     "over-the-shoulder drift",
-    "gentle crane up",
     "subtle rack focus",
-    "subtle handheld drift",
+    "gentle pan right",
+    "gentle pan left",
+    "slow pull-back",
+    "subtle lateral slider",
+    "gentle crane up",
+    "slow push-in",
 ]
 
+# P5 Anti-Zoom Guard: NEVER remap locked-off / static cameras into "slow push-in",
+# and never collapse physical tracking into a stationary pan (Katz Ch. 12 & 17).
 _UNSTABLE_CAMERA_REMAPS: dict[str, str] = {
-    "subtle handheld": "slow push-in",
-    "handheld": "slow push-in",
-    "smooth tracking": "gentle pan right",
-    "tracking": "gentle pan right",
-    "static locked-off": "slow push-in",
-    "static": "slow push-in",
-    "locked-off": "slow push-in",
+    "subtle handheld": "subtle handheld drift",
+    "handheld": "subtle handheld drift",
 }
+
+_STATIC_CAMERA_NORMALIZATIONS: dict[str, str] = {
+    "static locked-off": "locked-off static",
+    "static": "locked-off static",
+    "locked-off": "locked-off static",
+    "locked-off static": "locked-off static",
+    "locked off static": "locked-off static",
+    "static tripod": "locked-off static",
+}
+
+
+def _normalize_camera_cue(camera: str) -> str:
+    """Normalize legacy camera cues without ever remapping static shots to push-in."""
+    raw = str(camera or "").strip()
+    key = _canon_key(raw)
+    if key in _STATIC_CAMERA_NORMALIZATIONS:
+        return _STATIC_CAMERA_NORMALIZATIONS[key]
+    if key in _UNSTABLE_CAMERA_REMAPS:
+        return _UNSTABLE_CAMERA_REMAPS[key]
+    return raw
 
 # Vietnamese pronouns commonly used in spoken screenwriting
 VI_PRONOUN_TOKENS: set[str] = {
@@ -1203,10 +1221,19 @@ def framing_for_shot(
     lines = [ln for ln in (shot.get("lines") or []) if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
     beat = _canon_key(shot.get("beat_type") or shot.get("type") or "")
 
-    if shot_index_in_scene == 0 or "establish" in beat or "toàn" in beat:
+    if "establish" in beat or "toàn" in beat or (shot_index_in_scene == 0 and not beat):
         shot_size = "wide establishing shot"
         beat_type = "establishing"
-    elif "insert" in beat or "cận đạo cụ" in beat or "prop" in beat and not lines:
+    elif "three_shot" in beat or "three-shot" in beat or "three shot" in beat:
+        shot_size = "three-shot depth staging"
+        beat_type = "three_shot"
+    elif "full_shot" in beat or "full shot" in beat:
+        shot_size = "full shot"
+        beat_type = "full_shot"
+    elif "two_shot" in beat or "two-shot" in beat or "two shot" in beat:
+        shot_size = "medium two-shot / over-the-shoulder"
+        beat_type = "two_shot"
+    elif "insert" in beat or "cận đạo cụ" in beat or ("prop" in beat and not lines):
         shot_size = "close-up prop insert shot"
         beat_type = "insert"
     elif "pov" in beat or "góc nhìn" in beat or "point of view" in beat:
@@ -1247,8 +1274,17 @@ def framing_for_shot(
         look_direction = "screen-right"
     elif speaker_side == "right":
         look_direction = "screen-left"
+    elif speaker_side == "center":
+        # P5 Katz 3-char triangular eyeline: apex/3rd character looks toward active listener's side,
+        # NEVER collapsing blindly into staring at the camera lens or forced camera_left.
+        if listener_side == "left":
+            look_direction = "screen-left"
+        elif listener_side == "right":
+            look_direction = "screen-right"
+        else:
+            look_direction = "screen-right"
     else:
-        look_direction = "toward camera-center"
+        look_direction = "screen-right"
 
     placement_parts = [f"{ch} on {pos.upper()} of frame" for ch, pos in active_sides.items()]
     axis_note = "; ".join(placement_parts) if placement_parts else "balanced cinematic composition"
@@ -1270,46 +1306,66 @@ def framing_for_shot(
 
 
 def assign_cameras(shots: list[dict[str, Any]], max_consecutive: int = 3) -> list[dict[str, Any]]:
-    """Assign cinematic camera movements while guaranteeing never > max_consecutive identical moves in a row."""
+    """Assign cinematic camera movements while honoring static-first Katz grammar, <=20% push/zoom cap, and streak caps."""
     cap = max(1, int(max_consecutive or 3))
+    raw_list = list(shots or [])
+    total_n = len(raw_list)
+    max_push_allowed = max(1, int(total_n * 0.20)) if total_n >= 5 else (1 if total_n >= 2 else 0)
+    push_used = 0
+    shots_since_push = 99
     result: list[dict[str, Any]] = []
     streak_move = ""
     streak_len = 0
 
     scene_seen: set[int] = set()
+    non_push_pool = [m for m in CAMERA_MOVES if "push-in" not in m and "zoom" not in m]
 
-    for idx, raw_shot in enumerate(shots or []):
+    def _is_push_cue(cue: str) -> bool:
+        low = _canon_key(cue)
+        return ("push-in" in low or "push in" in low or "zoom-in" in low or "zoom in" in low or "dolly-in" in low or "dolly in" in low) and "out" not in low
+
+    for idx, raw_shot in enumerate(raw_list):
         shot = copy.deepcopy(raw_shot or {})
         sc_num = int(shot.get("scene_num") or 1)
         is_scene_opening = sc_num not in scene_seen
         scene_seen.add(sc_num)
 
-        current = str(shot.get("camera") or shot.get("camera_move") or "").strip()
-        if _canon_key(current) in _UNSTABLE_CAMERA_REMAPS:
-            current = _UNSTABLE_CAMERA_REMAPS[_canon_key(current)]
+        current = _normalize_camera_cue(str(shot.get("camera") or shot.get("camera_move") or "").strip())
         if not current:
             beat = _canon_key(shot.get("beat_type") or "")
             if is_scene_opening or "establish" in beat:
-                current = "gentle pan right"
+                current = "locked-off static" if idx % 2 == 0 else "gentle pan right"
             elif "insert" in beat:
                 current = "subtle rack focus"
             elif "reaction" in beat:
-                current = "slow push-in"
+                current = "locked-off static"
             elif "climax" in beat:
-                current = "slow push-in"
+                current = "locked-off static" if idx % 2 == 0 else "subtle rack focus"
             else:
-                current = CAMERA_MOVES[idx % len(CAMERA_MOVES)]
+                current = non_push_pool[idx % len(non_push_pool)]
+
+        # P5.5 F-H2: Enforce Katz Push/Zoom hard cap (<= 20%, 0 back-to-back, cooldown >= 2, never forced on shot 0)
+        if _is_push_cue(current):
+            if (is_scene_opening and total_n >= 2) or shots_since_push < 2 or push_used >= max_push_allowed:
+                alt_non_push = [m for m in non_push_pool if _canon_key(m) != streak_move] or non_push_pool
+                if alt_non_push:
+                    current = alt_non_push[idx % len(alt_non_push)]
 
         norm_cur = _canon_key(current)
         if norm_cur == streak_move and streak_len >= cap:
-            # Pick a distinct contrasting move
-            for candidate in CAMERA_MOVES:
-                if _canon_key(candidate) != streak_move:
-                    # Rotate choice deterministically by index so replacements also vary
-                    alt_pool = [m for m in CAMERA_MOVES if _canon_key(m) != streak_move]
-                    current = alt_pool[idx % len(alt_pool)]
-                    norm_cur = _canon_key(current)
-                    break
+            # Pick a distinct contrasting non-push move first to prevent push-in spam
+            alt_pool = [m for m in non_push_pool if _canon_key(m) != streak_move] or [
+                m for m in CAMERA_MOVES if _canon_key(m) != streak_move
+            ]
+            if alt_pool:
+                current = alt_pool[idx % len(alt_pool)]
+                norm_cur = _canon_key(current)
+
+        if _is_push_cue(current):
+            push_used += 1
+            shots_since_push = 0
+        else:
+            shots_since_push += 1
 
         if norm_cur == streak_move:
             streak_len += 1
@@ -2288,10 +2344,10 @@ Trục 180 độ CỐ ĐỊNH trong cảnh này: {json.dumps(sides, ensure_ascii
 Bảng xưng hô BẮT BUỘC ở Cảnh {sc_no}: {json.dumps(active_rules, ensure_ascii=False)}
 Nhân vật & Giọng: {json.dumps(bible.get('characters', []), ensure_ascii=False)}
 
-QUY TẮC BẮT BUỘC:
-1. Shot đầu tiên của cảnh PHẢI là `wide establishing shot` giới thiệu không gian và vị trí nhân vật đúng bên trái/phải.
-2. Trong cảnh PHẢI có ít nhất 1 `reaction` beat (cận cảnh ánh mắt/biểu cảm lắng nghe) và không quá 5 shot thoại liên tiếp không có nhịp phản ứng/cận đạo cụ (`insert`/`pov`).
-3. Không quá 3 shot liên tiếp dùng cùng 1 chuyển động máy (`camera`).
+QUY TẮC BẮT BUỘC (Chuẩn Steven Katz Shot by Shot + FM-18):
+1. Shot đầu tiên của cảnh có thể là `wide establishing shot`, `full shot` / `medium two-shot` (hoặc `three-shot` dàn cảnh chiều sâu), hoặc cú mở đầu trực giác (`insert` / `reaction`) — giữ đúng vị trí trục 180 độ trái/phải.
+2. Trong cảnh đối thoại đa nhân vật PHẢI phối hợp xen kẽ ≥ 35% khung hình đa nhân vật an toàn FM-18 (`medium over-the-shoulder` che miệng người nghe, `medium two-shot` / `three-shot` người nghe quay lưng 3/4, hoặc Katz Indirection thoại offscreen) kết hợp `reaction` / `insert` / `pov` — KHÔNG nhốt 100% cảnh vào single talking-head.
+3. Chuẩn Static-First (35–45% `locked-off static` + Mobile Staging diễn viên di chuyển trong chiều sâu) và TRẦN CỨNG Push/Zoom: tối đa ≤ 20% shot dùng `slow push-in`, 0 lần push-in liên tiếp (cooldown ≥ 2 shot), không quá 3 shot liên tiếp dùng cùng 1 chuyển động máy (`camera`).
 4. Thoại tiếng Việt tự nhiên, TUYỆT ĐỐI đúng cặp xưng hô, và tuân thủ Ngân sách Thoại (Speech Budget Guard): tổng số từ mỗi shot ≤ 18 từ cho shot 8 giây (`số_từ / 2.5 ≤ thời_lượng - 0.8s`) để tránh bị cắt đuôi thoại trên Omni 1.2.
 5. KỂ CHUYỆN BẰNG HÌNH (Visual Cause & Effect — `Insert ↔ Reaction`): Khi có chi tiết chữ/số quan trọng trên điện thoại, tin nhắn, thông báo, cảnh báo hệ thống hoặc chuyển mốc thời gian, PHẢI khai báo trường `screen_insert` (để hậu kỳ tự dựng cảnh cận màn hình 100% chuẩn chữ tiếng Việt ghép ngay trước phản ứng mặt nhân vật), đồng thời gắn `transition` (`white_flash | glitch_cut | dip_to_black`) ở các bước ngoặt lớn và `sfx_cues` cho tiếng động điện ảnh.
 
@@ -2299,8 +2355,8 @@ Trả về DUY NHẤT 1 JSON object:
 {{
   "shots": [
     {{
-      "beat_type": "establishing | dialogue | reaction | pov | insert | climax",
-      "framing": "wide establishing shot | medium over-the-shoulder | medium close-up | close-up reaction shot | point-of-view (POV) shot | close-up prop insert shot",
+      "beat_type": "establishing | full_shot | two_shot | three_shot | dialogue | reaction | pov | insert | climax",
+      "framing": "wide establishing shot | full shot | medium two-shot / over-the-shoulder | three-shot depth staging | medium close-up | close-up reaction shot | point-of-view (POV) shot | close-up prop insert shot",
       "camera": "{camera_choices}",
       "characters": {json.dumps(list(sides.keys()), ensure_ascii=False)},
       "prop_ids": [],
@@ -2599,12 +2655,39 @@ def build_flow_frame_prompt(
     chars_by_key = {_canon_key(c.get("name")): c for c in (bible.get("characters") or [])}
     chars_by_id = {_canon_key(c.get("id")): c for c in (bible.get("characters") or [])}
 
-    sides: dict[str, str] = shot.get("sides") or (scene or {}).get("sides") or scene_sides([shot], bible.get("characters"))
+    sides: dict[str, str] = dict(shot.get("sides") or (scene or {}).get("sides") or scene_sides([shot], bible.get("characters")))
+    ks = shot.get("katz_staging") if isinstance(shot.get("katz_staging"), dict) else {}
+    vis_v4_raw = shot.get("visible_characters_v4") if isinstance(shot.get("visible_characters_v4"), list) else None
+    if vis_v4_raw is not None:
+        vis_keys: set[str] = set()
+        for vc in vis_v4_raw:
+            vc_k = _canon_key(vc)
+            if vc_k:
+                vis_keys.add(vc_k)
+            c_match = chars_by_key.get(vc_k) or chars_by_id.get(vc_k)
+            if c_match:
+                vis_keys.add(_canon_key(c_match.get("name")))
+                vis_keys.add(_canon_key(c_match.get("id")))
+        sides = {nm: pos for nm, pos in sides.items() if _canon_key(nm) in vis_keys}
+        if not sides and vis_v4_raw:
+            for idx_v, vc in enumerate(vis_v4_raw):
+                c_match = chars_by_key.get(_canon_key(vc)) or chars_by_id.get(_canon_key(vc)) or {}
+                label = str(c_match.get("name") or vc)
+                sides[label] = "left" if idx_v == 0 else ("right" if idx_v == 1 else "center")
+
     char_Placements: list[str] = []
     for cname, pos in sides.items():
         cobj = chars_by_key.get(_canon_key(cname)) or chars_by_id.get(_canon_key(cname)) or {}
-        look_dir = "facing screen-right" if pos == "left" else ("facing screen-left" if pos == "right" else "facing forward")
-        desc = f"{cname} ({cobj.get('appearance', 'consistent face')}, wearing {cobj.get('wardrobe', 'signature outfit')}) positioned on the {pos.upper()} side of frame {look_dir}"
+        if pos == "left":
+            look_dir = "facing screen-right"
+            place_phrase = "positioned on the LEFT third of frame"
+        elif pos == "right":
+            look_dir = "facing screen-left"
+            place_phrase = "positioned on the RIGHT third of frame"
+        else:
+            look_dir = "angled obliquely toward the active scene partner (triangular depth apex, off-lens eyeline)"
+            place_phrase = "positioned in midground depth (Katz A/L triangular apex)"
+        desc = f"{cname} ({cobj.get('appearance', 'consistent face')}, wearing {cobj.get('wardrobe', 'signature outfit')}) {place_phrase} {look_dir}"
         char_Placements.append(desc)
 
     loc_desc = (
@@ -2613,9 +2696,27 @@ def build_flow_frame_prompt(
         or "atmospheric Vietnamese cinematic setting"
     )
     tod = (scene or {}).get("time_of_day") or shot.get("time_of_day") or "cinematic lighting"
-    framing = shot.get("framing") or "medium cinematic shot"
+    shot_size_v4 = str(shot.get("shot_size_v4") or ks.get("shot_size") or "").strip()
+    framing = shot.get("framing") or (shot_size_v4.replace("_", " ") if shot_size_v4 else "medium cinematic shot")
     beat_low = _canon_key(f"{shot.get('beat_type', '')} {framing}")
     action = shot.get("action") or "subtle dramatic tension"
+
+    katz_clause = ""
+    if ks:
+        cue = str(ks.get("prompt_staging_cue") or "").strip()
+        kbits: list[str] = []
+        if ks.get("staging_pattern"):
+            kbits.append(f"Pattern {ks['staging_pattern']}")
+        if ks.get("staging_position") is not None:
+            kbits.append(f"Katz Pos {ks['staging_position']}")
+        if ks.get("mobile_staging"):
+            kbits.append("Mobile Staging (actor depth blocking on locked tripod)")
+        if str(ks.get("mode") or "").lower() == "indirection":
+            kbits.append("Katz Indirection (speaker off-screen; visible listener(s) lips closed)")
+        if cue:
+            kbits.append(cue.rstrip("."))
+        if kbits:
+            katz_clause = f"Katz Staging: {'; '.join(kbits)}."
 
     prop_notes: list[str] = []
     props_by_id = {p.get("id"): p for p in (bible.get("props") or [])}
@@ -2636,17 +2737,101 @@ def build_flow_frame_prompt(
         mouth_rule = "lips completely closed and still, zero mouth movement (opening still before speech)"
         expr_clause = f"Action & expression: {action}; {mouth_rule}."
 
+    geo_affordance = str(shot.get("geometric_affordance") or "").strip()
+    mid_v4 = str(shot.get("movement_id") or "").strip()
+    if not geo_affordance and mid_v4:
+        try:
+            from .cinematography.movement_registry import CAMERA_MOVEMENT_REGISTRY
+
+            if mid_v4 in CAMERA_MOVEMENT_REGISTRY:
+                geo_affordance = CAMERA_MOVEMENT_REGISTRY[mid_v4].geometric_affordance
+        except Exception:
+            geo_affordance = ""
+    geo_clause = f"Start-frame camera-fit geometry: {geo_affordance.rstrip('.')}." if geo_affordance else ""
+
     ordinal_clause = _build_ordinal_binding_clauses(ordinal_refs, use_first_frame=False)
     parts = [
         ordinal_clause,
         f"{style}, {ratio} movie still, {framing}.",
         f"Setting ({tod}): {loc_desc}.",
         blocking_clause,
+        katz_clause,
         expr_clause,
         " ".join(prop_notes),
+        geo_clause,
         "Photorealistic depth of field, stable skin micro-texture, natural five-fingered hands, natural film grain. STRICTLY NO text, NO subtitles, NO signage, NO speech bubbles, NO watermarks.",
     ]
     return " ".join(p for p in parts if p).strip()
+
+
+def _resolve_v4_camera_clause_for_clip(shot: dict[str, Any], duration_sec: float, framing: str) -> str:
+    """Compile or sanitize a V4 natural-language 5-slot camera clause when movement_id or camera_5slot_clause is present."""
+    raw_clause = str(shot.get("camera_5slot_clause") or "").strip()
+    mid = str(shot.get("movement_id") or "").strip()
+    if not raw_clause and mid:
+        try:
+            from .cinematography.movement_registry import CAMERA_MOVEMENT_REGISTRY
+            from .cinematography.prompt_compiler import compile_5slot_camera_clause
+            from .cinematography.shot_planner import (
+                CameraContinuitySpec,
+                CameraMovementInstruction,
+                CinematicShotSpec,
+                GenerationPolicySpec,
+                LensSpec,
+                ShotAudioSpec,
+            )
+
+            if mid in CAMERA_MOVEMENT_REGISTRY:
+                chars = [str(c).strip() for c in (shot.get("characters") or []) if str(c).strip()]
+                ks = shot.get("katz_staging") if isinstance(shot.get("katz_staging"), dict) else {}
+                lines = [ln for ln in (shot.get("lines") or []) if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
+                spk = str(lines[0].get("speaker") or ks.get("active_speaker_id") or "").strip() if lines else str(ks.get("active_speaker_id") or (chars[0] if chars else "")).strip()
+                if isinstance(shot.get("visible_characters_v4"), list):
+                    eff_vis = [str(c).strip() for c in shot["visible_characters_v4"] if str(c).strip()]
+                elif isinstance(ks.get("visible_characters"), list):
+                    eff_vis = [str(c).strip() for c in ks["visible_characters"] if str(c).strip()]
+                else:
+                    eff_vis = chars[:1] if spk else chars
+                eff_sil = [c for c in eff_vis if c.upper() != spk.upper()] if spk else list(eff_vis)
+                is_offscreen = bool(spk and eff_vis and spk.upper() not in {c.upper() for c in eff_vis})
+                focus_t = (eff_vis[0] if is_offscreen else (spk or (eff_vis[0] if eff_vis else "the subject")))
+                dur_f = max(24, int(round(max(1.0, float(duration_sec or 8.0)) * 24)))
+                sz = str(shot.get("shot_size_v4") or ks.get("shot_size") or "medium_close_up")
+                synth = CinematicShotSpec(
+                    shot_id=str(shot.get("shot_id") or f"SH{shot.get('shot_num', 1)}"),
+                    scene_id=f"SC{int(shot.get('scene_num') or 1):02d}",
+                    story_beat=str(shot.get("beat_type") or ""),
+                    emotion=str(shot.get("emotion") or "rising_tension"),
+                    emotion_intensity=0.6,
+                    active_speaker_id=spk or None,
+                    visible_characters=eff_vis,
+                    silent_characters=eff_sil,
+                    dialogue_line_ids=[],
+                    shot_size=sz,
+                    camera_level=str(shot.get("camera_level_v4") or "eye_level"),
+                    camera_movement=CameraMovementInstruction.from_registry(mid, duration_frames=dur_f, start_framing=sz, end_framing=sz),
+                    lens=LensSpec(focus_target=focus_t),
+                    camera_continuity=CameraContinuitySpec(
+                        staging_pattern=str(ks.get("staging_pattern") or ""),
+                        staging_position=ks.get("staging_position"),
+                        mobile_staging=bool(ks.get("mobile_staging", False)),
+                        indirection_mode=str(ks.get("indirection_mode") or ""),
+                    ),
+                    audio=ShotAudioSpec(),
+                    generation_policy=GenerationPolicySpec(),
+                    katz_staging=dict(ks),
+                )
+                raw_clause = compile_5slot_camera_clause(synth, duration_s=float(duration_sec or 8.0), compact=True)
+        except Exception:
+            raw_clause = ""
+
+    if not raw_clause:
+        return ""
+    cleaned = re.sub(r"\[[A-Z0-9_]+\]", "", raw_clause)
+    cleaned = cleaned.replace("->", "to")
+    if mid and "_" in mid:
+        cleaned = re.sub(rf"\b{re.escape(mid)}\b", mid.replace("_", " "), cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
 def build_flow_veo_clip_prompt(
@@ -2657,22 +2842,93 @@ def build_flow_veo_clip_prompt(
     ordinal_refs: list[dict[str, Any]] | None = None,
     use_first_frame: bool = False,
 ) -> str:
-    """Build explicit Google Flow Omni/Veo video prompt with ordinal binding, camera motion, 180-deg gaze lock, voice anchor, and FM-18 lip-sync."""
+    """Build explicit video prompt; uses structured 5-section speaker-isolated template when speaker_ownership is present."""
+    if isinstance(shot.get("speaker_ownership"), dict):
+        from .production_contract import CharacterSpec, DialogueLineSpec
+        from .speaker_isolation import SpeakerOwnershipSpec, build_structured_muse_prompt
+
+        spec = SpeakerOwnershipSpec.from_dict(
+            {"shot_id": str(shot.get("shot_id") or f"shot_{shot.get('shot_num', 1)}"), **shot["speaker_ownership"]}
+        )
+        char_reg: dict[str, CharacterSpec] = {}
+        for idx_c, c in enumerate(bible.get("characters") or []):
+            if not isinstance(c, dict):
+                continue
+            cid = str(c.get("id") or c.get("character_id") or c.get("name") or f"char_{idx_c+1}").strip().lower()
+            char_reg[cid] = CharacterSpec(
+                character_id=cid,
+                display_name=str(c.get("name") or cid),
+                role=str(c.get("role") or ""),
+                voice_profile=str(c.get("voice_brief") or c.get("voice") or ""),
+                reference_asset_path=str(c.get("reference_image") or c.get("ref_path") or ""),
+            )
+        dl_map: dict[str, DialogueLineSpec] = {}
+        for idx_l, ln in enumerate(shot.get("lines") or []):
+            if not isinstance(ln, dict):
+                continue
+            lid = str(ln.get("line_id") or (spec.dialogue_line_ids[idx_l] if idx_l < len(spec.dialogue_line_ids) else f"DL{idx_l+1:03d}"))
+            dl_map[lid] = DialogueLineSpec(
+                line_id=lid,
+                scene_id=str(shot.get("scene_id") or f"scene_{shot.get('scene_num', 1)}"),
+                shot_id=spec.shot_id,
+                speaker_id=str(ln.get("speaker_id") or ln.get("speaker") or spec.active_speaker_id or ""),
+                approved_text=str(ln.get("text") or ""),
+                order_index=idx_l + 1,
+                emotion=str(ln.get("emotion") or shot.get("emotion") or "dramatic"),
+            )
+        v4_structured_cam = _resolve_v4_camera_clause_for_clip(
+            shot, float(shot.get("duration_sec") or 8.0), str(shot.get("framing") or "medium shot")
+        )
+        structured = build_structured_muse_prompt(
+            spec,
+            character_registry=char_reg,
+            dialogue_lines_by_id=dl_map,
+            scene_context={
+                "location": str((scene or {}).get("location_name") or shot.get("location_name") or "film set"),
+                "time_of_day": str((scene or {}).get("time_of_day") or shot.get("time_of_day") or "DAY"),
+                "atmosphere": str(bible.get("visual_style") or "photorealistic 35mm cinema"),
+            },
+            duration_sec=float(shot.get("duration_sec") or 8.0),
+            camera_movement=v4_structured_cam or _normalize_camera_cue(str(shot.get("camera") or "locked-off static tripod")),
+            acting_direction=str(shot.get("action") or ""),
+        )
+        return structured.full_prompt
+
     style = bible.get("visual_style") or "Cinematic realistic 35mm film"
     duration = int(shot.get("duration_sec") or 8)
-    camera = shot.get("camera") or shot.get("camera_move") or "slow push-in"
-    framing = shot.get("framing") or "medium shot"
+    camera = _normalize_camera_cue(shot.get("camera") or shot.get("camera_move") or "locked-off static")
+    ks = shot.get("katz_staging") if isinstance(shot.get("katz_staging"), dict) else {}
+    shot_size_v4 = str(shot.get("shot_size_v4") or ks.get("shot_size") or "").strip()
+    framing = shot.get("framing") or (shot_size_v4.replace("_", " ") if shot_size_v4 else "medium shot")
     action = shot.get("action") or "natural expressive acting"
-    sides: dict[str, str] = shot.get("sides") or (scene or {}).get("sides") or scene_sides([shot], bible.get("characters"))
+    sides: dict[str, str] = dict(shot.get("sides") or (scene or {}).get("sides") or scene_sides([shot], bible.get("characters")))
 
     chars_map: dict[str, dict[str, Any]] = {}
     for c in bible.get("characters") or []:
         chars_map[_canon_key(c.get("name"))] = c
         chars_map[_canon_key(c.get("id"))] = c
 
+    vis_v4_raw = shot.get("visible_characters_v4") if isinstance(shot.get("visible_characters_v4"), list) else None
+    vis_v4_keys: set[str] | None = None
+    if vis_v4_raw is not None:
+        vis_v4_keys = set()
+        for vc in vis_v4_raw:
+            vk = _canon_key(vc)
+            if vk:
+                vis_v4_keys.add(vk)
+            c_m = chars_map.get(vk)
+            if c_m:
+                vis_v4_keys.add(_canon_key(c_m.get("name")))
+                vis_v4_keys.add(_canon_key(c_m.get("id")))
+        sides = {nm: pos for nm, pos in sides.items() if _canon_key(nm) in vis_v4_keys}
+
     lines = [ln for ln in (shot.get("lines") or []) if isinstance(ln, dict) and str(ln.get("text") or "").strip()]
     dialogue_directives: list[str] = []
     speaking_names: list[str] = []
+    is_katz_indirection = (
+        str(ks.get("mode") or "").strip().lower() == "indirection"
+        or str(ks.get("indirection_mode") or "").strip().lower() not in {"", "none"}
+    )
     for ln in lines:
         spk = str(ln.get("speaker") or "").strip()
         lst = str(ln.get("to") or ln.get("listener") or "").strip()
@@ -2681,25 +2937,54 @@ def build_flow_veo_clip_prompt(
             speaking_names.append(spk)
         cobj = chars_map.get(_canon_key(spk)) or {}
         vbrief = cobj.get("voice_brief") or f"{_accent_english(bible.get('accent', 'Nam'))}, mid clear voice"
-        spk_side = sides.get(spk) or next((v for k, v in sides.items() if _canon_key(k) == _canon_key(spk)), "left")
-        lst_side = sides.get(lst) or next((v for k, v in sides.items() if _canon_key(k) == _canon_key(lst)), "right")
-        dir_clause = f"on {spk_side.upper()} looking toward {lst} on {lst_side.upper()}" if lst else f"on {spk_side.upper()}"
-        dialogue_directives.append(
-            f'{spk} ({dir_clause}, Voice Anchor: {vbrief}) speaks in Vietnamese with accurate lip-sync finishing cleanly within {duration}s: "{txt}"'
-        )
+        spk_offscreen = is_katz_indirection or (vis_v4_keys is not None and bool(spk) and _canon_key(spk) not in vis_v4_keys)
+        if spk_offscreen:
+            dialogue_directives.append(
+                f'{spk} (OFFSCREEN VOICE ONLY — NOT visible in frame, Voice Anchor: {vbrief}) speaks off-camera within {duration}s: "{txt}"'
+            )
+        else:
+            spk_side = sides.get(spk) or next((v for k, v in sides.items() if _canon_key(k) == _canon_key(spk)), "left")
+            lst_side = sides.get(lst) or next((v for k, v in sides.items() if _canon_key(k) == _canon_key(lst)), "right")
+            dir_clause = f"on {spk_side.upper()} looking toward {lst} on {lst_side.upper()}" if lst else f"on {spk_side.upper()}"
+            dialogue_directives.append(
+                f'{spk} ({dir_clause}, Voice Anchor: {vbrief}) speaks in Vietnamese with accurate lip-sync finishing cleanly within {duration}s: "{txt}"'
+            )
 
     if dialogue_directives:
         speakers_str = ", ".join(speaking_names) if speaking_names else "the designated speaker"
-        audio_block = (
-            f"Native spoken dialogue & lip-sync (ONLY {speakers_str} speaks; all other visible characters keep lips completely closed and still): "
-            + " | ".join(dialogue_directives)
+        all_offscreen = is_katz_indirection or (
+            vis_v4_keys is not None and bool(speaking_names) and all(_canon_key(s) not in vis_v4_keys for s in speaking_names)
         )
+        if all_offscreen:
+            audio_block = (
+                f"Katz Indirection offscreen dialogue ({speakers_str} speaks OFF-CAMERA; ALL visible listeners keep lips 100% closed and still with zero lip-sync): "
+                + " | ".join(dialogue_directives)
+            )
+        else:
+            audio_block = (
+                f"Native spoken dialogue & lip-sync (ONLY {speakers_str} speaks; all other visible characters keep lips completely closed and still): "
+                + " | ".join(dialogue_directives)
+            )
     else:
         audio_block = (
             "FM-18 strict mouth lock: NO spoken dialogue — lips stay closed, "
             "HOWEVER body language MUST stay visibly alive and dynamic (natural breathing, eye blinks, head turns, hand gestures, posture shifts; NEVER freeze like a still photo). "
             "Natural room tone and diegetic foley only."
         )
+
+    katz_veo_clause = ""
+    if ks:
+        k_parts: list[str] = []
+        if ks.get("staging_pattern"):
+            k_parts.append(f"Pattern {ks['staging_pattern']}")
+        if ks.get("staging_position") is not None:
+            k_parts.append(f"Katz Pos {ks['staging_position']}")
+        if ks.get("mobile_staging"):
+            k_parts.append("Mobile Staging (actor moves in depth on locked tripod)")
+        if ks.get("prompt_staging_cue"):
+            k_parts.append(str(ks["prompt_staging_cue"]).strip().rstrip("."))
+        if k_parts:
+            katz_veo_clause = f"Katz Staging: {'; '.join(k_parts)}."
 
     loc_desc = (
         (scene or {}).get("location_description")
@@ -2725,16 +3010,29 @@ def build_flow_veo_clip_prompt(
         "Diegetic foley only, NO background music, STRICTLY NO burned-in subtitles, NO on-screen text, NO watermarks."
     )
 
-    # Remap static camera cues inside prompt builder too so direct callers never generate wax-statue clips
-    if _canon_key(camera) in _UNSTABLE_CAMERA_REMAPS:
-        camera = _UNSTABLE_CAMERA_REMAPS[_canon_key(camera)]
+    # Preserve explicit locked-off static tripod cues (P5 Anti-Zoom Guard)
+    camera = _normalize_camera_cue(camera)
+
+    v4_cam_clause = _resolve_v4_camera_clause_for_clip(shot, float(duration), framing)
+    if v4_cam_clause:
+        if v4_cam_clause.lower().startswith("camera"):
+            camera_line = f"{v4_cam_clause.rstrip('.')}."
+            camera_header = f"{style}, {duration}-second continuous shot. {camera_line} Framing: {framing}."
+            compact_header = f"Single continuous {duration}s shot. {style}. {camera_line} Framing: {framing}."
+        else:
+            camera_header = f"{style}, {duration}-second continuous shot. Camera: {v4_cam_clause.rstrip('.')}, {framing}."
+            compact_header = f"Single continuous {duration}s shot. {style}. Camera: {v4_cam_clause.rstrip('.')}, {framing}."
+    else:
+        camera_header = f"{style}, {duration}-second continuous shot. Camera: {camera}, {framing}."
+        compact_header = f"Single continuous {duration}s shot. {style}. Camera: {camera}, {framing}."
 
     parts = [
         ordinal_clause,
         "In a single continuous unbroken shot, no scene cuts.",
-        f"{style}, {duration}-second continuous shot. Camera: {camera}, {framing}.",
+        camera_header,
         env_clause,
         f"180-degree screen lock: {side_summary}." if side_summary else "",
+        katz_veo_clause,
         f"Choreographed performance: {action}.",
         audio_block,
         tail_guard,
@@ -2759,11 +3057,13 @@ def build_flow_veo_clip_prompt(
                 compact_bits.append(f"{verb} the {ord_w} image strictly as the physical prop reference for {rname}")
         compact_ordinal = ("; ".join(compact_bits) + ".") if compact_bits else ordinal_clause
         compact_env = f"Setting: {tod}." if tod else ""
+        compact_katz = (katz_veo_clause[:140].rstrip(" .") + ".") if katz_veo_clause else ""
         compact_parts = [
             compact_ordinal,
-            f"Single continuous {duration}s shot. {style}. Camera: {camera}, {framing}.",
+            compact_header,
             compact_env,
             f"180-deg lock: {side_summary}." if side_summary else "",
+            compact_katz,
             f"Action: {action}.",
             audio_block,
             tail_guard,
@@ -2987,7 +3287,7 @@ Hãy VIẾT LẠI phần mô tả hình ảnh (`action`, `emotion`) theo hướn
 Thông tin shot hiện tại:
 - beat_type: {shot.get('beat_type', 'dialogue')}
 - framing: {shot.get('framing', 'medium close-up')}
-- camera: {shot.get('camera', 'slow push-in')}
+- camera: {shot.get('camera', 'locked-off static')}
 - action: {shot.get('action', '')}
 - emotion: {shot.get('emotion', '')}
 - lines: {json.dumps(shot.get('lines', []), ensure_ascii=False)}
@@ -2997,7 +3297,7 @@ Trả về DUY NHẤT 1 JSON object hợp lệ:
   "shot_num": {sh_no},
   "beat_type": "{shot.get('beat_type', 'dialogue')}",
   "framing": "{shot.get('framing', 'medium close-up')}",
-  "camera": "{shot.get('camera', 'slow push-in')}",
+  "camera": "{shot.get('camera', 'locked-off static')}",
   "action": "Mô tả hành động an toàn, giàu điện ảnh bằng tiếng Việt hoặc tiếng Anh",
   "emotion": "Cảm xúc kiềm chế, sâu sắc",
   "lines": {json.dumps(shot.get('lines', []), ensure_ascii=False)}
@@ -3020,9 +3320,7 @@ def sanitize_shot_for_policy(shot: dict[str, Any], bible: dict[str, Any]) -> dic
     raw_emo = str(out.get("emotion") or "dramatic restrained tension").strip()
     out["emotion"] = _soften_policy_text(raw_emo) or "dramatic restrained tension"
 
-    cam = str(out.get("camera") or out.get("camera_move") or "slow push-in").strip()
-    if _canon_key(cam) in _UNSTABLE_CAMERA_REMAPS:
-        cam = _UNSTABLE_CAMERA_REMAPS[_canon_key(cam)]
+    cam = _normalize_camera_cue(str(out.get("camera") or out.get("camera_move") or "locked-off static").strip())
     out["camera"] = cam
     out["camera_move"] = cam
 
@@ -3067,6 +3365,18 @@ _SHOT_TYPE_CAMERA_PRESETS: dict[str, dict[str, str]] = {
         "shot_type": "medium_two_shot",
         "camera_level": "eye_level",
         "camera_angle": "over_the_shoulder",
+        "lens": "35mm",
+    },
+    "full_shot": {
+        "shot_type": "full_shot",
+        "camera_level": "eye_level",
+        "camera_angle": "three_quarter",
+        "lens": "35mm",
+    },
+    "three_shot": {
+        "shot_type": "three_shot",
+        "camera_level": "eye_level",
+        "camera_angle": "triangular_depth",
         "lens": "35mm",
     },
     "reaction": {
@@ -3171,16 +3481,31 @@ def suggest_shot_camera_specs(
     shot_index: int = 0,
     total_shots: int = 4,
     tension: int = 3,
+    *,
+    emotion: str = "",
+    scene_context: str = "",
+    has_dialogue: bool | None = None,
+    cinematography_style: str = "prestige_drama",
 ) -> dict[str, str]:
-    """Suggest V3 shot_type, camera_level, camera_angle, lens, and camera_movement."""
+    """Suggest V3/V4 shot_type, camera_level, camera_angle, lens, movement_id, and camera_movement."""
     beat = _canon_key(beat_type)
+    ctx = _canon_key(f"{beat_type} {emotion} {scene_context}")
+    style_key = _canon_key(cinematography_style or "prestige_drama").replace(" ", "_")
+    is_spoken = bool(has_dialogue) if has_dialogue is not None else (beat in {"dialogue", "two_shot"} or "thoại" in beat)
+
     if "insert" in beat or "cận đạo cụ" in beat:
         preset_key = "insert"
     elif "pov" in beat or "góc nhìn" in beat:
         preset_key = "pov"
+    elif "three_shot" in beat or "three-shot" in beat:
+        preset_key = "three_shot"
+    elif "full_shot" in beat or "full shot" in beat:
+        preset_key = "full_shot"
+    elif "two_shot" in beat or "two-shot" in beat or "two shot" in beat:
+        preset_key = "two_shot"
     elif "reaction" in beat or "phản ứng" in beat:
         preset_key = "reaction"
-    elif "establish" in beat or "toàn" in beat or shot_index == 0:
+    elif "establish" in beat or "toàn" in beat or (shot_index == 0 and not beat):
         preset_key = "establishing"
     elif "climax" in beat or "cao trào" in beat or int(tension or 0) >= 4:
         preset_key = "climax"
@@ -3192,14 +3517,79 @@ def suggest_shot_camera_specs(
         preset_key = "dialogue"
 
     spec = dict(_SHOT_TYPE_CAMERA_PRESETS[preset_key])
-    if preset_key == "establishing":
-        spec["camera_movement"] = "gentle pan right"
-    elif preset_key == "insert":
-        spec["camera_movement"] = "subtle rack focus"
-    elif preset_key in ("reaction", "climax"):
-        spec["camera_movement"] = "slow push-in"
+
+    # Map beat + context + style to a canonical V4 registry movement_id (strictly lip-sync-safe if spoken)
+    is_ext = bool(re.search(r"\b(ext\.|exterior|aerial|skyline|street|highway|ngoại cảnh|đường phố)\b", ctx))
+    is_door = bool(re.search(r"\b(door|doorway|archway|threshold|cửa mở)\b", ctx))
+    is_car = bool(re.search(r"\b(car|vehicle|sedan|driving|xe hơi|ô tô)\b", ctx))
+
+    if is_spoken:
+        if style_key == "thriller_tension":
+            dlg_pool = ("locked_off_static", "subtle_handheld", "rack_focus", "over_the_shoulder_tracking", "micro_slider_left", "dolly_out")
+        elif style_key == "intimate_indie":
+            dlg_pool = ("locked_off_static", "slow_floating_camera", "subtle_handheld", "micro_slider_left", "reveal_from_blur", "dolly_out")
+        elif style_key == "epic_cinematic":
+            dlg_pool = ("locked_off_static", "over_the_shoulder_tracking", "pedestal_up", "dolly_out", "slow_pull_back", "rack_focus")
+        else:
+            dlg_pool = ("locked_off_static", "over_the_shoulder_tracking", "rack_focus", "micro_slider_right", "dolly_out", "reveal_from_blur")
+        if preset_key in ("two_shot", "three_shot"):
+            mid = "over_the_shoulder_tracking" if shot_index % 2 == 1 else "locked_off_static"
+        elif preset_key in ("reaction", "climax"):
+            mid = "locked_off_static" if style_key != "thriller_tension" else "subtle_handheld"
+        else:
+            mid = dlg_pool[shot_index % len(dlg_pool)]
     else:
-        spec["camera_movement"] = CAMERA_MOVES[shot_index % len(CAMERA_MOVES)]
+        if preset_key == "establishing":
+            if is_ext:
+                mid = "drone_push_in" if style_key == "epic_cinematic" else "jib_reveal"
+            elif is_door:
+                mid = "through_opening_push"
+            elif style_key == "thriller_tension":
+                mid = "parallax_movement"
+            elif style_key == "intimate_indie":
+                mid = "slow_floating_camera"
+            elif style_key == "epic_cinematic":
+                mid = "crane_up"
+            else:
+                mid = "foreground_reveal"
+        elif preset_key == "insert":
+            insert_pool = ("micro_slider_right", "rack_focus", "micro_slider_left", "reveal_from_blur")
+            mid = insert_pool[shot_index % len(insert_pool)]
+        elif preset_key == "pov":
+            mid = "pov_walking"
+        elif preset_key == "action":
+            mid = "vehicle_tracking" if (is_car and is_ext) else ("steadicam_follow" if style_key != "epic_cinematic" else "tracking_follow")
+        elif preset_key == "climax":
+            if style_key == "thriller_tension":
+                mid = "dutch_roll"
+            elif style_key == "epic_cinematic":
+                mid = "low_angle_tracking"
+            elif style_key == "intimate_indie":
+                mid = "subtle_handheld"
+            else:
+                mid = "rack_focus"
+        elif preset_key == "reaction":
+            mid = "reveal_from_blur" if shot_index % 2 == 1 else "locked_off_static"
+        elif preset_key in ("two_shot", "three_shot", "full_shot"):
+            mid = "locked_off_static" if preset_key == "full_shot" else "over_the_shoulder_tracking"
+        else:
+            silent_pool = ("locked_off_static", "dolly_out", "foreground_reveal", "parallax_movement", "rack_focus", "truck_right")
+            mid = silent_pool[shot_index % len(silent_pool)]
+
+    try:
+        from .cinematography.movement_registry import CAMERA_MOVEMENT_REGISTRY
+
+        mv_spec = CAMERA_MOVEMENT_REGISTRY.get(mid)
+        if mv_spec is not None:
+            spec["movement_id"] = mv_spec.movement_id
+            spec["camera_movement"] = mv_spec.display_name
+            spec["geometric_affordance"] = mv_spec.geometric_affordance
+            return spec
+    except Exception:
+        pass
+
+    spec["movement_id"] = mid
+    spec["camera_movement"] = mid.replace("_", " ")
     return spec
 
 

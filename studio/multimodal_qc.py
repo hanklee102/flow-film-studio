@@ -252,6 +252,9 @@ def evaluate_visual_qc_v3(
     expected_aspect_ratio: str | None = None,
     expected_action: str = "",
     expected_camera_movement: str = "",
+    movement_id: str | None = None,
+    planned_static: bool = False,
+    mobile_staging: bool = False,
     reference_images: list[Path | str] | None = None,
     vlm_inspector: Callable[..., dict[str, Any]] | None = None,
     min_motion_delta: float = DEFAULT_MIN_MOTION_DELTA,
@@ -309,6 +312,8 @@ def evaluate_visual_qc_v3(
     actual_h = int(probe.get("height") or 0)
 
     # 1. Preserve legacy evaluate_clip_motion_qc as ONE signal (never sole conclusion!)
+    # P5.5 F-C5: Forward planned_static / movement_id / mobile_staging so locked_off_static shots aren't false-failed.
+    eff_move_hint = str(movement_id or expected_camera_movement or "").strip() or None
     motion_signal = evaluate_clip_motion_qc(
         p,
         min_motion_delta=min_motion_delta,
@@ -316,6 +321,9 @@ def evaluate_visual_qc_v3(
         expected_duration_sec=expected_duration_sec,
         num_samples=num_samples,
         ffmpeg_bin=ff,
+        movement_id=eff_move_hint,
+        planned_static=planned_static,
+        mobile_staging=mobile_staging,
     )
     motion_delta = float(motion_signal.get("motion_delta") or 0.0)
     if is_mock and not motion_signal.get("passed"):

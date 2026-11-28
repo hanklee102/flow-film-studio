@@ -1,0 +1,2686 @@
+{
+  "production_id": "the_last_wedding_gift_cinematic_v4",
+  "fps": 24,
+  "target_duration_frames": 5760,
+  "total_planned_frames": 5760,
+  "duration_budget": {
+    "valid": true,
+    "fps": 24,
+    "target_duration_frames": 5760,
+    "total_planned_frames": 5760,
+    "delta_frames": 0,
+    "target_duration_s": 240.0,
+    "total_planned_s": 240.0
+  },
+  "provider": "muse_video_default",
+  "director_mode": "hybrid",
+  "cinematography_style": "prestige_drama",
+  "intensity_budget_summary": {
+    "max_aggressive_per_scene": 1,
+    "max_aggressive_per_film": 1,
+    "min_shots_between_aggressive": 6,
+    "aggressive_used_film": 0,
+    "aggressive_by_scene": {},
+    "moderate_count": 0,
+    "total_shots": 31,
+    "intervention_count": 2,
+    "interventions": [
+      {
+        "shot_id": "SC02_SH006",
+        "scene_id": "SC02",
+        "rejected_movement_id": "slow_push_in",
+        "selected_movement_id": "subtle_handheld",
+        "reason": "consecutive_repeat_limit (2x slow_push_in)"
+      },
+      {
+        "shot_id": "SC02_SH009",
+        "scene_id": "SC02",
+        "rejected_movement_id": "slow_push_in",
+        "selected_movement_id": "subtle_handheld",
+        "reason": "consecutive_repeat_limit (2x slow_push_in)"
+      }
+    ]
+  },
+  "continuity_report": {
+    "status": "PASS",
+    "total_shots_checked": 31,
+    "scenes_checked": 4,
+    "error_count": 0,
+    "warning_count": 0,
+    "scene_axis_map": {
+      "SC01": "left_of_axis",
+      "SC02": "left_of_axis",
+      "SC03": "left_of_axis",
+      "SC04": "left_of_axis"
+    },
+    "issues": []
+  },
+  "plan_hash": "3089ebbda7c979fd81f71839c7e79d362f5325cb91cb0e3d05fee8e4cd562cac",
+  "created_at": "2026-11-21T07:38:25+00:00",
+  "updated_at": "2026-11-21T07:38:25+00:00",
+  "shots": [
+    {
+      "shot_id": "SC01_SH001",
+      "scene_id": "SC01",
+      "story_beat": "SCENE 1 — THE SECRET",
+      "emotion": "suspicion",
+      "emotion_intensity": 0.55,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL001_1"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 170,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": false,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "bright_morning_window_key_left",
+        "background_landmark": "gilded bridal vanity mirror and ajar mahogany suite door",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Tomorrow, I'll be Mrs. Carter. And after that, everything Ethan owns will slowly become mine. The mansion, the company, every single dollar.",
+        "speaker_audio_source": "DL001_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Opening slow push-in toward Vanessa's mirror reflection establishes calculated greed.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa stands before the gilded bridal suite mirror in her white lace wedding gown, holding a smartphone to her ear, smiling smugly at her reflection as she touches her veil.",
+      "scene_context": "Sunlit luxury hotel bridal suite with a tall ornate gilded vanity mirror, ivory silk drapes, fresh white rose bouquets, champagne flutes on a marble table, and a heavy mahogany door slightly ajar opening onto a quiet marble-floored corridor.",
+      "cinematography_hash": "80071bb1a23df6b466a6cd624ac64d0dd998d23f6c4ab44fcf271c8113a57294"
+    },
+    {
+      "shot_id": "SC01_SH002",
+      "scene_id": "SC01",
+      "story_beat": "SCENE 1 — THE SECRET",
+      "emotion": "suspicion",
+      "emotion_intensity": 0.55,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL002_1",
+        "DL002_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "rack_focus",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "LENS_FOCUS_OPERATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "focus_shift_only",
+        "duration_frames": 225,
+        "subject_tracking": "Shift sharp focus cleanly from foreground object/edge to {target} (or vice versa); zero camera translation.",
+        "background_motion_expectation": "Camera stays static; background transitions smoothly between crisp focus and creamy bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": "smartphone speaker in foreground",
+        "rack_focus_to": "VANESSA"
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "bright_morning_window_key_left",
+        "background_landmark": "gilded bridal vanity mirror and ajar mahogany suite door",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Please. That man trusts me more than he trusts himself. I've spent two years making sure of that.",
+        "speaker_audio_source": "DL002_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Rack focus from phone to Vanessa's smirk ties Daniel's offscreen voice to her deceit.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Close on Vanessa's confident smirk in the mirror as Daniel's voice comes clearly from her phone on speaker; she scoffs playfully and flips a lock of hair.",
+      "scene_context": "Sunlit luxury hotel bridal suite with a tall ornate gilded vanity mirror, ivory silk drapes, fresh white rose bouquets, champagne flutes on a marble table, and a heavy mahogany door slightly ajar opening onto a quiet marble-floored corridor.",
+      "cinematography_hash": "842177e7183877c5f9407e4f904079e576e0b4ddb16dd74c0e56e15fbfe89185"
+    },
+    {
+      "shot_id": "SC01_SH003",
+      "scene_id": "SC01",
+      "story_beat": "SCENE 1 — THE SECRET",
+      "emotion": "suspicion",
+      "emotion_intensity": 0.55,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL003_1",
+        "DL003_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 213,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "bright_morning_window_key_left",
+        "background_landmark": "gilded bridal vanity mirror and ajar mahogany suite door",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "You get your share, darling. Once we take control of his assets, I'll divorce him. Then you and I disappear together.",
+        "speaker_audio_source": "DL003_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Controlled subtle tension builds suspicion without tipping the audience early.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa turns slightly from the vanity mirror, pacing lightly with her smartphone held near her chin, eyes gleaming with greed as Daniel asks over speakerphone.",
+      "scene_context": "Sunlit luxury hotel bridal suite with a tall ornate gilded vanity mirror, ivory silk drapes, fresh white rose bouquets, champagne flutes on a marble table, and a heavy mahogany door slightly ajar opening onto a quiet marble-floored corridor.",
+      "cinematography_hash": "ef461dd8a17ac087e2941672cfda7e07c8971debbe212afc2196da7c063189c7"
+    },
+    {
+      "shot_id": "SC01_SH004",
+      "scene_id": "SC01",
+      "story_beat": "SCENE 1 — THE SECRET",
+      "emotion": "suspicion",
+      "emotion_intensity": 0.55,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL004_1",
+        "DL004_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 122,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "bright_morning_window_key_left",
+        "background_landmark": "gilded bridal vanity mirror and ajar mahogany suite door",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [
+          "Heirloom Velvet Jewelry Box & Grandmother's Necklace"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "I love his bank account. Isn't that romantic enough?",
+        "speaker_audio_source": "DL004_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Controlled subtle tension builds suspicion without tipping the audience early.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa laughs coldly into her phone in the bright bridal suite; the camera pans across the slightly ajar mahogany door to reveal Ethan standing frozen in the hallway holding a small emerald velvet jewelry box.",
+      "scene_context": "Sunlit luxury hotel bridal suite with a tall ornate gilded vanity mirror, ivory silk drapes, fresh white rose bouquets, champagne flutes on a marble table, and a heavy mahogany door slightly ajar opening onto a quiet marble-floored corridor.",
+      "cinematography_hash": "4ec4802d41f51b51e13e0d248b82522e6583f005854f7eafbd8255ac8c1d8caf"
+    },
+    {
+      "shot_id": "SC01_SH005",
+      "scene_id": "SC01",
+      "story_beat": "SCENE 1 — THE SECRET",
+      "emotion": "discovery_betrayal",
+      "emotion_intensity": 0.72,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL005_1"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "extreme_close_up",
+        "direction": "forward_z",
+        "duration_frames": 122,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "bright_morning_window_key_left",
+        "background_landmark": "gilded bridal vanity mirror and ajar mahogany suite door",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [
+          "Heirloom Velvet Jewelry Box & Grandmother's Necklace"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Sarah, bring the documents to the chapel. All of them. And don't tell anyone.",
+        "speaker_audio_source": "DL005_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "l_cut_out"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet, devastating push-in on Ethan outside the ajar door as betrayal lands.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "l_cut",
+      "acting_direction": "In the quiet marble hallway outside the bridal suite, Ethan's expression turns stone-cold; he silently pockets the velvet jewelry box, raises his smartphone to his ear, and speaks in a low razor-sharp whisper.",
+      "scene_context": "Sunlit luxury hotel bridal suite with a tall ornate gilded vanity mirror, ivory silk drapes, fresh white rose bouquets, champagne flutes on a marble table, and a heavy mahogany door slightly ajar opening onto a quiet marble-floored corridor.",
+      "cinematography_hash": "3524113a37290c36210ad35280f7e2d02d3ecf6b3d0f0e15cf3a4bf73c4c9354"
+    },
+    {
+      "shot_id": "SC02_SH006",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "rising_tension",
+      "emotion_intensity": 0.52,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL006_1",
+        "DL006_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "subtle_handheld",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "subtle",
+        "speed_profile": "handheld_organic",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "organic_micro",
+        "duration_frames": 140,
+        "subject_tracking": "Keep {target} gently centered with natural human breathing micro-movement.",
+        "background_motion_expectation": "Very slight, organic low-frequency background sway.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": false,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Baby, you look nervous. Are you okay? I'm perfect. Actually, I have a little surprise for you.",
+        "speaker_audio_source": "DL006_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "j_cut_in"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Measured forward pressure or subtle organic breathing heightens escalating dread.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "j_cut",
+      "transition_out": "cut",
+      "acting_direction": "Sunlit wedding chapel altar; seated guests finish applauding in the soft-focus background as Vanessa steps up to face Ethan, smiling sweetly while Ethan keeps an unreadable calm expression.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "212d7222d488c9f9b0c7e6bd4c32d61b38b56d510d56ad5e51e0f5c84c0ff7a2"
+    },
+    {
+      "shot_id": "SC02_SH007",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "rising_tension",
+      "emotion_intensity": 0.52,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL007_1",
+        "DL007_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 140,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "A surprise? Ethan, you're going to make me cry! I hope not. Sarah, would you come forward?",
+        "speaker_audio_source": "DL007_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Measured forward pressure or subtle organic breathing heightens escalating dread.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa clasps her hands near her heart delighted; Ethan gives a subtle cool nod toward the front aisle as Sarah walks smoothly up to the altar carrying a dark-navy legal folder.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "7fd01de2123a721dcb51759ce5eed2570e1d22be64d2a279242544295420e4b1"
+    },
+    {
+      "shot_id": "SC02_SH008",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "power_shift",
+      "emotion_intensity": 0.52,
+      "active_speaker_id": "SARAH",
+      "visible_characters": [
+        "SARAH"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL008_1"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "slightly_low",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 146,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "SARAH",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "SARAH": "Tailored charcoal-grey structured blazer over an ivory silk blouse, slim charcoal trousers, subtle gold watch"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Miss Reed, before the ceremony continues, Mr. Carter would like you to review and sign this prenuptial agreement.",
+        "speaker_audio_source": "DL008_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Subtle low-angle elevation and deliberate framing register who now controls the room.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Sarah steps beside Ethan holding open the dark-navy legal folder and silver fountain pen toward Vanessa; Vanessa's radiant smile drops into stunned confusion.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "6ae6570f671f596c5af090922449220b7b2386238ddfd2430cb07a5686c5b9cc"
+    },
+    {
+      "shot_id": "SC02_SH009",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "rising_tension",
+      "emotion_intensity": 0.52,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL009_1",
+        "DL009_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "subtle_handheld",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "subtle",
+        "speed_profile": "handheld_organic",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "organic_micro",
+        "duration_frames": 189,
+        "subject_tracking": "Keep {target} gently centered with natural human breathing micro-movement.",
+        "background_motion_expectation": "Very slight, organic low-frequency background sway.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "A prenuptial agreement? Ethan, are you serious? On our wedding day? Why not? You told me a hundred times that money means nothing to you.",
+        "speaker_audio_source": "DL009_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Measured forward pressure or subtle organic breathing heightens escalating dread.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "At the floral altar, Vanessa stares at Ethan in outraged disbelief, whispering tightly; Ethan holds her gaze smoothly without blinking.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "7c3fde677b672c14b1081e0ac9ebbc77ac7e7fbc85d736d40c868e70e6ee34f4"
+    },
+    {
+      "shot_id": "SC02_SH010",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "rising_tension",
+      "emotion_intensity": 0.68,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL010_1",
+        "DL010_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 219,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "It doesn't! But this is humiliating! You're treating me like some kind of gold digger! Ethan, come on, man. Put the papers away. You're embarrassing her in front of everybody!",
+        "speaker_audio_source": "DL010_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Measured forward pressure or subtle organic breathing heightens escalating dread.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa gestures indignantly at the silent guests; Daniel steps forward from the side in his navy suit trying to look like the heroic peacemaker.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "f0210d511557ee0f4a9f17639292f0b6b459a95ccd7efaad1aae9576fc019a14"
+    },
+    {
+      "shot_id": "SC02_SH011",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "power_shift",
+      "emotion_intensity": 0.68,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL011_1",
+        "DL011_2",
+        "DL011_3"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "slightly_low",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 170,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Interesting, Daniel. I don't remember asking for your opinion about my marriage. I'm just trying to help! Then help by staying quiet.",
+        "speaker_audio_source": "DL011_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Subtle low-angle elevation and deliberate framing register who now controls the room.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan turns slowly toward Daniel with icy precision; Daniel raises his palms defensively, then stiffens as Ethan shuts him down flatly.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "dd86a237e4d84655310e2623e53099d10e55023d20c6a8672319ef641cd32d73"
+    },
+    {
+      "shot_id": "SC02_SH012",
+      "scene_id": "SC02",
+      "story_beat": "SCENE 2 — THE SURPRISE",
+      "emotion": "rising_tension",
+      "emotion_intensity": 0.68,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL012_1",
+        "DL012_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "slightly_low",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 237,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and tall sunlit stone chapel windows",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Fine! If this is what it takes to prove I love you, I'll sign it! There! Are you happy now? Can we finally get married? Almost. Sarah, would you read the final section?",
+        "speaker_audio_source": "DL012_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Subtle low-angle push-in marks the power shift as Ethan introduces Sarah and the prenup.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa snatches the silver pen from Sarah, furiously signs the page inside the folder, and shoves the folder back; Ethan turns calmly to Sarah.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "21caed66cc427357f44f3c1707b13e3f6145236245be0a95a8ea0e2539e37fca"
+    },
+    {
+      "shot_id": "SC03_SH013",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "SARAH",
+      "visible_characters": [
+        "SARAH"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL013_1"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 177,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "SARAH",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": false,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "SARAH": "Tailored charcoal-grey structured blazer over an ivory silk blouse, slim charcoal trousers, subtle gold watch"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "By signing, Miss Reed confirms that she has disclosed all financial arrangements and personal relationships involving any director or shareholder of Carter Enterprises.",
+        "speaker_audio_source": "DL013_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Sarah looks down at the signed page and reads clearly so the whole chapel hears; in the left foreground Vanessa completely freezes, eyes widening.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "5a8769dffea43e3e28c9e8f54edffea861397bc02d7bb77b1dde9a53d36f19d9"
+    },
+    {
+      "shot_id": "SC03_SH014",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL014_1",
+        "DL014_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 189,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "What does that have to do with our wedding? Everything. Tell me, Vanessa, how long have you and Daniel been planning to steal my company?",
+        "speaker_audio_source": "DL014_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa forces a shaky laugh, gripping her bouquet; Ethan steps half a pace closer and drops the accusation as wedding guests gasp loudly in the background.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "8fe06c16c56e2d7448722ba4f8434240dd86dd0d64989abefe5ce750e0f041e8"
+    },
+    {
+      "shot_id": "SC03_SH015",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL015_1",
+        "DL015_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "extreme_close_up",
+        "direction": "forward_z",
+        "duration_frames": 177,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "What? Ethan, that's insane! Who put that ridiculous idea in your head? You did. This morning, when you were talking on the phone.",
+        "speaker_audio_source": "DL015_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "j_cut_in"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "j_cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa shakes her head with wide theatrical shock, pointing at herself; Ethan replies calmly without raising his voice.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "51def5255989b430c94da9271b807f3738af4c02164392a5a796d52371b88425"
+    },
+    {
+      "shot_id": "SC03_SH016",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL016_1",
+        "DL016_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 201,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "extreme_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "You were spying on me? I came to give you my grandmother's necklace. Instead, I heard you explain exactly how you were going to ruin my life.",
+        "speaker_audio_source": "DL016_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa bristles with defensive anger; Ethan's voice drops with quiet heartbreak and steel as he tells her why he was at her door.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "4b819145fa1a2f9e943e882639a7030981653d2d80087d17fee1a60db3a31074"
+    },
+    {
+      "shot_id": "SC03_SH017",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "DANIEL",
+      "visible_characters": [
+        "DANIEL"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL017_1",
+        "DL017_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 170,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "DANIEL",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "DANIEL": "Tailored midnight-navy formal suit, white dress shirt, silver satin necktie, white pocket square"
+        },
+        "prop_state": [],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Ethan, listen. Whatever you think you heard, you're misunderstanding— Really? Then explain the secret account you opened to receive the company's money.",
+        "speaker_audio_source": "DL017_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Daniel lunges a step forward sweating visibly, gesturing nervously; Ethan cuts him off cleanly with a lethal counter-question.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "61a59e6bed70fa0c198f53726469b2414d4b48a4bdea32b38bba1c55a49fbef0"
+    },
+    {
+      "shot_id": "SC03_SH018",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "DANIEL",
+      "visible_characters": [
+        "DANIEL"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL018_1",
+        "DL018_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "extreme_close_up",
+        "direction": "forward_z",
+        "duration_frames": 170,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "DANIEL",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "DANIEL": "Tailored midnight-navy formal suit, white dress shirt, silver satin necktie, white pocket square"
+        },
+        "prop_state": [
+          "Prenuptial Legal Folder & Silver Pen"
+        ],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "What account? The account registered under Brooks Consulting. We have the transfer records and your authorization requests. The transactions are under investigation.",
+        "speaker_audio_source": "DL018_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Daniel goes deathly pale, voice cracking; Sarah steps briskly into frame holding up bank transfer sheets from the folder with cold precision.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "e35b0312740ed5dea56f28a68cff56168316e88b45b91a9f76335bbc390576d8"
+    },
+    {
+      "shot_id": "SC03_SH019",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.7,
+      "active_speaker_id": "DANIEL",
+      "visible_characters": [
+        "DANIEL"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL019_1",
+        "DL019_2",
+        "DL019_3"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 122,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "DANIEL",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "DANIEL": "Tailored midnight-navy formal suit, white dress shirt, silver satin necktie, white pocket square"
+        },
+        "prop_state": [],
+        "previous_end_framing": "extreme_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Vanessa told me Ethan would approve them! Daniel! Shut your mouth! So it's true.",
+        "speaker_audio_source": "DL019_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Daniel snaps in panic and points directly at Vanessa; Vanessa whips her head toward him shrieking; Ethan watches calmly from the right.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "b79b52e0ee281981a3be22a095511cc7d630f9c550b98f60d3583fb23544ad3e"
+    },
+    {
+      "shot_id": "SC03_SH020",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.8,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL020_1",
+        "DL020_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "medium_close_up",
+        "end_framing": "medium_close_up",
+        "direction": "static",
+        "duration_frames": 207,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Ethan, please! He manipulated me! He told me you were going to leave me with nothing! Are you kidding me? You were the one who wanted his money!",
+        "speaker_audio_source": "DL020_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Crisp shot-reverse-shot discipline and locked lip-sync clarity carry sharp verbal confrontation.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa pivots frantically toward Ethan pleading with tears welling; Daniel glares at her in furious disbelief and exposes her.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "a263514656babd2312a6f12e57a1f35dd1c4a8f2cc18b4826ec98168cebe9ed7"
+    },
+    {
+      "shot_id": "SC03_SH021",
+      "scene_id": "SC03",
+      "story_beat": "SCENE 3 — THE BETRAYAL",
+      "emotion": "confrontation",
+      "emotion_intensity": 0.8,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL021_1",
+        "DL021_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "extreme_close_up",
+        "direction": "forward_z",
+        "duration_frames": 146,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "50mm_natural",
+        "depth_of_field": "shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "warm_golden_chapel_key_right",
+        "background_landmark": "white-rose floral altar arch and wooden pews with seated wedding guests",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "medium_close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Because you promised me we would be together! Thank you, both of you. I think everyone understands now.",
+        "speaker_audio_source": "DL021_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Restrained tight close-up on the betrayal climax without sacrificing lip-sync clarity.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa blurts out the truth at Daniel and immediately covers her mouth in horror as the entire wedding chapel falls dead silent; Ethan nods calmly.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "879e9d8c4e011afa56bb3ad4fd4da4813dec2b42d88251579814a4d79e22fc6e"
+    },
+    {
+      "shot_id": "SC04_SH022",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL022_1"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "static",
+        "duration_frames": 207,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": false,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Ethan, please. Look at me. I know I made a terrible mistake. But the last two years weren't all fake. There were moments when I truly loved you.",
+        "speaker_audio_source": "DL022_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa steps close and reaches trembling fingers toward Ethan's sleeve, eyes glistening with desperate tears, pleading softly.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "df3433ca5bb092988b5ff41343cf00cbd52448c4cba959a7f6c5f35aed6ab681"
+    },
+    {
+      "shot_id": "SC04_SH023",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL023_1"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "static",
+        "duration_frames": 225,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Which moments, Vanessa? When I bought you the car? When I paid off your debts? Or when I proposed with a ring worth more than most people earn in a year?",
+        "speaker_audio_source": "DL023_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan pulls his arm gently free and meets her eyes with calm, devastating clarity, golden chapel sunlight backlighting his shoulders.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "de8cd047150acc13c426fd569b19338586e31c8f5bdb2ecaf11d29cf21a4f67a"
+    },
+    {
+      "shot_id": "SC04_SH024",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL024_1",
+        "DL024_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "static",
+        "duration_frames": 189,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "That's not fair! You can't just erase everything we had! I didn't erase it. You did, the moment you chose my money over my heart.",
+        "speaker_audio_source": "DL024_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Tears spill down Vanessa's cheek as she protests bitterly; Ethan replies with quiet finality.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "b653febb146650e6fcb959ac56dcade4512700b7288daf31ccf855e08d8fc928"
+    },
+    {
+      "shot_id": "SC04_SH025",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "VANESSA",
+      "visible_characters": [
+        "VANESSA"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL025_1",
+        "DL025_2"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 281,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "VANESSA",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_right",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "VANESSA": "Ivory strapless fitted lace designer wedding gown, sheer cathedral bridal veil, diamond stud earrings, solitaire diamond engagement ring on left ring finger"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Please don't do this. We can work things out. We can still get married! No, Vanessa. You wanted a wedding because you thought it would make you rich. I wanted a marriage because I thought it would make us happy.",
+        "speaker_audio_source": "DL025_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "j_cut_in"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "j_cut",
+      "transition_out": "cut",
+      "acting_direction": "Vanessa clutches her bridal bouquet trembling, begging one final time; Ethan shakes his head firmly, calm and resolute.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "09e61a1dd0a71f2f07ab42a0c792742636b8f14fd0332969d70e81f4ed0bac1d"
+    },
+    {
+      "shot_id": "SC04_SH026",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL026_1",
+        "DL026_2",
+        "DL026_3"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "static",
+        "duration_frames": 158,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [
+          "Solitaire Diamond Engagement Ring"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "The ring, please. You're going to regret this. Maybe. But not nearly as much as I would've regretted marrying you.",
+        "speaker_audio_source": "DL026_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan extends his open right palm; Vanessa glares bitterly, reluctantly twists off the solitaire diamond ring, drops it into his hand, and hisses a parting threat.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "b406a848ed9dfc245603d6bd7a5d3d39c13a42002e846c512b4efa29b6cf5d59"
+    },
+    {
+      "shot_id": "SC04_SH027",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL027_1"
+      ],
+      "shot_size": "medium_close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_push_in",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "medium_close_up",
+        "end_framing": "close_up",
+        "direction": "forward_z",
+        "duration_frames": 219,
+        "subject_tracking": "Lock composition onto {target}'s eyes; zero lateral drift.",
+        "background_motion_expectation": "Minimal, silky outward expansion of soft-focus background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [
+          "Heirloom Velvet Jewelry Box & Grandmother's Necklace"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "Mom, could you come here for a moment? Grandma gave me this necklace and told me to save it for the woman who would always love me, no matter what.",
+        "speaker_audio_source": "DL027_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan turns away from Vanessa toward the sunlit front pew; his mother Margaret rises emotionally in her champagne-gold gown and approaches as Ethan opens the emerald velvet jewelry box.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "81683ac5789d41571093cbc8bcffebcf2cba8e3cf729412a9ef0eccf7222c9d4"
+    },
+    {
+      "shot_id": "SC04_SH028",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_vulnerability",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL028_1",
+        "DL028_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "locked_off_static",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "static",
+        "speed_profile": "static",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "static",
+        "duration_frames": 231,
+        "subject_tracking": "Frame {target} rock-steady on tripod; let subtle facial acting and eye movement carry all energy.",
+        "background_motion_expectation": "Completely stationary background; zero camera drift.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "85mm_portrait",
+        "depth_of_field": "very_shallow",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [
+          "Heirloom Velvet Jewelry Box & Grandmother's Necklace"
+        ],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "I thought I'd found that woman. Turns out, she was standing beside me my whole life. Oh, Ethan. You never needed to give me anything. I only wanted you to be happy.",
+        "speaker_audio_source": "DL028_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Quiet camera stillness honors fragile emotional honesty without visual gimmicks.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan tenderly lifts the heirloom gold-and-diamond necklace and fastens it around Margaret's neck; Margaret touches the pendant with shining teary eyes and a loving smile.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "8451858a07c9d91ef802f0f0d7c42fbef4f64c5aa8b5b7bc86116606ae74582f"
+    },
+    {
+      "shot_id": "SC04_SH029",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_resolution",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL029_1",
+        "DL029_2"
+      ],
+      "shot_size": "medium_wide",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "dolly_out",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_out",
+        "start_framing": "medium_wide",
+        "end_framing": "wide",
+        "direction": "backward_z",
+        "duration_frames": 207,
+        "subject_tracking": "Hold subject centered as surrounding room opens up around them.",
+        "background_motion_expectation": "Background contracts softly inward with natural foreground-to-background parallax.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "35mm_story",
+        "depth_of_field": "medium",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "And I am, Mom. Because today I didn't lose a wife. I found out who my real family is. Ladies and gentlemen, I'm sorry the wedding is canceled.",
+        "speaker_audio_source": "DL029_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "slow_pull_back",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "auto",
+      "camera_locked": false,
+      "emotional_rationale": "Gentle emotional pull-back releases dramatic pressure and opens the world for closure.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan squeezes Margaret's hands smiling warmly, then turns gracefully to address the entire sunlit chapel of guests with charismatic composure.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "bcb2439f5d0836ddd1849ba13f319c8cdafa2e2f5ccaa7aebeb8f16e37954da7"
+    },
+    {
+      "shot_id": "SC04_SH030",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_resolution",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL030_1",
+        "DL030_2"
+      ],
+      "shot_size": "close_up",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "slow_floating_camera",
+        "category": "F_CINEMATIC_BEHAVIOR",
+        "execution_domain": "CAMERA_BEHAVIOR",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_in_out",
+        "start_framing": "close_up",
+        "end_framing": "close_up",
+        "direction": "gentle_drift",
+        "duration_frames": 245,
+        "subject_tracking": "Hover softly around {target} keeping eyes razor sharp.",
+        "background_motion_expectation": "Softly breathing background bokeh.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "35mm_story",
+        "depth_of_field": "medium",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [],
+        "previous_end_framing": "wide",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "But the food is paid for, the champagne is waiting, and the band is ready. And there's one woman in this room who deserves a beautiful dance. Mom, may I? I'd love to, sweetheart.",
+        "speaker_audio_source": "DL030_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "locked_off_static",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Intimate stillness as Ethan places grandmother's heirloom necklace on Margaret.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "cut",
+      "acting_direction": "Ethan smiles warmly toward the reception doors, then bows slightly and extends his hand gallantly to Margaret; she wipes a happy tear and takes his hand.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "6fd44a9ebadb168753e7e336ee45b5b680046dc726fb49b61c6155ca1f00f94c"
+    },
+    {
+      "shot_id": "SC04_SH031",
+      "scene_id": "SC04",
+      "story_beat": "SCENE 4 — THE REAL GIFT",
+      "emotion": "emotional_resolution",
+      "emotion_intensity": 0.65,
+      "active_speaker_id": "ETHAN",
+      "visible_characters": [
+        "ETHAN"
+      ],
+      "silent_characters": [],
+      "dialogue_line_ids": [
+        "DL031_1"
+      ],
+      "shot_size": "medium_wide",
+      "camera_level": "eye_level",
+      "camera_movement": {
+        "movement_id": "dolly_out",
+        "category": "A_DOLLY_TRACKING",
+        "execution_domain": "CAMERA_TRANSLATION",
+        "motion_intensity": "subtle",
+        "speed_profile": "ease_out",
+        "start_framing": "medium_wide",
+        "end_framing": "wide",
+        "direction": "backward_z",
+        "duration_frames": 146,
+        "subject_tracking": "Hold subject centered as surrounding room opens up around them.",
+        "background_motion_expectation": "Background contracts softly inward with natural foreground-to-background parallax.",
+        "prefer_in_editing": false
+      },
+      "lens": {
+        "focal_length_feel": "35mm_story",
+        "depth_of_field": "medium",
+        "focus_target": "ETHAN",
+        "rack_focus_from": null,
+        "rack_focus_to": null
+      },
+      "camera_continuity": {
+        "axis_side": "left_of_axis",
+        "eyeline_direction": "camera_left",
+        "screen_direction": "stationary",
+        "matches_previous_shot": true,
+        "intentional_axis_cross": false,
+        "axis_cross_justification": "",
+        "lighting_direction": "soft_golden_chapel_key_right",
+        "background_landmark": "sunlit chapel aisle, floral altar arch, and warm stained-glass glow",
+        "costume_state": {
+          "ETHAN": "Bespoke tailored black wedding tuxedo, crisp white dress shirt, black silk bow tie, white rose boutonniere on left lapel"
+        },
+        "prop_state": [],
+        "previous_end_framing": "close_up",
+        "next_start_framing": ""
+      },
+      "audio": {
+        "audio_mode": "single_speaker_dialogue",
+        "dialogue_text": "The greatest mistake isn't trusting the wrong person. It's refusing to walk away once you know the truth.",
+        "speaker_audio_source": "DL031_1",
+        "ambience_cues": [
+          "quiet_interior_room_tone"
+        ],
+        "music_cue": "restrained_dramatic_underscore",
+        "sound_bridge": "none"
+      },
+      "generation_policy": {
+        "provider": "muse_video_default",
+        "prefer_in_editing": false,
+        "lipsync_risk": "low",
+        "continuity_risk": "low",
+        "fallback_movement_id": "slow_pull_back",
+        "downgraded_from": null,
+        "downgrade_reason": "",
+        "allow_experimental": false
+      },
+      "director_mode": "manual",
+      "camera_locked": false,
+      "emotional_rationale": "Gentle emotional pull-back down the sunlit chapel aisle closes the story with warmth.",
+      "cinematography_style": "prestige_drama",
+      "transition_in": "cut",
+      "transition_out": "fade_out",
+      "acting_direction": "Ethan and Margaret begin slow-dancing gracefully down the sunlit chapel aisle as wedding guests rise and applaud warmly; far in the soft-focus background, Vanessa stands utterly alone and helpless at the altar. Golden sunlight glows as the frame fades out.",
+      "scene_context": "Upscale wedding chapel with soaring cream stone arches, warm golden sunlight beams through tall arched windows, lush white-rose and greenery floral altar arch, polished wooden pews seated with formally dressed wedding guests, white runner down the center aisle.",
+      "cinematography_hash": "852aeb17f8e2a956a15626d61701707558138cdf269c024bf240d9851604ab21"
+    }
+  ]
+}

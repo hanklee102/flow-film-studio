@@ -2922,7 +2922,18 @@ def breakdown_script(
             sh = copy.deepcopy(raw_sh)
             beat = str(sh.get("beat_type") or ("establishing" if sh_idx == 0 else "dialogue"))
             tension = int(sh.get("tension") or (4 if sh_idx == total_in_sc - 1 else 3))
-            cam_specs = suggest_shot_camera_specs(beat, shot_index=sh_idx, total_shots=total_in_sc, tension=tension)
+            lines = _extract_shot_lines(sh)
+            sc_ctx = f"{sc.get('location_name', '')} {sc.get('summary', '')} {sh.get('action', '')}"
+            cam_specs = suggest_shot_camera_specs(
+                beat,
+                shot_index=sh_idx,
+                total_shots=total_in_sc,
+                tension=tension,
+                emotion=str(sh.get("emotional_beat") or sh.get("emotion") or ""),
+                scene_context=sc_ctx,
+                has_dialogue=bool(lines),
+                cinematography_style=str((script.get("concept") or {}).get("cinematography_style") or "prestige_drama"),
+            )
 
             sh_chars = list(sh.get("characters") or sc.get("characters") or [c["name"] for c in characters[:2]])
             sh_char_ids = list(
@@ -2930,7 +2941,6 @@ def breakdown_script(
                 or [char_id_by_name.get(_canon(ch), slugify_vi(str(ch), "char")) for ch in sh_chars]
             )
             sh_prop_ids = [str(pid) for pid in (sh.get("prop_ids") or [])]
-            lines = _extract_shot_lines(sh)
 
             sh_sides = sh.get("sides") or sides
             frame_meta = framing_for_shot(
@@ -2967,6 +2977,8 @@ def breakdown_script(
                 "camera_angle": str(sh.get("camera_angle") or cam_specs["camera_angle"]),
                 "lens": str(sh.get("lens") or cam_specs["lens"]),
                 "camera_movement": str(sh.get("camera_movement") or sh.get("camera") or cam_specs["camera_movement"]),
+                "movement_id": str(sh.get("movement_id") or cam_specs.get("movement_id") or ""),
+                "geometric_affordance": str(sh.get("geometric_affordance") or cam_specs.get("geometric_affordance") or ""),
                 "character_ids": sh_char_ids,
                 "prop_ids": sh_prop_ids,
                 "location_id": str(sh.get("location_id") or loc_id),

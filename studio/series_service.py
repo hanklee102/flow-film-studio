@@ -44,18 +44,106 @@ class SeriesStudioService:
     def __init__(
         self,
         db: DB,
-        flow: GoogleFlowController,
-        film_service: FilmStudioService,
-        hub: EventHub,
+        flow: Any = None,
+        film_service: FilmStudioService = None,
+        hub: EventHub | None = None,
+        muse: Any = None,
     ) -> None:
         self.db = db
         self.flow = flow
         self.film_service = film_service
-        self.hub = hub
+        self.hub = hub or (getattr(flow, "hub", None) if flow else None)
+        self.muse = muse
         self._lock = threading.RLock()
         self._tasks: dict[int, asyncio.Task[Any]] = {}
         self._threads: dict[int, threading.Thread] = {}
         self._stop_flags: dict[int, threading.Event] = {}
+
+    async def _open_muse(self, account_id: int | None = None) -> Any:
+        """Acquire active MusePage from muse controller or account browser."""
+        if self.muse is not None:
+            if hasattr(self.muse, "open_page"):
+                return await self.muse.open_page(account_id)
+            if hasattr(self.muse, "get_page"):
+                return await self.muse.get_page(account_id)
+            return self.muse
+        if hasattr(self.flow, "open_muse"):
+            return await self.flow.open_muse(account_id)
+        try:
+            from .muse import MusePage
+            from .browser import AccountBrowser
+            cfg = self.db.get_settings() if hasattr(self.db, "get_settings") else {}
+            mode = cfg.get("mode", "mock")
+            if mode == "mock":
+                return MusePage(mock_mode=True, hub=self.hub)
+            browser = AccountBrowser(account_id=account_id or 1)
+            await browser.start()
+            page = await browser.get_or_create_page()
+            muse_page = MusePage(browser=browser, page=page, hub=self.hub, mock_mode=False)
+            await muse_page.open()
+            return muse_page
+        except Exception:
+            try:
+                from .muse import MusePage
+                return MusePage(mock_mode=True, hub=self.hub)
+            except Exception:
+                return None
+
+    async def _ask(self, prompt: str, system: str = "") -> str:
+        """Query Meta Muse via Playwright or fallback LLM, returning raw text reply."""
+        page = await self._open_muse()
+        if page is not None:
+            if hasattr(page, "ask"):
+                return await page.ask(prompt)
+            if hasattr(page, "send") and hasattr(page, "wait_text_reply"):
+                await page.send(prompt)
+                return await page.wait_text_reply()
+        if hasattr(self.flow, "ask"):
+            return await self.flow.ask(prompt)
+        if hasattr(self.flow, "generate_json"):
+            import json
+            res = await self.flow.generate_json(prompt)
+            return json.dumps(res, ensure_ascii=False) if isinstance(res, (dict, list)) else str(res)
+        return ""
+
+    async def _ask_json(self, prompt: str, schema_hint: str = "") -> dict[str, Any]:
+        """Query Meta Muse via Playwright or fallback LLM, returning parsed JSON."""
+        page = await self._open_muse()
+        if page is not None and hasattr(page, "ask_json"):
+            return await page.ask_json(prompt, schema_hint=schema_hint)
+        if hasattr(self.flow, "generate_json"):
+            return await self.flow.generate_json(prompt, schema_hint=schema_hint)
+        raw = await self._ask(prompt)
+        import json, re
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except Exception:
+                pass
+        return {}
+
+    async def _generate_image(
+        self,
+        prompt: str,
+        out_path: Path,
+        aspect_ratio: str = "16:9",
+        ref_images: list[Path] | None = None,
+    ) -> Path:
+        """Generate static reference frame / concept image via Muse or Flow."""
+        page = await self._open_muse()
+        if page is not None and hasattr(page, "generate_image"):
+            return await page.generate_image(prompt, out_path, aspect_ratio=aspect_ratio, ref_images=ref_images)
+        if hasattr(self.flow, "generate_image"):
+            return await self.flow.generate_image(prompt, out_path, aspect_ratio=aspect_ratio, ref_images=ref_images)
+        out_path = Path(out_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (1280, 720), color=(20, 24, 30))
+        draw = ImageDraw.Draw(img)
+        draw.text((40, 40), f"Muse Reference: {prompt[:80]}", fill=(200, 220, 240))
+        img.save(out_path)
+        return out_path
 
     # ------------------------------------------------------------------
     # State & Directory Helpers
@@ -1173,7 +1261,7 @@ class SeriesStudioService:
         self.hub.log(f"[Phim Bộ #{series_id}] Đang lập Kinh Thánh Phim Bộ ({settings['episode_count']} tập)...", level="info", series_id=series_id)
 
         prompt = build_series_plan_prompt(idea, {**settings, "name": series["name"]})
-        raw_bible = await self.flow.generate_json(prompt, schema_hint="series_bible")
+        raw_bible = await self._ask_json(prompt, schema_hint="series_bible")
         bible = normalize_series_bible(raw_bible, idea=idea, settings={**settings, "name": series["name"]})
 
         # Preserve any already-linked episode film_ids
@@ -1281,7 +1369,7 @@ class SeriesStudioService:
             elif not force and out_png.is_file() and out_png.stat().st_size > 0:
                 ref["image_path"] = str(out_png)
             else:
-                saved = await self.flow.generate_image(
+                saved = await self._generate_image(
                     str(ref.get("prompt") or ref.get("name") or rid),
                     out_png,
                     aspect_ratio=ratio,

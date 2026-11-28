@@ -1,0 +1,90 @@
+/* =====================================================================
+   Nông Trại Studio — 4 bảng màu giao diện (html[data-palette="…"]). Nạp SAU farm.css → ghi đè token + vài thành phần.
+   1 nang_mai   Nắng mai     — sáng, trắng + xanh lá tươi, nút cam
+   2 hoang_hon  Hoàng hôn    — tối ấm nâu đất, cam đất nung → vàng nắng
+   3 ngoc_dem   Ngọc đêm     — tối xanh than, xanh ngọc lục bảo → xanh lơ
+   4 kem_oliu   Kem ô liu    — sáng kem ấm, xanh ô liu, nút đất nung
+   ===================================================================== */
+
+/* ------------------------------------------------------------------ 1. NẮNG MAI */
+html[data-palette="nang_mai"] {
+  --bg: #f3f6f1; --bg-2: #ffffff; --panel: #ffffff; --panel-2: #f1f5ee; --panel-3: #e4ebdf;
+  --line: #dfe7da; --line-2: #c6d3be; --text: #16231a; --text-2: #3a4a3d; --muted: #6a796b; --faint: #9eab9c;
+  --brass: #2a9d4b; --brass-2: #3fb862; --signal: #2a9d4b; --leaf: #2a9d4b;
+  --accent: #2a9d4b; --accent-2: #3fb862; --accent-ink: #ffffff;
+  --accent-soft: rgba(42, 157, 75, .09); --accent-line: rgba(42, 157, 75, .38);
+  --ok: #2a9d4b; --warnc: #e88a12; --err: #d64545;
+  --cta: linear-gradient(135deg, #ff9f1c, #ff6b35); --cta-ink: #ffffff; --cta-glow: rgba(255, 120, 40, .28);
+  --shadow: 0 8px 24px rgba(30, 60, 30, .08);
+  --contour: none;
+}
+/* ------------------------------------------------------------------ 2. HOÀNG HÔN SA MẠC */
+html[data-palette="hoang_hon"] {
+  --bg: #16100d; --bg-2: #1d1511; --panel: #231a15; --panel-2: #2b201a; --panel-3: #372920;
+  --line: #392b23; --line-2: #4d3a2e; --text: #f7ede5; --text-2: #dfcbbc; --muted: #a98f7d; --faint: #75604f;
+  --brass: #ff8a3d; --brass-2: #ffb066; --signal: #e8642c; --leaf: #9bd36a;
+  --accent: #ff8a3d; --accent-2: #ffb066; --accent-ink: #1d0f05;
+  --accent-soft: rgba(255, 138, 61, .13); --accent-line: rgba(255, 138, 61, .45);
+  --ok: #9bd36a; --warnc: #f2b544; --err: #ef5d4b;
+  --cta: linear-gradient(135deg, #ff5f3a, #ffa63d 60%, #ffc66b); --cta-ink: #1d0f05; --cta-glow: rgba(255, 110, 50, .30);
+  --shadow: 0 14px 34px rgba(0, 0, 0, .45);
+  --contour: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='360' viewBox='0 0 520 360'%3E%3Cg fill='none' stroke='%23ffa860' stroke-opacity='.05' stroke-width='1'%3E%3Cpath d='M-20 260c60-40 120-60 190-40s120 60 200 30 120-90 170-80'/%3E%3Cpath d='M-20 232c70-42 130-58 196-40s116 54 194 26 126-84 170-74'/%3E%3Cpath d='M-20 290c58-30 112-48 186-30s128 66 206 34 112-76 168-70'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* ------------------------------------------------------------------ 3. NGỌC ĐÊM */
+html[data-palette="ngoc_dem"] {
+  --bg: #0a111f; --bg-2: #0e1628; --panel: #111b2f; --panel-2: #16223a; --panel-3: #1d2b47;
+  --line: #1e2c46; --line-2: #2b3d5d; --text: #e8eef9; --text-2: #b8c5db; --muted: #8292ae; --faint: #556584;
+  --brass: #22c58b; --brass-2: #5ee0b1; --signal: #0ea372; --leaf: #5ee0b1;
+  --accent: #22c58b; --accent-2: #5ee0b1; --accent-ink: #03140d;
+  --accent-soft: rgba(34, 197, 139, .12); --accent-line: rgba(34, 197, 139, .45);
+  --ok: #22c58b; --warnc: #f5b544; --err: #f05d6c;
+  --cta: linear-gradient(135deg, #10b981, #22d3ee); --cta-ink: #03140d; --cta-glow: rgba(34, 211, 238, .25);
+  --shadow: 0 14px 34px rgba(0, 0, 0, .5);
+  --contour: none;
+}
+/* ------------------------------------------------------------------ 4. KEM Ô LIU */
+html[data-palette="kem_oliu"] {
+  --bg: #f6f0e4; --bg-2: #fffdf7; --panel: #fffcf5; --panel-2: #f3ecdd; --panel-3: #e9dfcb;
+  --line: #e4d9c3; --line-2: #d1c2a3; --text: #2a291d; --text-2: #4a4836; --muted: #7c785f; --faint: #aea78b;
+  --brass: #5f7f23; --brass-2: #7c9d36; --signal: #5f7f23; --leaf: #6f9330;
+  --accent: #5f7f23; --accent-2: #7c9d36; --accent-ink: #ffffff;
+  --accent-soft: rgba(95, 127, 35, .10); --accent-line: rgba(95, 127, 35, .40);
+  --ok: #5f8a26; --warnc: #d4952b; --err: #c2483c;
+  --cta: linear-gradient(135deg, #c8642a, #e3953a); --cta-ink: #ffffff; --cta-glow: rgba(200, 100, 42, .25);
+  --shadow: 0 8px 22px rgba(80, 60, 20, .10);
+  --contour: none;
+}
+
+/* ------------------------------------------------------------------ thành phần dùng chung cho mọi bảng màu */
+html[data-palette] body { background: var(--bg); }
+html[data-palette] .war-page { background-color: var(--bg); }
+html[data-palette] .war-cta { background: var(--cta); color: var(--cta-ink); box-shadow: 0 6px 18px var(--cta-glow); }
+html[data-palette] .war-cta:hover { filter: brightness(1.05) saturate(1.05); }
+html[data-palette] .btn.primary, html[data-palette] .btn.primary-alt { background: var(--cta); color: var(--cta-ink); }
+html[data-palette] .war-side { background: color-mix(in srgb, var(--bg) 92%, var(--panel)); }
+html[data-palette] .w-num { background: var(--accent-soft); }
+html[data-palette] .f-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--panel) 90%, var(--brass)) 0%, var(--panel) 60%); }
+html[data-palette] .w-pill.run { color: var(--brass); }
+
+/* sáng: thanh trên trắng, thẻ nổi nhẹ, ô nhập trắng */
+html[data-palette="nang_mai"] .appbar { background: rgba(255, 255, 255, .96); }
+html[data-palette="kem_oliu"] .appbar { background: rgba(255, 251, 242, .96); }
+html[data-palette="nang_mai"] .w-sec, html[data-palette="kem_oliu"] .w-sec,
+html[data-palette="nang_mai"] .w-est, html[data-palette="kem_oliu"] .w-est,
+html[data-palette="nang_mai"] .w-shot, html[data-palette="kem_oliu"] .w-shot,
+html[data-palette="nang_mai"] .f-chapter, html[data-palette="kem_oliu"] .f-chapter { box-shadow: var(--shadow); border-color: transparent; }
+html[data-palette="nang_mai"] .war-mark { background: linear-gradient(160deg, #1f8a3f, #3fb862); }
+html[data-palette="kem_oliu"] .war-mark { background: linear-gradient(160deg, #4f6b1d, #7c9d36); }
+html[data-palette="nang_mai"] .war-side, html[data-palette="kem_oliu"] .war-side { background: var(--panel); }
+html[data-palette="nang_mai"] .w-timeline { background: #13261a; }
+html[data-palette="kem_oliu"] .w-timeline { background: #2c2a1c; }
+/* tối */
+html[data-palette="hoang_hon"] .appbar { background: rgba(22, 16, 13, .94); }
+html[data-palette="hoang_hon"] .war-mark { background: linear-gradient(160deg, #e8542c, #ffa63d); }
+html[data-palette="hoang_hon"] .war-mark .sun { fill: #fff3c4; }
+html[data-palette="hoang_hon"] .w-timeline { background: #0f0a08; }
+html[data-palette="ngoc_dem"] .appbar { background: rgba(10, 17, 31, .94); }
+html[data-palette="ngoc_dem"] .war-mark { background: linear-gradient(160deg, #0e9f6e, #22b8d6); }
+html[data-palette="ngoc_dem"] .w-timeline { background: #070d18; }
+html[data-palette="ngoc_dem"] body { background: radial-gradient(1200px 600px at 70% -10%, rgba(34, 211, 238, .07), transparent 60%), var(--bg); }
+html[data-palette="hoang_hon"] body { background: radial-gradient(1200px 600px at 75% -10%, rgba(255, 140, 60, .08), transparent 60%), var(--bg); }

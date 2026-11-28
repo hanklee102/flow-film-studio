@@ -65,7 +65,7 @@ def test_normalize_scene_shots_preserves_insert_transition_and_foley() -> None:
     out = normalize_scene_shots(raw_shots, bible, scene, target_shots=1)
     assert len(out) >= 1
     sh = out[0]
-    assert "static" not in sh["camera"].lower()
+    assert sh["camera"].lower() == "locked-off static"
     assert sh["transition"] == "white_flash"
     assert sh["screen_insert"]["title"] == "XEM TRƯỚC 60 GIÂY"
     assert sh["sfx_cues"][0]["name"] == "phone_vibrate"
